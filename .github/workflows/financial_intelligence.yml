@@ -1,8 +1,8 @@
-name: Daily Financial Intelligence Agent
+name: Real-time Financial Intelligence Agent
 
 on:
   schedule:
-    - cron: "17 7 * * *" # Daily at 07:17 UTC
+    - cron: "7,22,37,52 * * * *" # Every 15 minutes, offset to avoid top-of-hour congestion
   workflow_dispatch:
   push:
     branches: [main]
@@ -41,7 +41,7 @@ jobs:
         run: python -m py_compile financial_intelligence_agent.py
 
       - name: Run financial event intelligence agent
-        run: python financial_intelligence_agent.py --days 4
+        run: python financial_intelligence_agent.py --days 7
 
       - name: Persist events and alerts
         run: |

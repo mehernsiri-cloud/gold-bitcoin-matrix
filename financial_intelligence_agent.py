@@ -7,6 +7,7 @@ not independent fact-checking of the underlying claims.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import html
 import json
@@ -56,6 +57,12 @@ RSS_FEEDS = {
     "ECB Press": "https://www.ecb.europa.eu/rss/press.html",
     "Federal Reserve": "https://www.federalreserve.gov/feeds/press_all.xml",
     "BleepingComputer Cyber": "https://www.bleepingcomputer.com/feed/",
+    "The Record Cyber": "https://therecord.media/feed",
+    "SecurityWeek Cyber": "https://www.securityweek.com/feed/",
+    "CERT-FR": "https://www.cert.ssi.gouv.fr/alerte/feed/",
+    "CISA Advisories": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+    "Google News · SAP Cybersecurity": "https://news.google.com/rss/search?q=SAP%20(cyberattack%20OR%20%22cyber%20attack%22%20OR%20%22security%20incident%22%20OR%20intrusion%20OR%20GitHub%20OR%20%22source%20code%22)%20when%3A7d&hl=en-US&gl=US&ceid=US:en",
+    "Google News · Critical Cyber Incidents": "https://news.google.com/rss/search?q=(cyberattack%20OR%20ransomware%20OR%20%22data%20breach%22%20OR%20intrusion)%20(critical%20infrastructure%20OR%20bank%20OR%20energy%20OR%20telecom)%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
 }
 
 TOPICS = {
@@ -68,18 +75,19 @@ TOPICS = {
     "Crypto & Bitcoin": ["bitcoin", "crypto", "cryptocurrency", "stablecoin", "sec ", "etf inflow", "etf outflow"],
     "AI, electricity & infrastructure": ["artificial intelligence", "data center", "data centre", "electricity demand", "power grid", "grid investment", "semiconductor", "chipmaker"],
     "Defence & aerospace": ["defence", "defense", "military spending", "arms", "missile system", "aerospace"],
-    "Cybersecurity": ["cyberattack", "cyber attack", "ransomware", "data breach", "critical infrastructure", "zero-day"],
+    "Cybersecurity": ["cyberattack", "cyber attack", "ransomware", "data breach", "critical infrastructure", "zero-day", "security incident", "cyber incident", "security breach", "suspicious activity", "intrusion", "compromised", "credential theft", "source code", "github environment", "token theft", "supply chain attack", "hacked"],
     "Healthcare": ["healthcare", "pharma", "biotech", "drug approval", "clinical trial"],
     "FX & safe havens": ["swiss franc", "chf", "dollar", "dxy", "currency", "foreign exchange", "safe haven", "gold reserve"],
 }
-HIGH_IMPACT = ["emergency", "crisis", "default", "bank failure", "capital control", "invasion", "war ", "missile", "sanction", "rate decision", "rate cut", "rate hike", "intervention", "shutdown", "cyberattack", "contagion", "liquidity"]
+HIGH_IMPACT = ["emergency", "crisis", "default", "bank failure", "capital control", "invasion", "war ", "missile", "sanction", "rate decision", "rate cut", "rate hike", "intervention", "shutdown", "cyberattack", "cyber attack", "intrusion", "data breach", "compromised", "credential theft", "suspicious activity", "security incident", "cyber incident", "security breach", "source code", "github environment", "contagion", "liquidity"]
 MEDIUM_IMPACT = ["inflation", "cpi", "recession", "earnings", "profit warning", "opec", "oil supply", "strike", "election", "regulation", "etf inflow", "etf outflow"]
 POSITIVE = ["ceasefire", "rate cut", "approval", "record profit", "strong earnings", "deal reached", "stimulus", "inflow", "upgrade"]
 NEGATIVE = ["attack", "war", "invasion", "default", "crisis", "downgrade", "profit warning", "recession", "sanction", "outflow", "bank failure", "ransomware"]
 SOURCE_TRUST = {
     "Reuters": 5, "Financial Times": 5, "Federal Reserve": 5, "ECB": 5,
     "CNBC": 4, "BBC": 4, "France 24": 4, "Franceinfo": 4,
-    "BleepingComputer": 4,
+    "BleepingComputer": 4, "The Record": 4, "SecurityWeek": 4,
+    "CERT-FR": 5, "CISA": 5,
 }
 
 # User-confirmed portfolio snapshot from broker screenshots (25 Nov 2026, 16:41).
@@ -160,67 +168,111 @@ def classify(title: str, summary: str, source: str, domain: str) -> dict:
     text = f"{title} {summary}".lower()
     matched = [(topic, sum(1 for word in words if word in text)) for topic, words in TOPICS.items()]
     matched = [(topic, count) for topic, count in matched if count]
-    topic = max(matched, key=lambda x: x[1])[0] if matched else "Other / unclassified"
+    cyber_signals = ("cyberattack", "cyber attack", "ransomware", "data breach", "security incident", "suspicious activity", "intrusion", "compromised", "credential theft", "source code", "github environment", "token theft", "supply chain attack", "hacked")
+    # Security incidents take precedence over generic words such as attack, which
+    # otherwise risk being misclassified as geopolitics.
+    topic = "Cybersecurity" if any(term in text for term in cyber_signals) else (max(matched, key=lambda x: x[1])[0] if matched else "Other / unclassified")
     high = sum(1 for word in HIGH_IMPACT if word in text)
     medium = sum(1 for word in MEDIUM_IMPACT if word in text)
     trust = next((score for brand, score in SOURCE_TRUST.items() if brand.lower() in source.lower() or brand.lower() in domain.lower()), 3)
-    impact = min(100, 22 + high * 17 + medium * 8 + (12 if topic in ("Financial system & liquidity", "Geopolitics & conflict") else 0))
+    impact = min(100, 22 + high * 17 + medium * 8 + (12 if topic in ("Financial system & liquidity", "Geopolitics & conflict", "Cybersecurity") else 0))
     sentiment_hits = sum(1 for word in POSITIVE if word in text) - sum(1 for word in NEGATIVE if word in text)
     sentiment = "Positive" if sentiment_hits > 0 else "Negative" if sentiment_hits < 0 else "Mixed / unclear"
     return {"topic": topic, "impact_score": impact, "source_trust": trust, "sentiment": sentiment}
 
 
 def collect_events(days: int = 4, max_per_feed: int = 30) -> tuple[pd.DataFrame, list[str]]:
+    """Collect RSS feeds concurrently so a slow publisher cannot delay the whole scan."""
     if feedparser is None:
         return pd.DataFrame(columns=COLUMNS), ["feedparser is not installed"]
     DATA_DIR.mkdir(exist_ok=True)
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    rows, errors = [], []
-    for source, feed_url in RSS_FEEDS.items():
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=days)
+
+    def fetch_one(source: str, feed_url: str):
         try:
-            response = requests.get(feed_url, headers={"User-Agent": USER_AGENT}, timeout=(5, 12))
+            response = requests.get(
+                feed_url, headers={"User-Agent": USER_AGENT}, timeout=(4, 9)
+            )
             response.raise_for_status()
             parsed = feedparser.parse(response.content)
             if not parsed.entries:
-                errors.append(f"{source}: no RSS entries")
-                continue
+                return [], f"{source}: no RSS entries"
+            feed_rows = []
             for entry in parsed.entries[:max_per_feed]:
                 title = _clean(entry.get("title", ""))
                 link = entry.get("link", "")
                 published = _date(entry)
-                if not title or not link or not urlparse(link).scheme.startswith("http") or not published or published < cutoff:
+                if (not title or not link or
+                        not urlparse(link).scheme.startswith("http") or
+                        not published or published < cutoff or
+                        published > now + timedelta(minutes=15)):
                     continue
                 summary = _clean(entry.get("summary", entry.get("description", "")))[:3000]
                 editorial_text = f"{title} {summary}".lower()
                 # NVIDIA-specific corporate stories are deliberately outside this dashboard's remit.
                 if any(term in editorial_text for term in ("nvidia", "jensen huang", "colette kress")):
                     continue
-                domain = urlparse(link).netloc.lower().removeprefix("www.")
-                signals = classify(title, summary, source, domain)
-                rows.append({
-                    "event_id": _event_id(title, link), "published_at": published.isoformat(),
-                    "collected_at": datetime.now(timezone.utc).isoformat(), "source": source,
-                    "domain": domain, "title": title, "summary": summary, "url": link,
-                    **signals, "priority": "P1" if signals["impact_score"] >= 75 else "P2" if signals["impact_score"] >= 55 else "P3" if signals["impact_score"] >= 35 else "P4",
-                    "confidence": 0, "corroboration_count": 1, "corroborating_sources": source,
-                    "why_it_matters": "", "verification_status": "Source/date/link validated; corroboration pending",
+
+                source_meta = entry.get("source") or {}
+                publisher = _clean(source_meta.get("title", ""))
+                display_source = f"{source} · {publisher}" if source.startswith("Google News") and publisher else source
+                source_link = source_meta.get("href") or source_meta.get("link") or link
+                domain = urlparse(source_link).netloc.lower().removeprefix("www.")
+                signals = classify(title, summary, display_source, domain)
+                feed_rows.append({
+                    "event_id": _event_id(title, link),
+                    "published_at": published.isoformat(),
+                    "collected_at": now.isoformat(),
+                    "source": display_source,
+                    "domain": domain,
+                    "title": title,
+                    "summary": summary,
+                    "url": link,
+                    **signals,
+                    "priority": "P1" if signals["impact_score"] >= 75 else "P2" if signals["impact_score"] >= 55 else "P3" if signals["impact_score"] >= 35 else "P4",
+                    "confidence": 0,
+                    "corroboration_count": 1,
+                    "corroborating_sources": display_source,
+                    "why_it_matters": "",
+                    "verification_status": "Source/date/link validated; corroboration pending",
                 })
+            return feed_rows, None
         except Exception as exc:
-            errors.append(f"{source}: {type(exc).__name__}")
+            return [], f"{source}: {type(exc).__name__}"
+
+    rows, errors = [], []
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = {
+            executor.submit(fetch_one, source, feed_url): source
+            for source, feed_url in RSS_FEEDS.items()
+        }
+        for future in as_completed(futures):
+            try:
+                feed_rows, error = future.result()
+                rows.extend(feed_rows)
+                if error:
+                    errors.append(error)
+            except Exception as exc:
+                errors.append(f"{futures[future]}: {type(exc).__name__}")
+
     if not rows:
         return pd.DataFrame(columns=COLUMNS), errors
+
     df = pd.DataFrame(rows).sort_values("published_at", ascending=False)
-    # Group near-identical headlines. Keep the richest item and preserve distinct source names.
+    # Group identical headlines across publishers, keeping the newest and richest copy.
     df["_key"] = df["title"].str.lower().str.replace(r"[^a-z0-9]+", " ", regex=True).str.strip().str[:100]
     grouped = []
     for _, group in df.groupby("_key", sort=False):
-        best = group.sort_values(["source_trust", "impact_score"], ascending=False).iloc[0].to_dict()
+        best = group.sort_values(
+            ["published_at", "source_trust", "impact_score"],
+            ascending=False,
+        ).iloc[0].to_dict()
         sources = sorted(set(group["source"].astype(str)))
         domains = sorted(set(group["domain"].astype(str)))
         count = len(domains)
         best["corroboration_count"] = count
         best["corroborating_sources"] = "; ".join(sources)
-        # Confidence is an explainable heuristic, not a probability of truth.
         best["confidence"] = min(95, 35 + int(best["source_trust"]) * 8 + max(0, count - 1) * 12)
         best["verification_status"] = "Cross-source corroborated" if count >= 2 else "Single-source; not independently corroborated"
         best["impact_score"] = min(100, int(best["impact_score"]) + (8 if count >= 2 else 0))
@@ -234,12 +286,11 @@ def collect_events(days: int = 4, max_per_feed: int = 30) -> tuple[pd.DataFrame,
             "AI, electricity & infrastructure": "Potential signal for electricity demand, grid investment and AI infrastructure.",
             "Defence & aerospace": "May influence defence budgets, procurement cycles and sector sentiment.",
             "Crypto & Bitcoin": "Potential impact on crypto regulation, flows, liquidity and volatility.",
-            "Cybersecurity": "Could create operational, financial or critical-infrastructure risks.",
+            "Cybersecurity": "Potential operational, software supply-chain and customer-security implications; confirmation and scope must be distinguished.",
         }.get(topic, "Potential market relevance; impact needs follow-up against market prices and primary documents.")
         grouped.append(best)
     out = pd.DataFrame(grouped).drop(columns=["_key"], errors="ignore")
     return out.reindex(columns=COLUMNS + ["source_trust"]), errors
-
 
 def persist_events(new_events: pd.DataFrame) -> tuple[int, int]:
     """Merge fresh events with the existing store, even when a feed returns zero rows."""
@@ -252,7 +303,7 @@ def persist_events(new_events: pd.DataFrame) -> tuple[int, int]:
         combined_text = (combined["title"].fillna("").astype(str) + " " + combined["summary"].fillna("").astype(str)).str.lower()
         excluded = combined_text.str.contains(r"nvidia|jensen huang|colette kress", regex=True, na=False)
         combined = combined.loc[~excluded].copy()
-        combined = combined.drop_duplicates("event_id", keep="first")
+        combined = combined.drop_duplicates("event_id", keep="last")  # incoming updates replace stale copies of the same event
         combined["published_at"] = pd.to_datetime(combined["published_at"], errors="coerce", utc=True)
         combined = combined.dropna(subset=["published_at"]).sort_values("published_at", ascending=False)
         combined = combined[combined["published_at"] >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=45)]
@@ -279,6 +330,8 @@ def _decision_view(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return df.copy()
     out = df.copy()
+    out["published_at"] = pd.to_datetime(out["published_at"], errors="coerce", utc=True)
+    out = out.dropna(subset=["published_at"])
     text = (out["title"].fillna("").astype(str) + " " + out["summary"].fillna("").astype(str)).str.lower()
     noise = ["sex scandal", "celebrity", "reality tv", "dating", "royal family", "football transfer", "movie star", "pop star", "gossip", "influencer"]
     # The dashboard is a macro/portfolio monitor, not a single-company celebrity or CEO feed.
@@ -311,11 +364,16 @@ def _decision_view(df: pd.DataFrame) -> pd.DataFrame:
     out["decision_tag"] = out["topic"].map(lambda t: lenses[t][3])
     for col, default in [("impact_score", 0), ("confidence", 0), ("corroboration_count", 1)]:
         out[col] = pd.to_numeric(out[col], errors="coerce").fillna(default)
-    age = (pd.Timestamp.now(tz="UTC") - out["published_at"]).dt.total_seconds().clip(lower=0) / 3600
-    recency = (24 / (24 + age)).clip(0.15, 1.0)
+    now = pd.Timestamp.now(tz="UTC")
+    # Front-page intelligence is a 7-day rolling window. Strong recency decay
+    # prevents one older headline from monopolising a topic for several days.
+    out = out.loc[out["published_at"] >= now - pd.Timedelta(days=7)].copy()
+    age = (now - out["published_at"]).dt.total_seconds().clip(lower=0) / 3600
+    recency = (8 / (8 + age)).clip(0.02, 1.0)
     out["decision_score"] = (out["impact_score"] * .55 + out["confidence"] * .25 + out["corroboration_count"].clip(upper=3) * 7) * recency
     out = out.sort_values(["decision_score", "published_at"], ascending=False)
-    return out.drop_duplicates(subset=["topic"], keep="first")
+    # Keep multiple distinct stories per topic; only exact event IDs are removed.
+    return out.drop_duplicates(subset=["event_id"], keep="first").head(100)
 
 
 def _portfolio_impact(topic: str) -> dict:
@@ -379,13 +437,13 @@ def _event_scenario(row: pd.Series, live: dict) -> dict | None:
          {"VWCE":-0.80,"TTE":-0.10,"WELS":-0.55,"XOM":-0.10,"XDWU":-1.00,"AI":-0.65,"O4JO":-0.85,"FTAI":-0.90,"FRO":-0.10,"LMT":-0.30,"HO":-0.25,"GOLD":-0.65}),
         (["hormuz", "oil supply", "oil disruption", "opec", "brent", "crude", "pipeline"], "Choc d'offre énergétique",
          {"VWCE":-0.25,"TTE":0.90,"WELS":-0.20,"XOM":0.85,"XDWU":-0.45,"AI":-0.35,"O4JO":-0.30,"FTAI":-0.25,"FRO":0.35,"LMT":0.05,"HO":0.05,"GOLD":0.20}),
-        (["war", "invasion", "missile", "attack", "escalation", "sanction", "ceasefire"], "Choc géopolitique",
+        (["war", "invasion", "missile", "escalation", "sanction", "ceasefire"], "Choc géopolitique",
          {"VWCE":-0.85,"TTE":0.40,"WELS":-0.35,"XOM":0.35,"XDWU":-0.35,"AI":-0.30,"O4JO":-0.90,"FTAI":-0.65,"FRO":-0.55,"LMT":0.35,"HO":0.35,"GOLD":0.85}),
         (["data center", "data centre", "electricity demand", "power grid", "grid investment", "ai infrastructure"], "Investissements IA & électricité",
          {"VWCE":0.15,"TTE":0.00,"WELS":0.00,"XOM":0.00,"XDWU":0.95,"AI":0.75,"O4JO":0.20,"FTAI":0.00,"FRO":0.00,"LMT":0.00,"HO":0.10}),
         (["defence budget", "defense budget", "military spending", "arms contract", "missile system", "procurement"], "Commandes & budgets défense",
          {"VWCE":0.05,"TTE":0.00,"WELS":0.00,"XOM":0.00,"XDWU":0.00,"AI":0.05,"O4JO":0.05,"FTAI":0.10,"FRO":0.00,"LMT":0.85,"HO":0.75}),
-        (["cyberattack", "cyber attack", "ransomware", "data breach", "zero-day"], "Incident cyber",
+        (["cyberattack", "cyber attack", "ransomware", "data breach", "zero-day", "security incident", "suspicious activity", "source code", "github", "credential", "token theft", "compromised", "intrusion"], "Incident cyber / chaîne logicielle",
          {"VWCE":-0.10,"TTE":0.00,"WELS":0.00,"XOM":0.00,"XDWU":0.00,"AI":0.00,"O4JO":-0.10,"FTAI":0.00,"FRO":0.00,"LMT":0.15,"HO":0.65}),
         (["clinical trial", "drug approval", "healthcare", "pharma"], "Catalyseur santé",
          {"VWCE":0.05,"TTE":0.00,"WELS":0.65,"XOM":0.00,"XDWU":0.00,"AI":0.00,"O4JO":0.05,"FTAI":0.00,"FRO":0.00,"LMT":0.00,"HO":0.00}),
@@ -398,7 +456,7 @@ def _event_scenario(row: pd.Series, live: dict) -> dict | None:
     _, event_type, impacts = selected
     # Event intensity depends on explicit surprise / disruption language and corroboration.
     intensity = 1.0
-    if any(k in text for k in ["unexpected", "higher than expected", "below expectations", "emergency", "halt", "shutdown", "attack", "default", "invasion"]):
+    if any(k in text for k in ["unexpected", "higher than expected", "below expectations", "emergency", "halt", "shutdown", "attack", "default", "invasion", "suspicious activity", "source code", "credential", "token theft", "compromised"]):
         intensity = 1.5
     if any(k in text for k in ["minor", "slight", "marginal", "in line with expectations"]):
         intensity = 0.55
@@ -1115,8 +1173,10 @@ def render_financial_intelligence_dashboard() -> None:
         except Exception:
             state = {}
     last_run = pd.to_datetime(state.get("last_run_utc"), errors="coerce", utc=True)
-    stale = pd.isna(last_run) or (pd.Timestamp.now(tz="UTC") - last_run) > pd.Timedelta(hours=12)
+    stale = pd.isna(last_run) or (pd.Timestamp.now(tz="UTC") - last_run) > pd.Timedelta(minutes=30)
     has_store = EVENTS_FILE.exists() and EVENTS_FILE.stat().st_size > 0
+    if not pd.isna(last_run):
+        st.caption(f"Dernière collecte des actualités : {last_run.strftime('%d/%m/%Y · %H:%M UTC')} · actualisation planifiée toutes les 15 minutes.")
     col_collect, col_status = st.columns([1, 3])
     with col_collect:
         manual_collect = st.button("🔄 Collecter les événements", key="financial_intelligence_collect")

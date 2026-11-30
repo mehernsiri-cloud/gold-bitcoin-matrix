@@ -6,6 +6,7 @@ other essential services. A news report is not automatically a confirmed attack.
 """
 import re
 import html
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
@@ -15,8 +16,9 @@ import requests
 import streamlit as st
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CriticalRiskMonitor/1.0)"}
-TIMEOUT = 12
+TIMEOUT = 8
 MAX_AGE_DAYS = 14
+FRONT_PAGE_HOURS = 96
 
 OFFICIAL_FEEDS = {
     "CERT-FR / ANSSI": "https://www.cert.ssi.gouv.fr/alerte/feed/",
@@ -27,6 +29,7 @@ NEWS_FEEDS = {
     "Cyber – incidents internationaux": "https://www.bleepingcomputer.com/feed/",
     "The Record – cybersécurité": "https://therecord.media/feed",
     "Krebs on Security": "https://krebsonsecurity.com/feed/",
+    "SecurityWeek": "https://www.securityweek.com/feed/",
 }
 GOOGLE_NEWS_QUERIES = {
     "France – banques, paiements et services essentiels":
@@ -35,6 +38,8 @@ GOOGLE_NEWS_QUERIES = {
         '(cyberattack OR ransomware OR bank outage OR payment outage) (bank OR payments OR power grid OR telecom OR hospital) United States when:7d',
     "International – infrastructures critiques":
         '(cyberattack OR ransomware OR outage) (banking OR SWIFT OR electricity OR energy OR telecom OR hospital OR transport) when:7d',
+    "SAP – cyberattaque et chaîne logicielle":
+        'SAP (cyberattack OR "cyber attack" OR "security incident" OR intrusion OR GitHub OR "source code" OR "stolen tokens") when:7d',
 }
 
 KEYWORDS = {
@@ -61,6 +66,8 @@ KEYWORDS = {
     "Cyber & données": [
         "cyberattack", "cyberattaque", "ransomware", "data breach", "fuite de données",
         "hacked", "hacké", "intrusion", "malware", "ddos", "supply chain",
+        "security incident", "cyber incident", "security breach", "suspicious activity", "source code", "github",
+        "credential theft", "stolen token", "compromised",
     ],
 }
 CRITICAL_TERMS = [
@@ -72,11 +79,14 @@ HIGH_TERMS = [
     "cyberattack", "cyberattaque", "ransomware", "bank", "banque", "hospital", "hôpital",
     "energy", "énergie", "telecom", "télécom", "government", "gouvernement",
     "data breach", "fuite de données", "outage", "panne", "swift",
+    "security incident", "suspicious activity", "source code", "github",
+    "credential theft", "stolen token", "compromised", "intrusion",
 ]
 COUNTRY_TERMS = {
     "France": ["france", "french", "français", "française", "paris", "anssi", "cert-fr"],
     "États-Unis": ["united states", "u.s.", "usa", "american", "fbi", "cisa", "new york"],
     "Europe": ["europe", "european", "eu ", "european union", "européen"],
+    "Allemagne": ["germany", "german", "deutschland", "walldorf"],
     "International": [],
 }
 
@@ -105,7 +115,19 @@ def _classify(title, summary, source, official=False):
         ("Transport & logistique", ["airport", "aéroport", "rail", "train", "metro", "métro", "port", "transport", "logistics", "logistique", "air traffic"]),
         ("Cyber & données", ["cyberattack", "cyberattaque", "ransomware", "data breach", "fuite de données", "hacked", "hacké", "intrusion", "malware", "ddos", "supply chain"]),
     ]
-    category = next((name for name, words in family_rules if any(w in text for w in words)), "Autres risques essentiels")
+    cyber_indicators = [
+        "cyberattack", "cyberattaque", "ransomware", "data breach", "fuite de données",
+        "hacked", "hacké", "intrusion", "malware", "ddos", "supply chain",
+        "security incident", "suspicious activity", "source code", "github",
+        "credential theft", "stolen token", "compromised",
+    ]
+    # A software/security incident must not be hidden under a generic company or
+    # infrastructure category simply because its text mentions another sector.
+    category = (
+        "Cyber & données"
+        if any(w in text for w in cyber_indicators)
+        else next((name for name, words in family_rules if any(w in text for w in words)), "Autres risques essentiels")
+    )
     countries = [name for name, words in COUNTRY_TERMS.items() if any(w in text for w in words)]
     if not countries:
         countries = ["À préciser"]
@@ -199,20 +221,20 @@ def _google_news_url(query):
     q = quote(query)
     return f"https://news.google.com/rss/search?q={q}&hl=fr&gl=FR&ceid=FR:fr"
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def load_critical_alerts():
     feeds = {}
     feeds.update({k: (v, True) for k, v in OFFICIAL_FEEDS.items()})
     feeds.update({k: (v, False) for k, v in NEWS_FEEDS.items()})
     feeds.update({k: (_google_news_url(v), False) for k, v in GOOGLE_NEWS_QUERIES.items()})
-    items, statuses = [], {}
     cutoff = datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS)
-    for source, (url, official) in feeds.items():
+
+    def fetch_one(source, url, official):
         try:
-            response = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+            response = requests.get(url, headers=HEADERS, timeout=(4, TIMEOUT))
             response.raise_for_status()
             parsed = feedparser.parse(response.content)
-            count = 0
+            items = []
             for entry in parsed.entries[:35]:
                 title = _clean(entry.get("title"))
                 link = entry.get("link", "")
@@ -222,17 +244,33 @@ def load_critical_alerts():
                 published = _parse_date(entry)
                 if published and published < cutoff:
                     continue
-                severity, score, category, country, confidence = _classify(title, summary, source, official)
+                publisher = _clean((entry.get("source") or {}).get("title", ""))
+                display_source = f"{source} · {publisher}" if source.startswith("Google News") and publisher else source
+                severity, score, category, country, confidence = _classify(title, summary, display_source, official)
                 items.append({
                     "title": title, "summary": summary, "url": link,
-                    "source": source, "published": published,
+                    "source": display_source, "published": published,
                     "severity": severity, "score": score, "category": category,
                     "country": country, "confidence": confidence,
                 })
-                count += 1
-            statuses[source] = f"OK · {count} publication(s)"
+            return items, f"OK · {len(items)} publication(s)"
         except Exception as exc:
-            statuses[source] = f"Indisponible · {type(exc).__name__}"
+            return [], f"Indisponible · {type(exc).__name__}"
+
+    items, statuses = [], {}
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = {
+            executor.submit(fetch_one, source, url, official): source
+            for source, (url, official) in feeds.items()
+        }
+        for future in as_completed(futures):
+            source = futures[future]
+            try:
+                feed_items, status = future.result()
+                items.extend(feed_items)
+                statuses[source] = status
+            except Exception as exc:
+                statuses[source] = f"Indisponible · {type(exc).__name__}"
 
     # First remove exact duplicate URLs/headlines, then cluster cross-media coverage.
     seen = set()
@@ -293,7 +331,7 @@ def render_critical_alerts_dashboard():
             load_critical_alerts.clear()
             st.rerun()
     with c2:
-        st.caption("Actualisation automatique toutes les 10 min · événements des 14 derniers jours · doublons multi-sources regroupés")
+        st.caption("Cache de 5 min · page principale centrée sur les incidents des 96 dernières heures · archives conservées 14 jours · doublons multi-sources regroupés")
 
     with st.spinner("Analyse des sources et regroupement des événements similaires…"):
         incidents, statuses = load_critical_alerts()
@@ -320,22 +358,45 @@ def render_critical_alerts_dashboard():
         "Autres risques essentiels",
     ]
     severity_order = {"CRITIQUE": 0, "ÉLEVÉ": 1, "À SURVEILLER": 2}
+    recent_cutoff = datetime.now(timezone.utc) - timedelta(hours=FRONT_PAGE_HOURS)
+    older_incidents = []
     for family in family_order:
         family_items = [x for x in incidents if x["category"] == family]
         if not family_items:
             continue
-        # Daily dashboard: newest incidents first; severity breaks date ties.
+        # New incidents are prioritised on the front page. Older items remain
+        # available in the archive instead of being presented as fresh news.
         family_items.sort(key=lambda x: (
             -(x["published"].timestamp() if x["published"] else 0),
             severity_order.get(x["severity"], 9),
         ))
-        # Show only the two most recent incidents in each family.
-        top_items = family_items[:2]
-        st.subheader(f"{family} · {len(top_items)} événement(s) principal(aux)")
+        recent_items = [
+            x for x in family_items
+            if x["published"] is not None and x["published"] >= recent_cutoff
+        ]
+        older_incidents.extend(x for x in family_items if x not in recent_items)
+        top_items = recent_items[:2]
+        if not top_items:
+            continue
+        st.subheader(f"{family} · {len(top_items)} actualité(s) récente(s)")
         cols = st.columns(2, gap="medium")
         for col, item in zip(cols, top_items):
             with col:
                 _render_alert(item)
+
+    if not any(x["published"] is not None and x["published"] >= recent_cutoff for x in incidents):
+        st.info("Aucun nouvel incident daté des 96 dernières heures dans les sources suivies. Les incidents plus anciens restent accessibles dans l’archive.")
+
+    with st.expander("Archives récentes · incidents de plus de 96 h (jusqu'à 14 jours)", expanded=False):
+        if not older_incidents:
+            st.caption("Aucun incident plus ancien à archiver.")
+        else:
+            for item in older_incidents:
+                published = _fmt_date(item["published"])
+                st.markdown(f"**{item['severity']} · {item['category']} · {published}** — [{item['title']}]({item['url']})")
+                st.caption(f"{item['source']} · {item['confidence']} · {item.get('source_count', 1)} source(s)")
+                if item.get("summary"):
+                    st.write(item["summary"][:280])
 
     with st.expander("Sources complémentaires et méthode de regroupement", expanded=False):
         for item in incidents:
