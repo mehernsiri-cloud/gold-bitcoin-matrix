@@ -1,6 +1,11 @@
 import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
 import pandas as pd
 
+import financial_intelligence_agent as agent
 from financial_intelligence_agent import COLUMNS, _decision_view, classify
 
 
@@ -42,6 +47,47 @@ class NewsFreshnessTests(unittest.TestCase):
         result = _decision_view(pd.DataFrame(rows))
         self.assertEqual(set(result["event_id"]), {"cyber-1", "cyber-2"})
         self.assertEqual(len(result), 2)
+
+    def test_new_feed_copy_replaces_stale_stored_event(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            old_row = {column: "" for column in COLUMNS}
+            old_row.update({
+                "event_id": "same-event",
+                "published_at": "2026-11-25T18:00:00+00:00",
+                "collected_at": "2026-11-25T18:10:00+00:00",
+                "source": "Old feed",
+                "domain": "example.com",
+                "title": "SAP security incident",
+                "summary": "Initial report.",
+                "url": "https://example.com/sap-incident",
+                "topic": "Cybersecurity",
+                "impact_score": 80,
+                "priority": "P1",
+                "sentiment": "Negative",
+                "confidence": 70,
+                "corroboration_count": 1,
+                "corroborating_sources": "Old feed",
+                "why_it_matters": "Security risk.",
+                "verification_status": "Single-source",
+            })
+            pd.DataFrame([old_row]).to_csv(root / "financial_events.csv", index=False)
+            new_row = dict(old_row)
+            new_row.update({
+                "published_at": "2026-11-27T06:30:00+00:00",
+                "collected_at": "2026-11-27T06:35:00+00:00",
+                "source": "The Record",
+                "summary": "Updated report with SAP's public confirmation.",
+            })
+            with patch.object(agent, "DATA_DIR", root), \
+                 patch.object(agent, "EVENTS_FILE", root / "financial_events.csv"), \
+                 patch.object(agent, "ALERTS_FILE", root / "financial_alerts.csv"), \
+                 patch.object(agent, "STATE_FILE", root / "financial_agent_state.json"):
+                agent.persist_events(pd.DataFrame([new_row]))
+            saved = pd.read_csv(root / "financial_events.csv")
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(saved.iloc[0]["summary"], "Updated report with SAP's public confirmation.")
+            self.assertEqual(saved.iloc[0]["published_at"], "2026-11-27T06:30:00+00:00")
 
     def test_recency_score_prefers_newer_event(self):
         now = pd.Timestamp.now(tz="UTC")
