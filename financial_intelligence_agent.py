@@ -75,11 +75,11 @@ TOPICS = {
     "Crypto & Bitcoin": ["bitcoin", "crypto", "cryptocurrency", "stablecoin", "sec ", "etf inflow", "etf outflow"],
     "AI, electricity & infrastructure": ["artificial intelligence", "data center", "data centre", "electricity demand", "power grid", "grid investment", "semiconductor", "chipmaker"],
     "Defence & aerospace": ["defence", "defense", "military spending", "arms", "missile system", "aerospace"],
-    "Cybersecurity": ["cyberattack", "cyber attack", "ransomware", "data breach", "critical infrastructure", "zero-day", "security incident", "suspicious activity", "intrusion", "compromised", "credential theft", "source code", "github environment", "token theft", "supply chain attack", "hacked"],
+    "Cybersecurity": ["cyberattack", "cyber attack", "ransomware", "data breach", "critical infrastructure", "zero-day", "security incident", "cyber incident", "security breach", "suspicious activity", "intrusion", "compromised", "credential theft", "source code", "github environment", "token theft", "supply chain attack", "hacked"],
     "Healthcare": ["healthcare", "pharma", "biotech", "drug approval", "clinical trial"],
     "FX & safe havens": ["swiss franc", "chf", "dollar", "dxy", "currency", "foreign exchange", "safe haven", "gold reserve"],
 }
-HIGH_IMPACT = ["emergency", "crisis", "default", "bank failure", "capital control", "invasion", "war ", "missile", "sanction", "rate decision", "rate cut", "rate hike", "intervention", "shutdown", "cyberattack", "cyber attack", "intrusion", "data breach", "compromised", "credential theft", "suspicious activity", "security incident", "source code", "github environment", "contagion", "liquidity"]
+HIGH_IMPACT = ["emergency", "crisis", "default", "bank failure", "capital control", "invasion", "war ", "missile", "sanction", "rate decision", "rate cut", "rate hike", "intervention", "shutdown", "cyberattack", "cyber attack", "intrusion", "data breach", "compromised", "credential theft", "suspicious activity", "security incident", "cyber incident", "security breach", "source code", "github environment", "contagion", "liquidity"]
 MEDIUM_IMPACT = ["inflation", "cpi", "recession", "earnings", "profit warning", "opec", "oil supply", "strike", "election", "regulation", "etf inflow", "etf outflow"]
 POSITIVE = ["ceasefire", "rate cut", "approval", "record profit", "strong earnings", "deal reached", "stimulus", "inflow", "upgrade"]
 NEGATIVE = ["attack", "war", "invasion", "default", "crisis", "downgrade", "profit warning", "recession", "sanction", "outflow", "bank failure", "ransomware"]
