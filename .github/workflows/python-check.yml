@@ -8,6 +8,9 @@ on:
       - "newsletter_app.py"
       - "app.py"
       - "market_forecast.py"
+      - "financial_intelligence_agent.py"
+      - "critical_alerts.py"
+      - "tests/test_news_freshness.py"
       - "real_estate_bot.py"
       - "requirements.txt"
       - ".github/workflows/python-check.yml"
@@ -17,6 +20,9 @@ on:
       - "newsletter_app.py"
       - "app.py"
       - "market_forecast.py"
+      - "financial_intelligence_agent.py"
+      - "critical_alerts.py"
+      - "tests/test_news_freshness.py"
       - ".github/workflows/python-check.yml"
 
 jobs:
@@ -28,4 +34,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile application files
-        run: python -m py_compile jobs_app.py newsletter_app.py app.py real_estate_bot.py market_forecast.py
+        run: python -m py_compile jobs_app.py newsletter_app.py app.py real_estate_bot.py market_forecast.py financial_intelligence_agent.py critical_alerts.py
+      - name: Test news freshness and cyber classification
+        run: python -m unittest discover -s tests -p "test_news_freshness.py"
