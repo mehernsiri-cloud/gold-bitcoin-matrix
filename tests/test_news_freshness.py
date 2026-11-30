@@ -87,7 +87,7 @@ class NewsFreshnessTests(unittest.TestCase):
             saved = pd.read_csv(root / "financial_events.csv")
             self.assertEqual(len(saved), 1)
             self.assertEqual(saved.iloc[0]["summary"], "Updated report with SAP's public confirmation.")
-            self.assertEqual(saved.iloc[0]["published_at"], "2026-11-27T06:30:00+00:00")
+            self.assertEqual(pd.to_datetime(saved.iloc[0]["published_at"], utc=True).isoformat(), "2026-11-27T06:30:00+00:00")
 
     def test_recency_score_prefers_newer_event(self):
         now = pd.Timestamp.now(tz="UTC")
