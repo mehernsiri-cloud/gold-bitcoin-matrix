@@ -330,6 +330,8 @@ def _decision_view(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return df.copy()
     out = df.copy()
+    out["published_at"] = pd.to_datetime(out["published_at"], errors="coerce", utc=True)
+    out = out.dropna(subset=["published_at"])
     text = (out["title"].fillna("").astype(str) + " " + out["summary"].fillna("").astype(str)).str.lower()
     noise = ["sex scandal", "celebrity", "reality tv", "dating", "royal family", "football transfer", "movie star", "pop star", "gossip", "influencer"]
     # The dashboard is a macro/portfolio monitor, not a single-company celebrity or CEO feed.
@@ -363,7 +365,6 @@ def _decision_view(df: pd.DataFrame) -> pd.DataFrame:
     for col, default in [("impact_score", 0), ("confidence", 0), ("corroboration_count", 1)]:
         out[col] = pd.to_numeric(out[col], errors="coerce").fillna(default)
     now = pd.Timestamp.now(tz="UTC")
-    age = (now - out["published_at"]).dt.total_seconds().clip(lower=0) / 3600
     # Front-page intelligence is a 7-day rolling window. Strong recency decay
     # prevents one older headline from monopolising a topic for several days.
     out = out.loc[out["published_at"] >= now - pd.Timedelta(days=7)].copy()
