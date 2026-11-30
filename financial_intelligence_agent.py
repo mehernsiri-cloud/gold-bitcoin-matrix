@@ -303,7 +303,7 @@ def persist_events(new_events: pd.DataFrame) -> tuple[int, int]:
         combined_text = (combined["title"].fillna("").astype(str) + " " + combined["summary"].fillna("").astype(str)).str.lower()
         excluded = combined_text.str.contains(r"nvidia|jensen huang|colette kress", regex=True, na=False)
         combined = combined.loc[~excluded].copy()
-        combined = combined.drop_duplicates("event_id", keep="first")
+        combined = combined.drop_duplicates("event_id", keep="last")  # incoming updates replace stale copies of the same event
         combined["published_at"] = pd.to_datetime(combined["published_at"], errors="coerce", utc=True)
         combined = combined.dropna(subset=["published_at"]).sort_values("published_at", ascending=False)
         combined = combined[combined["published_at"] >= pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=45)]
