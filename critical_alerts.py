@@ -65,7 +65,7 @@ KEYWORDS = {
     "Cyber & données": [
         "cyberattack", "cyberattaque", "ransomware", "data breach", "fuite de données",
         "hacked", "hacké", "intrusion", "malware", "ddos", "supply chain",
-        "security incident", "suspicious activity", "source code", "github",
+        "security incident", "cyber incident", "security breach", "suspicious activity", "source code", "github",
         "credential theft", "stolen token", "compromised",
     ],
 }
@@ -226,14 +226,14 @@ def load_critical_alerts():
     feeds.update({k: (v, True) for k, v in OFFICIAL_FEEDS.items()})
     feeds.update({k: (v, False) for k, v in NEWS_FEEDS.items()})
     feeds.update({k: (_google_news_url(v), False) for k, v in GOOGLE_NEWS_QUERIES.items()})
-    items, statuses = [], {}
     cutoff = datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS)
-    for source, (url, official) in feeds.items():
+
+    def fetch_one(source, url, official):
         try:
-            response = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+            response = requests.get(url, headers=HEADERS, timeout=(4, TIMEOUT))
             response.raise_for_status()
             parsed = feedparser.parse(response.content)
-            count = 0
+            items = []
             for entry in parsed.entries[:35]:
                 title = _clean(entry.get("title"))
                 link = entry.get("link", "")
@@ -243,17 +243,33 @@ def load_critical_alerts():
                 published = _parse_date(entry)
                 if published and published < cutoff:
                     continue
-                severity, score, category, country, confidence = _classify(title, summary, source, official)
+                publisher = _clean((entry.get("source") or {}).get("title", ""))
+                display_source = f"{source} · {publisher}" if source.startswith("Google News") and publisher else source
+                severity, score, category, country, confidence = _classify(title, summary, display_source, official)
                 items.append({
                     "title": title, "summary": summary, "url": link,
-                    "source": source, "published": published,
+                    "source": display_source, "published": published,
                     "severity": severity, "score": score, "category": category,
                     "country": country, "confidence": confidence,
                 })
-                count += 1
-            statuses[source] = f"OK · {count} publication(s)"
+            return items, f"OK · {len(items)} publication(s)"
         except Exception as exc:
-            statuses[source] = f"Indisponible · {type(exc).__name__}"
+            return [], f"Indisponible · {type(exc).__name__}"
+
+    items, statuses = [], {}
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = {
+            executor.submit(fetch_one, source, url, official): source
+            for source, (url, official) in feeds.items()
+        }
+        for future in as_completed(futures):
+            source = futures[future]
+            try:
+                feed_items, status = future.result()
+                items.extend(feed_items)
+                statuses[source] = status
+            except Exception as exc:
+                statuses[source] = f"Indisponible · {type(exc).__name__}"
 
     # First remove exact duplicate URLs/headlines, then cluster cross-media coverage.
     seen = set()
