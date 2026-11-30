@@ -1,8 +1,6 @@
-name: Daily Financial Intelligence Agent
+name: Manual Financial Intelligence Backfill
 
 on:
-  schedule:
-    - cron: '15 6 * * *' # Daily at 06:15 UTC (07:15 Paris in winter)
   workflow_dispatch:
 
 permissions:
@@ -33,7 +31,7 @@ jobs:
           pip install pandas requests feedparser
 
       - name: Run financial event agent
-        run: python financial_intelligence_agent.py --days 4
+        run: python financial_intelligence_agent.py --days 14
 
       - name: Commit event intelligence
         run: |
@@ -43,6 +41,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No financial event changes."
           else
-            git commit -m "Daily financial intelligence update"
+            git commit -m "Manual financial intelligence backfill"
             git push origin HEAD:main
           fi
