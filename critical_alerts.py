@@ -6,6 +6,7 @@ other essential services. A news report is not automatically a confirmed attack.
 """
 import re
 import html
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
