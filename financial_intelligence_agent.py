@@ -79,7 +79,7 @@ TOPICS = {
     "Healthcare": ["healthcare", "pharma", "biotech", "drug approval", "clinical trial"],
     "FX & safe havens": ["swiss franc", "chf", "dollar", "dxy", "currency", "foreign exchange", "safe haven", "gold reserve"],
 }
-HIGH_IMPACT = ["emergency", "crisis", "default", "bank failure", "capital control", "invasion", "war ", "missile", "sanction", "rate decision", "rate cut", "rate hike", "intervention", "shutdown", "cyberattack", "cyber attack", "intrusion", "data breach", "compromised", "credential theft", "contagion", "liquidity"]
+HIGH_IMPACT = ["emergency", "crisis", "default", "bank failure", "capital control", "invasion", "war ", "missile", "sanction", "rate decision", "rate cut", "rate hike", "intervention", "shutdown", "cyberattack", "cyber attack", "intrusion", "data breach", "compromised", "credential theft", "suspicious activity", "security incident", "source code", "github environment", "contagion", "liquidity"]
 MEDIUM_IMPACT = ["inflation", "cpi", "recession", "earnings", "profit warning", "opec", "oil supply", "strike", "election", "regulation", "etf inflow", "etf outflow"]
 POSITIVE = ["ceasefire", "rate cut", "approval", "record profit", "strong earnings", "deal reached", "stimulus", "inflow", "upgrade"]
 NEGATIVE = ["attack", "war", "invasion", "default", "crisis", "downgrade", "profit warning", "recession", "sanction", "outflow", "bank failure", "ransomware"]
@@ -175,7 +175,7 @@ def classify(title: str, summary: str, source: str, domain: str) -> dict:
     high = sum(1 for word in HIGH_IMPACT if word in text)
     medium = sum(1 for word in MEDIUM_IMPACT if word in text)
     trust = next((score for brand, score in SOURCE_TRUST.items() if brand.lower() in source.lower() or brand.lower() in domain.lower()), 3)
-    impact = min(100, 22 + high * 17 + medium * 8 + (12 if topic in ("Financial system & liquidity", "Geopolitics & conflict") else 0))
+    impact = min(100, 22 + high * 17 + medium * 8 + (12 if topic in ("Financial system & liquidity", "Geopolitics & conflict", "Cybersecurity") else 0))
     sentiment_hits = sum(1 for word in POSITIVE if word in text) - sum(1 for word in NEGATIVE if word in text)
     sentiment = "Positive" if sentiment_hits > 0 else "Negative" if sentiment_hits < 0 else "Mixed / unclear"
     return {"topic": topic, "impact_score": impact, "source_trust": trust, "sentiment": sentiment}
