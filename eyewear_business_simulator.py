@@ -176,6 +176,15 @@ def render_eyewear_business_dashboard():
         fx = _number("AED per EUR", "fx", AED_EUR_DEFAULT, 3.0, 5.0, 0.01,
                      "Planning conversion rate. Replace with the rate used by your bank.")
     preset = SCENARIOS[scenario]
+    previous_scenario = st.session_state.get("_eyewear_previous_scenario")
+    if previous_scenario is not None and previous_scenario != scenario:
+        # Preset changes update only the demand assumptions; user-controlled
+        # product, cost and compliance inputs are deliberately preserved.
+        st.session_state["eyewear_monthly_orders"] = float(preset["monthly_orders"])
+        st.session_state["eyewear_growth"] = float(preset["growth"] * 100)
+        st.session_state["eyewear_cac"] = float(preset["cac"])
+        st.session_state["eyewear_returns"] = float(preset["returns"] * 100)
+    st.session_state["_eyewear_previous_scenario"] = scenario
 
     tabs = st.tabs(["Overview", "Product & pricing", "Setup & launch costs", "Operations & marketing", "Tax & assumptions", "P&L & cash flow"])
 
@@ -428,17 +437,31 @@ def render_eyewear_business_dashboard():
     d.metric("Year 1 sales volume", f"{monthly.loc[monthly['Month'] <= 12, 'Orders'].sum():,.0f} orders")
     st.markdown("#### Assumption register")
     assumption_rows = [
-        ("Factory costs", "Unvalidated", "Manufacturer quotation"),
-        ("Inbound freight, duty & clearance", "Unvalidated", "Freight forwarder / customs broker"),
-        ("UAE setup and annual renewal", "Unvalidated", "Free Zone / licensing authority"),
-        ("Testing and conformity", "Unvalidated", "Accredited laboratory / compliance specialist"),
-        ("3PL storage, pick-pack, delivery and returns", "Unvalidated", "UAE fulfilment provider"),
-        ("CAC, conversion and return rate", "Unvalidated", "Live campaign and order data"),
-        ("Partner setup and monthly fee", "Unvalidated", "Signed scope and quotation"),
-        ("VAT and corporate tax treatment", "Requires professional confirmation", "UAE tax adviser + French tax adviser"),
+        {"Input group": "Factory costs", "Status": "Unvalidated", "Validation evidence required": "Manufacturer quotation"},
+        {"Input group": "Inbound freight, duty & clearance", "Status": "Unvalidated", "Validation evidence required": "Freight forwarder / customs broker"},
+        {"Input group": "UAE setup and annual renewal", "Status": "Unvalidated", "Validation evidence required": "Free Zone / licensing authority"},
+        {"Input group": "Testing and conformity", "Status": "Unvalidated", "Validation evidence required": "Accredited laboratory / compliance specialist"},
+        {"Input group": "3PL storage, pick-pack, delivery and returns", "Status": "Unvalidated", "Validation evidence required": "UAE fulfilment provider"},
+        {"Input group": "CAC, conversion and return rate", "Status": "Unvalidated", "Validation evidence required": "Live campaign and order data"},
+        {"Input group": "Partner setup and monthly fee", "Status": "Unvalidated", "Validation evidence required": "Signed scope and quotation"},
+        {"Input group": "VAT and corporate tax treatment", "Status": "Requires professional confirmation", "Validation evidence required": "UAE tax adviser + French tax adviser"},
     ]
-    st.dataframe(pd.DataFrame(assumption_rows, columns=["Input group", "Status", "Validation evidence required"]),
-                 use_container_width=True, hide_index=True)
+    validation_df = pd.DataFrame(assumption_rows)
+    st.caption("Update the status as evidence arrives. The numerical assumptions above remain editable independently.")
+    st.data_editor(
+        validation_df,
+        key="eyewear_validation_register",
+        use_container_width=True,
+        hide_index=True,
+        disabled=["Input group", "Validation evidence required"],
+        column_config={
+            "Status": st.column_config.SelectboxColumn(
+                "Status",
+                options=["Unvalidated", "Indicative quote", "Quoted", "Verified", "Actual"],
+                required=True,
+            )
+        },
+    )
 
     # Downloadable editable assumptions and projection outputs.
     export = {k: float(v) for k, v in p.items() if isinstance(v, (int, float, np.integer, np.floating))}
