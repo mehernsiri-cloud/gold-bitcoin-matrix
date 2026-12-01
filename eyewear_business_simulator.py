@@ -118,7 +118,12 @@ def _build_model(p: Dict[str, float], months: int = 36) -> Dict[str, Any]:
         purchase_units = max(inventory_needed, replenishment_units) if inventory_needed > 0 else 0.0
         purchase_cash = purchase_units * landed_cost
         stock_on_hand = max(0.0, stock_on_hand - shipped_units + returned_units * restockable + purchase_units)
-        cash += operating_profit - purchase_cash
+        # Inventory purchases are shown separately in cash flow. Add back COGS
+        # embedded in operating profit to avoid charging inventory twice.
+        cogs_addback = shipped_units * effective_cogs
+        corporate_tax_cash_reserve = max(0.0, operating_profit) * p.get("corporate_tax_rate", 0.0) / 100
+        owner_withdrawal = p.get("founder_draw_monthly", 0.0)
+        cash += operating_profit + cogs_addback - purchase_cash - corporate_tax_cash_reserve - owner_withdrawal
         cumulative_profit += operating_profit
         monthly_rows.append({
             "Month": month, "Orders": orders, "Gross sales": gross_sales,
@@ -127,6 +132,8 @@ def _build_model(p: Dict[str, float], months: int = 36) -> Dict[str, Any]:
             "Contribution": gross_contribution, "Fixed costs": fixed_costs,
             "Operating profit": operating_profit, "Stock purchased (units)": purchase_units,
             "Stock purchase cash": purchase_cash, "Closing stock (units)": stock_on_hand,
+            "Estimated corporate tax reserve": corporate_tax_cash_reserve,
+            "Owner withdrawals": owner_withdrawal,
             "Estimated closing cash": cash, "Cumulative operating profit": cumulative_profit,
         })
     monthly = pd.DataFrame(monthly_rows)
@@ -135,7 +142,8 @@ def _build_model(p: Dict[str, float], months: int = 36) -> Dict[str, Any]:
         "Orders": "sum", "Gross sales": "sum", "Refunds": "sum",
         "Net revenue ex VAT": "sum", "VAT payable (estimate)": "sum",
         "Variable costs": "sum", "Contribution": "sum", "Fixed costs": "sum",
-        "Operating profit": "sum", "Stock purchase cash": "sum"
+        "Operating profit": "sum", "Stock purchase cash": "sum",
+        "Estimated corporate tax reserve": "sum", "Owner withdrawals": "sum"
     })
     annual["Startup costs (Year 1)"] = annual["Year"].apply(lambda y: startup_cost if y == 1 else 0)
     annual["Pre-tax result after startup"] = annual["Operating profit"] - annual["Startup costs (Year 1)"]
@@ -401,10 +409,12 @@ def render_eyewear_business_dashboard():
         st.markdown("#### Monthly operating detail")
         detail_cols = ["Month", "Orders", "Net revenue ex VAT", "Variable costs", "Contribution",
                        "Fixed costs", "Operating profit", "Stock purchased (units)",
-                       "Stock purchase cash", "Closing stock (units)", "Estimated closing cash"]
+                       "Stock purchase cash", "Closing stock (units)", "Estimated corporate tax reserve",
+                       "Owner withdrawals", "Estimated closing cash"]
         detail = monthly[detail_cols].copy()
         for col in ["Net revenue ex VAT", "Variable costs", "Contribution", "Fixed costs",
-                    "Operating profit", "Stock purchase cash", "Estimated closing cash"]:
+                    "Operating profit", "Stock purchase cash", "Estimated corporate tax reserve",
+                    "Owner withdrawals", "Estimated closing cash"]:
             detail[col] *= display_factor
         st.dataframe(detail.style.format({c: "{:,.0f}" for c in detail.columns if c != "Month"}), use_container_width=True, hide_index=True)
 
