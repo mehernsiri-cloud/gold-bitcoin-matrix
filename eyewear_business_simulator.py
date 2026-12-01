@@ -78,7 +78,8 @@ def _build_model(p: Dict[str, float], months: int = 36) -> Dict[str, Any]:
         "other_prelaunch"
     ])
     initial_inventory_cash = p["initial_stock_units"] * landed_cost
-    initial_cash_need = startup_cost + initial_inventory_cash + p["opening_cash_buffer"]
+    import_vat_cash_float = max(0.0, p.get("import_vat_cash_float", 0.0))
+    initial_cash_need = startup_cost + initial_inventory_cash + p["opening_cash_buffer"] + import_vat_cash_float
 
     monthly_fixed = sum(p[k] for k in [
         "company_renewal_monthly", "accounting_monthly", "partner_monthly",
@@ -151,6 +152,7 @@ def _build_model(p: Dict[str, float], months: int = 36) -> Dict[str, Any]:
     return {
         "monthly": monthly, "annual": annual, "startup_cost": startup_cost,
         "initial_inventory_cash": initial_inventory_cash, "initial_cash_need": initial_cash_need,
+        "import_vat_cash_float": import_vat_cash_float,
         "monthly_fixed": monthly_fixed, "landed_cost": landed_cost,
         "blended_gross_price": blended_gross_price, "blended_net_price": blended_net_price,
         "contribution_per_order": contribution, "contribution_margin": contribution_margin,
@@ -213,6 +215,8 @@ def render_eyewear_business_dashboard():
                                    "Confirm tariff classification, origin and applicable customs treatment with a UAE customs broker.")
         p["customs_clearance_per_shipment"] = _number("Customs broker / clearance per shipment — AED", "clearance", 800, 0, 50000, 50)
         p["packaging_per_order"] = _number("Packaging per order — AED", "packaging_order", 8, 0, 200, 1)
+        p["import_vat_cash_float"] = _number("Import VAT / tax cash float for first shipment — AED", "import_vat_float", 0, 0, 100000, 100,
+                                              "Temporary working-capital estimate only. Confirm import VAT treatment and recoverability with your UAE tax adviser / customs broker.")
         p["vat_rate"] = _number("UAE VAT rate (%)", "vat", 5, 0, 20, 0.5,
                                 "Default 5% planning assumption; confirm registration and treatment with a tax adviser.")
         p["return_rate"] = _number("Customer return rate (%)", "returns", 8, 0, 80, 1)
@@ -276,6 +280,7 @@ def render_eyewear_business_dashboard():
             p["replacement_delivery_cost"] = _number("Replacement delivery cost — AED", "replacement_delivery", 12, 0, 300, 1)
             p["reorder_cover_months"] = _number("Reorder stock cover (months)", "reorder_cover", 2, 0, 12, 0.5)
 
+        st.caption("CAC includes performance advertising / paid media per acquired order. The fixed monthly content/agency retainer below should exclude that paid-media budget to avoid double counting.")
         st.markdown("#### Monthly recurring operating costs")
         c1, c2, c3 = st.columns(3)
         with c1:
@@ -283,7 +288,7 @@ def render_eyewear_business_dashboard():
             p["shopify_apps_monthly"] = _number("Shopify, apps & subscriptions — AED/month", "shopify_monthly", 250, 0, 5000, 25)
         with c2:
             p["3pl_storage_monthly"] = _number("3PL storage / minimum monthly fee — AED", "storage_monthly", 300, 0, 10000, 25)
-            p["marketing_fixed_monthly"] = _number("Always-on content / marketing — AED/month", "marketing_monthly", 1500, 0, 50000, 100)
+            p["marketing_fixed_monthly"] = _number("Content / agency retainer (excluding paid ads) — AED/month", "marketing_monthly", 1500, 0, 50000, 100)
         with c3:
             p["other_fixed_monthly"] = _number("Other fixed costs — AED/month", "other_monthly", 300, 0, 20000, 25)
             p["shipment_units"] = p.get("shipment_units", 240)
@@ -309,7 +314,8 @@ def render_eyewear_business_dashboard():
         "everyday_price":249, "active_price":299, "everyday_factory_cost":55, "active_factory_cost":75,
         "everyday_mix":75, "active_mix":25, "discount_rate":0, "initial_stock_units":240,
         "shipment_units":240, "inbound_freight_per_unit":5, "import_duty":5,
-        "customs_clearance_per_shipment":800, "packaging_per_order":8, "vat_rate":5,
+        "customs_clearance_per_shipment":800, "packaging_per_order":8,
+        "import_vat_cash_float":0, "vat_rate":5,
         "return_rate":preset["returns"]*100, "restockable_return_rate":75, "defect_rate":2,
         "company_setup":12000, "brand_identity":7200, "product_development":2500,
         "samples_testing":7000, "trademark_ip":2500, "shopify_setup":4800,
