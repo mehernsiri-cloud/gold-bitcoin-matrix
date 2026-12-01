@@ -16,6 +16,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from international_expansion_strategy import render_international_expansion_module
+
 
 AED_EUR_DEFAULT = 4.0
 SCENARIOS = {
@@ -484,3 +486,6 @@ def render_eyewear_business_dashboard():
                            use_container_width=True)
 
     st.caption("Model limitations: demand ramp and seasonality are scenario inputs, not market forecasts. Cash flow is simplified and excludes receivable/payment settlement timing, VAT settlement timing, financing, inventory write-offs, refunds' processor-specific fee treatment, corporate-tax payment timing and detailed French tax. Replace assumptions with evidence before committing capital.")
+
+    # International expansion and tax strategy: separate, editable scenario module.
+    render_international_expansion_module()
