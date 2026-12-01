@@ -114,6 +114,11 @@ from market_forecast import render_market_forecast_dashboard
 from financial_intelligence_agent import render_financial_intelligence_dashboard
 from critical_alerts import render_critical_alerts_dashboard
 
+try:
+    from eyewear_business_simulator import render_eyewear_business_dashboard
+except Exception as eyewear_import_error:
+    render_eyewear_business_dashboard = None
+
 # -------------------------------------------------------------------
 # FILE PATHS AND DATA DIRECTORIES
 # -------------------------------------------------------------------
@@ -812,7 +817,7 @@ def generate_summary(asset_df: pd.DataFrame, asset_name: str) -> str:
 # -------------------------------------------------------------------
 menu = st.sidebar.radio(
     "📊 Navigation principale",
-    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
+    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Eyewear Business Simulator", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
     index=0
 )
 
@@ -835,6 +840,12 @@ elif menu == "Financial Intelligence":
 
 elif menu == "Gold & Bitcoin & Devises":
     render_market_forecast_dashboard()
+
+elif menu == "Eyewear Business Simulator":
+    if render_eyewear_business_dashboard is not None:
+        render_eyewear_business_dashboard()
+    else:
+        st.error("Eyewear simulator could not be loaded. Check eyewear_business_simulator.py and its dependencies.")
 
 
 # -------------------------------------------------------------------
