@@ -8,6 +8,7 @@
 # ------------------------------------------------------------------------------
 
 import os
+import time
 import yaml
 import pandas as pd
 import streamlit as st
@@ -27,6 +28,11 @@ st.set_page_config(page_title="Gold & Bitcoin Dashboard", layout="wide", initial
 # password = "your-long-unique-password"
 # -------------------------------------------------------------------
 def require_dashboard_password():
+    # Keep the authenticated session valid for 2 hours from login,
+    # even when the user does not interact with the dashboard.
+    SESSION_DURATION_SECONDS = 2 * 60 * 60
+    session_expired = False
+
     try:
         expected_password = str(st.secrets["dashboard"]["password"])
     except Exception:
@@ -39,14 +45,22 @@ def require_dashboard_password():
         st.stop()
 
     if st.session_state.get("dashboard_authenticated", False):
-        with st.sidebar:
-            st.caption("🔒 Accès privé activé")
-            if st.button("Se déconnecter", use_container_width=True):
-                st.session_state["dashboard_authenticated"] = False
-                st.rerun()
-        return
+        login_at = st.session_state.get("dashboard_login_at")
+        if login_at is not None and (time.time() - float(login_at)) < SESSION_DURATION_SECONDS:
+            with st.sidebar:
+                st.caption("🔒 Accès privé activé · session valable 2 h")
+                if st.button("Se déconnecter", use_container_width=True):
+                    st.session_state["dashboard_authenticated"] = False
+                    st.session_state.pop("dashboard_login_at", None)
+                    st.rerun()
+            return
+        st.session_state["dashboard_authenticated"] = False
+        st.session_state.pop("dashboard_login_at", None)
+        session_expired = True
 
     st.title("🔐 Accès privé")
+    if session_expired:
+        st.info("Votre session de 2 heures a expiré. Veuillez vous reconnecter.")
     st.markdown("Ce dashboard est réservé aux personnes disposant du mot de passe.")
     with st.form("dashboard_login_form", clear_on_submit=True):
         entered_password = st.text_input("Mot de passe", type="password")
@@ -59,6 +73,7 @@ def require_dashboard_password():
         expected_bytes = str(expected_password or "").encode("utf-8")
         if hmac.compare_digest(entered_bytes, expected_bytes):
             st.session_state["dashboard_authenticated"] = True
+            st.session_state["dashboard_login_at"] = time.time()
             st.rerun()
         else:
             st.error("Mot de passe incorrect.")
