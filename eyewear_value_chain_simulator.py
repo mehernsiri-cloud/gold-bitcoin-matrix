@@ -1,0 +1,402 @@
+"""Independent, editable value-chain decision simulator for the eyewear brand."""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+
+DATA_FILE = os.path.join("data", "eyewear_value_chain_scenarios.json")
+CURRENCY = "AED"
+
+STAGES = {
+    "1. Strategy & demand": [
+        ("Market intelligence", "Research, customer interviews, competitor mapping, surveys, landing-page tests"),
+        ("Brand strategy & IP", "Naming, positioning, trademark search, brand platform, identity, guidelines, IP rights"),
+    ],
+    "2. Brand, product & creative": [
+        ("Product portfolio", "Collection architecture, models, colours, SKU plan, pricing architecture"),
+        ("Product design & development", "Design, CAD, technical pack, prototypes, materials, fit and sample rounds"),
+        ("Brand identity & packaging", "Logo system, visual identity, packaging design, stationery, source files"),
+        ("Content & social media", "Photography, video, Reels, Stories, carousels, copywriting, publishing and community"),
+    ],
+    "3. Supply, quality & compliance": [
+        ("Supplier sourcing & contracting", "Factory search, negotiation, MOQ, contract, payment terms, tooling and IP"),
+        ("Testing & compliance", "UV/optical testing, lab reports, conformity route, labels, technical file"),
+        ("Manufacturing & quality control", "Production, golden sample, inspections, AQL, rework and batch traceability"),
+        ("Import & inbound logistics", "Freight, insurance, customs, duty, clearance, importer of record, receiving"),
+    ],
+    "4. Digital commerce & acquisition": [
+        ("E-commerce & digital experience", "Shopify build, theme, UX, product pages, payment, analytics, CRO and maintenance"),
+        ("Paid marketing & acquisition", "Meta/TikTok ads, Google, creators, affiliates, agency management and reporting"),
+    ],
+    "5. Fulfilment & customer experience": [
+        ("Inventory & warehousing", "Storage, stock control, inventory reporting, cycle counts, reorder planning"),
+        ("Order fulfilment & delivery", "Pick-pack, packaging, last-mile delivery, tracking, failed delivery and returns transport"),
+        ("Customer service & warranty", "Support channels, returns, exchanges, refunds, warranty, replacements and reviews"),
+    ],
+    "6. Finance, governance & expansion": [
+        ("Finance, pricing & performance", "Accounting, bookkeeping, VAT, tax advice, reporting, cash management and FX"),
+        ("Retention & international expansion", "CRM, email, loyalty, referrals, GCC expansion, localisation and country setup"),
+    ],
+}
+
+NODE_DESCRIPTIONS = {
+    "Market intelligence": "Understand who will buy, why, at what price and how much demand can be validated before committing stock.",
+    "Brand strategy & IP": "Define the brand platform and protect the name, identity and commercial rights.",
+    "Product portfolio": "Choose the models, colours and quantities that balance customer choice with inventory risk.",
+    "Product design & development": "Translate the product idea into measurable specifications, samples and production-ready files.",
+    "Brand identity & packaging": "Assess the Art Director or agency proposal, deliverables, rounds, ownership and total brand investment.",
+    "Content & social media": "Build a publishing and production plan by format, frequency, channel and asset cost.",
+    "Supplier sourcing & contracting": "Compare sourcing support, factory prices, MOQs, terms and supplier-management fees.",
+    "Testing & compliance": "Price the testing and documentation required for the exact products and markets.",
+    "Manufacturing & quality control": "Calculate production, tooling, inspection, defect and rework exposure.",
+    "Import & inbound logistics": "Calculate the real cost of getting sellable units into the UAE.",
+    "E-commerce & digital experience": "Compare store build, subscriptions, integrations, analytics and ongoing support.",
+    "Paid marketing & acquisition": "Separate agency fees, media spend, creator fees and performance-based costs.",
+    "Inventory & warehousing": "Understand storage, receiving, inventory control and working-capital implications.",
+    "Order fulfilment & delivery": "Calculate pick-pack, packaging, carrier, delivery and reverse-logistics costs.",
+    "Customer service & warranty": "Price the support model and estimate returns, refunds and warranty cost.",
+    "Finance, pricing & performance": "Include accounting, tax, payment, reporting and financial-control services.",
+    "Retention & international expansion": "Assess CRM, retention activity and the incremental cost of entering another country.",
+}
+
+DEFAULT_SERVICES = {
+    "Brand identity & packaging": [
+        ["Brand discovery workshop", "", "Positioning, audience and creative direction", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Visual identity system", "", "Logo, typography, colour, visual rules and brand guide", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Packaging design", "", "Case, cloth, box, inserts and print-ready files", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Social templates", "", "Editable templates and usage instructions", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Monthly creative support", "", "Ongoing adaptations and campaign assets", "Monthly", 0, 0, 1, 1, 1, "Optional"],
+    ],
+    "Content & social media": [
+        ["Social media strategy", "", "Content pillars, audience, channel strategy and calendar", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Content management retainer", "", "Planning, copy, scheduling, moderation and reporting", "Monthly", 0, 0, 1, 1, 1, "To validate"],
+        ["Reels / short videos", "", "Edited vertical video, captions and revisions", "Per order", 0, 0, 4, 12, 1, "To validate"],
+        ["Stories", "", "Story frames, design and publishing", "Per order", 0, 0, 12, 12, 1, "To validate"],
+        ["Static posts", "", "Single-image feed creative and copy", "Per order", 0, 0, 4, 12, 1, "To validate"],
+        ["Carousels", "", "Multi-slide educational or product post", "Per order", 0, 0, 2, 12, 1, "To validate"],
+        ["Product photography", "", "Edited product/lifestyle images", "Per order", 0, 0, 1, 1, 1, "To validate"],
+        ["UGC / creator videos", "", "Creator content and agreed usage rights", "Per order", 0, 0, 2, 1, 1, "To validate"],
+    ],
+    "E-commerce & digital experience": [
+        ["Shopify store build", "", "Theme setup, navigation, product pages and checkout", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Apps and platform subscriptions", "", "Monthly platform and app subscriptions", "Monthly", 0, 0, 1, 12, 1, "To validate"],
+        ["Maintenance / CRO", "", "Updates, analytics review and conversion improvements", "Monthly", 0, 0, 1, 12, 1, "Optional"],
+    ],
+    "Paid marketing & acquisition": [
+        ["Agency management fee", "", "Campaign setup, optimisation and reporting; media excluded", "Monthly", 0, 0, 1, 12, 1, "To validate"],
+        ["Paid media budget", "", "Meta / TikTok / Google media spend", "Monthly", 0, 0, 1, 12, 1, "To validate"],
+        ["Influencer / creator fees", "", "Creator fee excluding product gifting unless stated", "Per order", 0, 0, 2, 12, 1, "To validate"],
+        ["Affiliate commission", "", "Commission on attributed net sales", "% revenue", 0, 0, 1, 12, 1, "Optional"],
+    ],
+}
+
+def _default_rows(node: str) -> pd.DataFrame:
+    rows = DEFAULT_SERVICES.get(node, [
+        ["Professional service / deliverable", "", "Describe exactly what is included and excluded", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Ongoing support / operating fee", "", "Describe scope, response times and outputs", "Monthly", 0, 0, 1, 12, 1, "Optional"],
+    ])
+    return pd.DataFrame(rows, columns=[
+        "Service / cost item", "Provider", "Deliverable / scope", "Pricing model",
+        "Fee (AED)", "Target fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
+    ])
+
+def _load_state():
+    if "vc_scenario_data" in st.session_state:
+        return
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
+        for key, state_key in [
+            ("price", "vc_price"), ("vat", "vc_vat"), ("orders_per_month", "vc_orders"),
+            ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
+            ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
+            ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
+            ("allocation_horizon_months", "vc_horizon")
+        ]:
+            if key in payload.get("assumptions", {}):
+                st.session_state[state_key] = payload["assumptions"][key]
+    except Exception:
+        st.session_state["vc_scenario_data"] = {}
+
+def _save_state():
+    os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
+    payload = {
+        "assumptions": {
+            "price": st.session_state.get("vc_price", 249),
+            "vat": st.session_state.get("vc_vat", 5),
+            "orders_per_month": st.session_state.get("vc_orders", 45),
+            "pairs_per_year": st.session_state.get("vc_pairs", 540),
+            "factory": st.session_state.get("vc_factory", 55),
+            "inbound": st.session_state.get("vc_inbound", 18),
+            "packaging": st.session_state.get("vc_pack", 8),
+            "fulfilment": st.session_state.get("vc_fulfil", 25),
+            "cac": st.session_state.get("vc_cac", 45),
+            "payment_fee_pct": st.session_state.get("vc_payment", 2.5),
+            "returns_pct": st.session_state.get("vc_returns", 8),
+            "allocation_horizon_months": st.session_state.get("vc_horizon", 12),
+        },
+        "nodes": st.session_state.get("vc_scenario_data", {}),
+    }
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False, default=str)
+
+def _money(v):
+    return f"AED {float(v):,.0f}"
+
+def _node_costs(df: pd.DataFrame, monthly_orders: float, monthly_revenue: float):
+    totals = {"one_off": 0.0, "monthly": 0.0, "per_order": 0.0, "percent": 0.0}
+    if df is None or df.empty:
+        return totals
+    for _, row in df.iterrows():
+        fee = max(0.0, float(row.get("Fee (AED)", 0) or 0))
+        units = max(0.0, float(row.get("Units / month", 0) or 0))
+        months = max(0.0, float(row.get("Months", 0) or 0))
+        qty = max(0.0, float(row.get("Quantity", 1) or 0))
+        model = row.get("Pricing model", "One-off")
+        if model == "One-off":
+            totals["one_off"] += fee * qty
+        elif model == "Monthly":
+            totals["monthly"] += fee * max(1.0, months)
+        elif model == "Per order":
+            totals["per_order"] += fee * units * max(1.0, months)
+        elif model == "% revenue":
+            totals["percent"] += fee / 100.0 * monthly_revenue * max(1.0, months)
+    return totals
+
+def render_independent_value_chain_dashboard():
+    _load_state()
+    st.title("🧩 Eyewear Value Chain Decision Simulator")
+    st.caption("Independent partner-proposal, service-scope and cost-to-serve simulator · UAE launch")
+    st.info("Enter real quotations and measured costs as they arrive. Default rows are examples only. Keep quote status accurate: an indicative proposal is not a confirmed commitment.")
+
+    with st.expander("Scenario assumptions — shared by all value-chain stages", expanded=True):
+        a, b, c, d = st.columns(4)
+        price = a.number_input("Average selling price incl. VAT (AED / pair)", 30.0, 2000.0, 249.0, 1.0, key="vc_price")
+        vat = b.number_input("UAE VAT rate (%)", 0.0, 20.0, 5.0, 0.5, key="vc_vat")
+        orders = c.number_input("Expected orders / month", 1, 100000, 45, 1, key="vc_orders")
+        pairs = d.number_input("Expected sellable pairs / year", 1, 1000000, 540, 10, key="vc_pairs")
+        e, f, g, h = st.columns(4)
+        factory = e.number_input("Factory cost / pair (AED)", 0.0, 2000.0, 55.0, 1.0, key="vc_factory")
+        inbound = f.number_input("Inbound landed cost excl. factory / pair (AED)", 0.0, 2000.0, 18.0, 1.0, key="vc_inbound")
+        pack = g.number_input("Packaging / pair (AED)", 0.0, 500.0, 8.0, 1.0, key="vc_pack")
+        fulfil = h.number_input("Pick-pack + delivery / order (AED)", 0.0, 1000.0, 25.0, 1.0, key="vc_fulfil")
+        i, j, k, l = st.columns(4)
+        cac = i.number_input("Customer acquisition cost / order (AED)", 0.0, 2000.0, 45.0, 1.0, key="vc_cac")
+        payment = j.number_input("Payment fee (%)", 0.0, 20.0, 2.5, 0.1, key="vc_payment")
+        returns = k.number_input("Returns / refund allowance (%)", 0.0, 100.0, 8.0, 0.5, key="vc_returns")
+        horizon = l.number_input("Cost allocation horizon (months)", 1, 60, 12, 1, key="vc_horizon")
+
+    net_price = price / (1 + vat / 100) if vat else price
+    annual_orders = float(orders) * 12
+    annual_revenue = net_price * annual_orders
+    base_variable = factory + inbound + pack + fulfil + cac + price * payment / 100
+    _ = returns
+
+    # Six major stages are the navigation; every node has its own editable proposal register.
+    stage_names = list(STAGES.keys())
+    stage_tabs = st.tabs(stage_names)
+    all_costs = {}
+    content_summary = None
+
+    for stage_index, (stage, nodes) in enumerate(STAGES.items()):
+        with stage_tabs[stage_index]:
+            st.subheader(stage)
+            st.caption("Select a value-chain node, enter the supplier proposal line by line, then review the calculated cost and business impact.")
+            node_names = [x[0] for x in nodes]
+            selected = st.selectbox("Value-chain node", node_names, key=f"vc_node_select_{stage_index}")
+            description = NODE_DESCRIPTIONS[selected]
+            st.markdown(f"**Purpose:** {description}")
+            st.caption("Service scope should be specific: deliverable, quantity, revision rounds, timing, ownership, exclusions and handover.")
+
+            store = st.session_state["vc_scenario_data"]
+            if selected not in store:
+                store[selected] = _default_rows(selected).to_dict("records")
+            df = pd.DataFrame(store[selected])
+            required_cols = list(_default_rows(selected).columns)
+            for col in required_cols:
+                if col not in df.columns:
+                    df[col] = _default_rows(selected)[col]
+            df = df[required_cols]
+
+            edited = st.data_editor(
+                df, key=f"vc_services_editor_{selected.replace(' ', '_').replace('&','and')}",
+                use_container_width=True, hide_index=True, num_rows="dynamic",
+                column_config={
+                    "Pricing model": st.column_config.SelectboxColumn("Pricing model", options=["One-off", "Monthly", "Per order", "% revenue"], required=True),
+                    "Fee (AED)": st.column_config.NumberColumn("Quoted fee (AED)", min_value=0.0, step=50.0, format="%.2f"),
+                    "Target fee (AED)": st.column_config.NumberColumn("Your target / comparison fee (AED)", min_value=0.0, step=50.0, format="%.2f", help="Enter your budget or a competing quote. This is your reference, not an external market benchmark."),
+                    "Units / month": st.column_config.NumberColumn("Units / month", min_value=0.0, step=1.0),
+                    "Months": st.column_config.NumberColumn("Months", min_value=0.0, step=1.0),
+                    "Quantity": st.column_config.NumberColumn("Quantity", min_value=0.0, step=1.0),
+                    "Quote status": st.column_config.SelectboxColumn("Quote status", options=["Example", "To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"], required=True),
+                },
+            )
+            store[selected] = edited.to_dict("records")
+            st.session_state["vc_scenario_data"] = store
+
+            costs = _node_costs(edited, orders, annual_revenue / 12)
+            all_costs[selected] = costs
+            compare = edited[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)", "Quote status"]].copy()
+            compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
+            compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0,
+                compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
+            st.markdown("#### Quotation check against your budget / alternative quote")
+            st.caption("A positive variance means the partner is above the reference you entered. This is a comparison tool, not an external market-price benchmark.")
+            st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}",
+                "Variance (AED)": "{:+,.2f}", "Variance (%)": "{:+.1f}%"}), use_container_width=True, hide_index=True)
+
+            if selected == "Content & social media":
+                st.markdown("#### Publishing frequency & content mix")
+                st.caption("Enter the number of pieces to publish each week. Production costs are captured in the service register above; use this plan to specify the actual content commitment.")
+                plan_key = "content_plan"
+                plan_default = pd.DataFrame([
+                    ["Instagram", "Reels / short videos", 2, "Awareness / product demonstration"],
+                    ["Instagram", "Stories", 5, "Engagement / offers / behind the scenes"],
+                    ["Instagram", "Static posts", 2, "Product / brand storytelling"],
+                    ["Instagram", "Carousels", 1, "Education / product details"],
+                    ["TikTok", "Short videos", 2, "Reach / discovery"],
+                    ["Website", "Product / lifestyle photography sets", 0.25, "Product pages / campaigns"],
+                ], columns=["Channel", "Format", "Pieces / week", "Purpose"])
+                if plan_key not in store:
+                    store[plan_key] = plan_default.to_dict("records")
+                plan = pd.DataFrame(store[plan_key])
+                edited_plan = st.data_editor(plan, key="vc_content_plan_editor", use_container_width=True,
+                    hide_index=True, num_rows="dynamic",
+                    column_config={"Pieces / week": st.column_config.NumberColumn(min_value=0.0, step=0.5)})
+                store[plan_key] = edited_plan.to_dict("records")
+                st.session_state["vc_scenario_data"] = store
+                content_summary = edited_plan.copy()
+                content_summary["Pieces / month"] = content_summary["Pieces / week"] * 4.33
+                st.dataframe(content_summary, use_container_width=True, hide_index=True)
+
+            total_node = costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("One-off commitment", _money(costs["one_off"]))
+            m2.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
+            m3.metric("Annualised variable / revenue fees", _money(costs["per_order"] + costs["percent"]))
+            m4.metric("Total over horizon", _money(total_node))
+            st.caption("Pricing model calculation: one-off × quantity; monthly fee × months; per-order fee × units/month × months; percentage fee × estimated revenue × months.")
+
+            with st.expander("Partner due-diligence questions for this node", expanded=False):
+                st.markdown("- What exactly is included and excluded?")
+                st.markdown("- What are the deliverables, quantities, formats and acceptance criteria?")
+                st.markdown("- How many revision rounds or working days are included?")
+                st.markdown("- Who owns the IP, source files, accounts, data and usage rights?")
+                st.markdown("- What are the payment milestones, cancellation terms and extra charges?")
+                st.markdown("- What evidence will prove delivery and quality?")
+                st.text_area("Discussion notes / negotiation points", key=f"vc_notes_{selected}", height=100)
+
+    # Roll-up uses the currently entered values across all 16 nodes, including nodes not opened in this run.
+    store = st.session_state["vc_scenario_data"]
+    node_totals = {}
+    for stage, nodes in STAGES.items():
+        for node, _ in nodes:
+            if node not in store:
+                store[node] = _default_rows(node).to_dict("records")
+            node_totals[node] = _node_costs(pd.DataFrame(store[node]), orders, annual_revenue / 12)
+
+    horizon_months = float(horizon)
+    total_oneoff = sum(v["one_off"] for v in node_totals.values())
+    total_monthly = sum(v["monthly"] for v in node_totals.values())
+    total_per_order = sum(v["per_order"] for v in node_totals.values())
+    total_percent = sum(v["percent"] for v in node_totals.values())
+    horizon_variable = total_per_order + total_percent
+    total_chain_horizon = total_oneoff + total_monthly + horizon_variable
+    horizon_pairs = max(1.0, annual_orders * horizon_months / 12)
+    chain_cost_per_pair = total_chain_horizon / horizon_pairs
+    base_cost_per_pair = base_variable
+    fully_loaded_cost = base_cost_per_pair + chain_cost_per_pair
+    effective_net_revenue = net_price * (1 - returns / 100)
+    contribution = effective_net_revenue - fully_loaded_cost
+    contribution_margin = contribution / net_price * 100 if net_price else 0
+    chain_share = chain_cost_per_pair / net_price * 100 if net_price else 0
+    estimated_revenue = net_price * horizon_pairs
+    total_cost = fully_loaded_cost * horizon_pairs
+    break_even = total_chain_horizon / max(1.0, net_price - base_cost_per_pair) if net_price > base_cost_per_pair else np.inf
+
+    st.divider()
+    st.header("Value chain cost & profitability cockpit")
+    st.caption("Roll-up of all 16 nodes. This is a decision estimate, not an accounting P&L. Ensure costs are not entered twice in the main business simulator.")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Value chain cost / pair", _money(chain_cost_per_pair))
+    c2.metric("Fully loaded cost / pair", _money(fully_loaded_cost))
+    c3.metric("Contribution / pair after value chain", _money(contribution), delta=f"{contribution_margin:.1f}% margin")
+    c4.metric("Value chain share of net selling price", f"{chain_share:.1f}%")
+    c5, c6, c7, c8 = st.columns(4)
+    c5.metric("One-off partner commitments", _money(total_oneoff))
+    c6.metric("Recurring fees over horizon", _money(total_monthly))
+    c7.metric("Variable / revenue-linked fees", _money(horizon_variable))
+    c8.metric("Estimated revenue over horizon", _money(estimated_revenue))
+    if contribution <= 0:
+        st.error("At the current assumptions, the model does not generate positive contribution per pair. Rework pricing, scope, volume or partner costs before committing.")
+    elif contribution_margin < 25:
+        st.warning("Contribution is positive but below the 25% planning guardrail. Test a lower-cost scope, higher price or stronger volume.")
+    else:
+        st.success("The current scenario produces positive contribution above the 25% planning guardrail. Validate every quote and actual before approval.")
+
+    st.markdown("#### Cost per pair by value-chain node")
+    breakdown = []
+    for node, vals in node_totals.items():
+        cost_horizon = vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
+        breakdown.append({"Value-chain node": node, "Cost over horizon (AED)": cost_horizon,
+                          "Cost / pair (AED)": cost_horizon / horizon_pairs})
+    breakdown_df = pd.DataFrame(breakdown).sort_values("Cost over horizon (AED)", ascending=False)
+    st.dataframe(breakdown_df.style.format({"Cost over horizon (AED)": "{:,.0f}", "Cost / pair (AED)": "{:,.2f}"}),
+                 use_container_width=True, hide_index=True)
+    st.markdown("#### Price sensitivity")
+    sensitivity = []
+    for candidate_price in [price * 0.85, price * 0.9, price, price * 1.05, price * 1.1, price * 1.15]:
+        net = candidate_price / (1 + vat / 100) if vat else candidate_price
+        contribution_scenario = net * (1 - returns / 100) - fully_loaded_cost
+        sensitivity.append({"Retail price incl. VAT (AED)": candidate_price,
+                            "Contribution / pair (AED)": contribution_scenario,
+                            "Contribution margin (%)": contribution_scenario / net * 100 if net else 0})
+    st.dataframe(pd.DataFrame(sensitivity).style.format({"Retail price incl. VAT (AED)": "{:,.0f}",
+        "Contribution / pair (AED)": "{:,.2f}", "Contribution margin (%)": "{:.1f}%"}),
+        use_container_width=True, hide_index=True)
+
+    with st.expander("Save, restore and transfer your scenario", expanded=False):
+        col_a, col_b = st.columns(2)
+        with col_a:
+            if st.button("Save scenario to dashboard storage", use_container_width=True):
+                try:
+                    _save_state()
+                    st.success("Scenario saved to the app's local data folder.")
+                except Exception as exc:
+                    st.error(f"Could not save scenario: {exc}")
+        with col_b:
+            export_payload = {"exported_at": datetime.now().isoformat(timespec="seconds"),
+                "assumptions": {"price": price, "vat": vat, "orders_per_month": orders,
+                    "pairs_per_year": pairs, "factory": factory, "inbound": inbound, "packaging": pack,
+                    "fulfilment": fulfil, "cac": cac, "payment_fee_pct": payment,
+                    "returns_pct": returns, "allocation_horizon_months": horizon},
+                "nodes": store}
+            st.download_button("Download scenario JSON", json.dumps(export_payload, indent=2, ensure_ascii=False),
+                file_name="eyewear_value_chain_scenario.json", mime="application/json", use_container_width=True)
+        upload = st.file_uploader("Import scenario JSON", type=["json"], key="vc_scenario_upload")
+        if upload is not None and st.button("Import uploaded scenario", key="vc_import_btn"):
+            try:
+                payload = json.load(upload)
+                st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
+                assumptions = payload.get("assumptions", {})
+                for key, value in [("price", "vc_price"), ("vat", "vc_vat"),
+                    ("orders_per_month", "vc_orders"), ("pairs_per_year", "vc_pairs"),
+                    ("factory", "vc_factory"), ("inbound", "vc_inbound"), ("packaging", "vc_pack"),
+                    ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"), ("payment_fee_pct", "vc_payment"),
+                    ("returns_pct", "vc_returns"), ("allocation_horizon_months", "vc_horizon")]:
+                    if key in assumptions:
+                        st.session_state[value] = assumptions[key]
+                _save_state()
+                st.success("Scenario imported. Refreshing the simulator.")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Import failed: {exc}")
+
+    st.caption("Important: local app storage may be reset by a hosting rebuild/reboot depending on the host. Download JSON backups regularly. Costs entered here are separate from the main simulator until you intentionally transfer the validated figures.")
