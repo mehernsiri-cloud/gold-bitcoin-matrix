@@ -134,6 +134,11 @@ try:
 except Exception as eyewear_import_error:
     render_eyewear_business_dashboard = None
 
+try:
+    from eyewear_value_chain_simulator import render_independent_value_chain_dashboard
+except Exception as eyewear_value_chain_error:
+    render_independent_value_chain_dashboard = None
+
 # -------------------------------------------------------------------
 # FILE PATHS AND DATA DIRECTORIES
 # -------------------------------------------------------------------
@@ -832,7 +837,7 @@ def generate_summary(asset_df: pd.DataFrame, asset_name: str) -> str:
 # -------------------------------------------------------------------
 menu = st.sidebar.radio(
     "📊 Navigation principale",
-    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Eyewear Business Simulator", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
+    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Eyewear Business Simulator", "Eyewear Value Chain Simulator", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
     index=0
 )
 
@@ -861,6 +866,12 @@ elif menu == "Eyewear Business Simulator":
         render_eyewear_business_dashboard()
     else:
         st.error("Eyewear simulator could not be loaded. Check eyewear_business_simulator.py and its dependencies.")
+
+elif menu == "Eyewear Value Chain Simulator":
+    if render_independent_value_chain_dashboard is not None:
+        render_independent_value_chain_dashboard()
+    else:
+        st.error("Eyewear Value Chain Simulator could not be loaded. Check eyewear_value_chain_simulator.py.")
 
 
 # -------------------------------------------------------------------
