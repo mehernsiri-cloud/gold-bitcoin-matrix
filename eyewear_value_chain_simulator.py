@@ -486,6 +486,7 @@ def render_independent_value_chain_dashboard():
     with st.expander("Portfolio-wide value chain cockpit (all stages)", expanded=False):
         # Roll-up uses the currently entered values across all 16 nodes, including nodes not opened in this run.
         store = st.session_state["vc_scenario_data"]
+        horizon_months = float(horizon)
         node_totals = {}
         for stage, nodes in STAGES.items():
             for node, _ in nodes:
@@ -497,7 +498,6 @@ def render_independent_value_chain_dashboard():
                     store[node] = node_frame.to_dict("records")
                 node_totals[node] = _node_costs(node_frame, orders, annual_revenue / 12)
 
-        horizon_months = float(horizon)
         total_oneoff = sum(v["one_off"] for v in node_totals.values())
         total_monthly = sum(v["monthly"] for v in node_totals.values())
         total_per_order = sum(v["per_order"] for v in node_totals.values())
