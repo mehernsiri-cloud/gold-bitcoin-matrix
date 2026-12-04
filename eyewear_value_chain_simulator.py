@@ -69,12 +69,12 @@ NODE_DESCRIPTIONS = {
 # not supplier quotations. Fees are scoped to avoid duplicating per-pair / per-order assumptions below.
 DEFAULT_SERVICES = {
     "Market intelligence": [
-        ["Customer and competitor research", "Independent research freelancer / agency", "10-15 competitor benchmark, customer interviews, price and channel map", "One-off", 2500, 2000, 1, 1, 1, "Example"],
-        ["Demand validation test", "Research / performance freelancer", "Landing page, survey and small test campaign analysis; media spend excluded", "One-off", 1800, 1500, 1, 1, 1, "Example"],
+        ["Market research and demand validation", "UAE market research freelancer / boutique agency", "One-off launch study: 10-15 competitor benchmark, target-customer interviews or survey, price positioning, channel assessment and demand-validation recommendations. Includes a concise findings report; paid media, website build and respondent incentives excluded.", "One-off", 2500, 2000, 1, 1, 1, "Example"],
+        ["Market and competitor monitoring", "Market research freelancer / analyst", "Monthly operating service: monitor key UAE eyewear competitors, retail prices, promotions, customer reviews and relevant category trends; provide one short monthly insight report and recommended actions. Large custom studies excluded.", "Monthly", 750, 500, 1, 12, 1, "Example"],
     ],
     "Brand strategy & IP": [
-        ["Brand positioning and strategy", "UAE branding consultant", "Positioning, audience, promise, tone of voice and brand platform", "One-off", 4500, 3500, 1, 1, 1, "Example"],
-        ["Trademark search and filing support", "UAE trademark agent", "Initial UAE name search and one-class filing support; official fees to confirm", "One-off", 3000, 2500, 1, 1, 1, "Example"],
+        ["Brand positioning and strategy platform", "UAE brand strategist / independent consultant", "One-off strategy engagement: target audience, customer promise, positioning, value proposition, accessible-premium price logic, brand personality, tone of voice, key messages and a concise brand strategy document. Visual identity design, trademark-agent fees and government filing fees excluded.", "One-off", 4500, 3500, 1, 1, 1, "Example"],
+        ["Brand and IP advisory retainer", "UAE brand/IP consultant or trademark agent", "Monthly operating allowance for brand consistency reviews, guidance on commercial use of the name and identity, basic trademark-watch coordination and one scheduled advisory review. Formal legal opinions, enforcement, new filings and official renewal fees excluded.", "Monthly", 600, 400, 1, 12, 1, "Example"],
     ],
     "Product portfolio": [
         ["Collection and SKU architecture", "Product consultant / founder-led", "Define 4-6 launch styles, colourways, hero products and SKU logic", "One-off", 1800, 1200, 1, 1, 1, "Example"],
