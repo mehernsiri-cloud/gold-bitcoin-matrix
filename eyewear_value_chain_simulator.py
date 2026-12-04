@@ -114,15 +114,19 @@ DEFAULT_SERVICES = {
         ["Cargo insurance and receiving admin", "Forwarder / receiving partner", "Shipment insurance administration and inbound discrepancy report", "One-off", 350, 250, 1, 1, 1, "Example"],
     ],
     "E-commerce & digital experience": [
-        ["Website and e-commerce store build", "UAE e-commerce freelancer / small agency", "One-off: configure Shopify, responsive theme, navigation, homepage, collection and product templates, cart, checkout, core pages and launch handover. Excludes custom software development and product photography.", "One-off", 5500, 4500, 1, 1, 1, "Example"],
-        ["Website-ready digital asset pack", "Web designer / brand designer", "One-off: adapt approved brand identity into web banners, collection graphics, icons, favicon, image templates and essential web graphics. Excludes core logo/brand identity creation and ongoing social content.", "One-off", 1800, 1400, 1, 1, 1, "Example"],
-        ["Domain, business email and DNS setup", "Domain registrar / IT freelancer", "One-off: domain registration setup, DNS records, branded email configuration, sender authentication and account handover. Annual renewals are budgeted separately below.", "One-off", 500, 400, 1, 1, 1, "Example"],
-        ["Payments, shipping, analytics and launch QA", "E-commerce implementer", "One-off: connect payment provider, configure UAE shipping rules, tax display settings, analytics/pixels, cookie and policy links, test mobile checkout and document launch checks. Payment transaction fees and legal drafting excluded.", "One-off", 1200, 900, 1, 1, 1, "Example"],
-        ["E-commerce platform subscription", "Shopify / platform provider", "Monthly: core hosted-store plan. Validate selected plan, billing currency and annual-vs-monthly pricing before commitment.", "Monthly", 150, 120, 1, 12, 1, "Example"],
-        ["Essential website applications", "App/software providers", "Monthly allowance for essential reviews, email capture, SEO basics and operational integrations. Add only apps required by the chosen store setup; avoid duplicate features.", "Monthly", 150, 100, 1, 12, 1, "Example"],
-        ["Domain and business email renewals", "Domain registrar / email provider", "Monthly equivalent of annual domain and business email renewals. Actual provider billing may be annual; do not add a second domain/email subscription if bundled elsewhere.", "Monthly", 50, 40, 1, 12, 1, "Example"],
-        ["Technical maintenance and support", "E-commerce freelancer", "Monthly: platform/app checks, backups where supported, minor fixes, broken-link checks and a small support allowance. Excludes major redesigns and new feature development.", "Monthly", 350, 250, 1, 12, 1, "Example"],
-        ["Analytics and conversion review", "E-commerce freelancer / founder-led", "Monthly: review traffic, product-page behaviour, checkout drop-off and conversion indicators; provide a short action list and limited small UX edits. Paid media management excluded.", "Monthly", 350, 250, 1, 12, 1, "Example"],
+        ["Website and e-commerce store build", "Independent Shopify specialist / web development agency", "One-off website delivery: Shopify setup, responsive theme, navigation, homepage, collection and product templates, cart, checkout, core pages, mobile QA and handover. Excludes brand identity, custom software and product photography.", "One-off", 5500, 4500, 1, 1, 1, "Example"],
+        ["Digital art direction and web asset pack", "Separate graphic / digital design studio", "One-off design service: translate the approved brand identity into website banners, collection graphics, icons, favicon, image templates and web-ready assets. Excludes core logo/brand strategy and social-media content production.", "One-off", 1800, 1400, 1, 1, 1, "Example"],
+        ["Domain, DNS and business email setup", "Domain registrar / IT or email specialist", "One-off technical setup: domain purchase and ownership, DNS records, branded email configuration, sender authentication and account handover. Annual renewals are budgeted separately.", "One-off", 500, 400, 1, 1, 1, "Example"],
+        ["Payment gateway onboarding and integration", "Payment service provider (PSP) / payment integration specialist", "One-off: merchant onboarding support, gateway connection to Shopify, test transactions, settlement configuration and checkout validation. PSP approval, KYC, transaction charges and bank fees are separate.", "One-off", 600, 400, 1, 1, 1, "Example"],
+        ["Shipping carrier / aggregator integration", "UAE courier, shipping aggregator or logistics technology partner", "One-off: connect the selected carrier or aggregator, configure UAE zones and shipping rules, test label generation and tracking notifications. Actual pick-pack and delivery charges belong in Order fulfilment & delivery.", "One-off", 700, 500, 1, 1, 1, "Example"],
+        ["Analytics and tracking implementation", "Independent analytics / tracking specialist", "One-off: configure GA4, consent-aware tracking, key e-commerce events, advertising pixels where relevant, dashboard basics and test purchase journey. Advertising campaign management is excluded.", "One-off", 900, 700, 1, 1, 1, "Example"],
+        ["E-commerce platform subscription", "Shopify / e-commerce platform provider", "Monthly platform subscription for hosted store, checkout and core commerce functions. Confirm current plan, billing currency and monthly versus annual payment.", "Monthly", 150, 120, 1, 12, 1, "Example"],
+        ["Essential website applications", "Independent app / software providers", "Monthly allowance for only the required reviews, email capture, SEO basics and integration apps. Remove overlapping functions and avoid installing apps before the need is validated.", "Monthly", 150, 100, 1, 12, 1, "Example"],
+        ["Domain and business email renewals", "Domain registrar / business email provider", "Monthly equivalent of annual domain and mailbox renewals. Actual provider may bill annually; do not duplicate if included in another subscription.", "Monthly", 50, 40, 1, 12, 1, "Example"],
+        ["Technical maintenance and support", "Separate Shopify maintenance freelancer", "Monthly technical checks, platform/app updates, minor fixes, broken-link checks and a limited support allowance. Major redesigns and new features are excluded.", "Monthly", 350, 250, 1, 12, 1, "Example"],
+        ["Analytics reporting and optimisation", "Analytics specialist or founder-led", "Monthly review of traffic, product-page behaviour, checkout abandonment and conversion indicators, with a concise action list. Larger tracking changes and paid-media management excluded.", "Monthly", 300, 200, 1, 12, 1, "Example"],
+        ["Payment processing percentage fee", "Payment service provider (PSP)", "Variable planning allowance only: percentage of online sales processed. Illustrative rate 2.9%; actual UAE PSP rate depends on provider, card mix, transaction volume and contract. Verify current proposal.", "% revenue", 2.9, 2.5, 1, 12, 1, "Example"],
+        ["Payment processing fixed fee", "Payment service provider (PSP)", "Variable planning allowance: fixed fee per successful transaction, in addition to the percentage fee. Illustrative AED 1 per order; confirm actual PSP tariff.", "Per order", 1, 0.75, 45, 12, 1, "Example"],
     ],
     "Paid marketing & acquisition": [
         ["Campaign management", "Performance marketing freelancer / agency", "Meta / TikTok campaign setup, optimisation and monthly reporting; media excluded", "Monthly", 1800, 1400, 1, 12, 1, "Example"],
@@ -192,7 +196,9 @@ def _load_state():
     if legacy_digital:
         legacy_frame = pd.DataFrame(legacy_digital)
         legacy_names = {"Shopify store setup", "Apps and platform subscriptions", "Maintenance and conversion optimisation"}
-        if set(legacy_frame.get("Service / cost item", [])) == legacy_names and legacy_frame.get("Quote status", pd.Series(dtype=str)).astype(str).eq("Example").all():
+        prior_baseline_names = {"Website and e-commerce store build", "Website-ready digital asset pack", "Domain, business email and DNS setup", "Payments, shipping, analytics and launch QA", "E-commerce platform subscription", "Essential website applications", "Domain and business email renewals", "Technical maintenance and support", "Analytics and conversion review"}
+        saved_names = set(legacy_frame.get("Service / cost item", []))
+        if (saved_names == legacy_names or saved_names == prior_baseline_names) and legacy_frame.get("Quote status", pd.Series(dtype=str)).astype(str).eq("Example").all():
             store["E-commerce & digital experience"] = _default_rows("E-commerce & digital experience").to_dict("records")
     for stage_nodes in STAGES.values():
         for node, _ in stage_nodes:
@@ -325,6 +331,7 @@ def render_independent_value_chain_dashboard():
                 st.caption("Complete online foundation: website, e-commerce, domain, business email, web assets, integrations and technical launch.")
                 oneoff_items = df[df["Pricing model"] == "One-off"].copy()
                 monthly_items = df[df["Pricing model"] == "Monthly"].copy()
+                variable_items = df[df["Pricing model"].isin(["Per order", "% revenue"])].copy()
                 st.markdown("#### A. Initial creation investment")
                 st.caption("One-time setup work. Prices are illustrative AED planning assumptions, not confirmed partner quotations.")
                 oneoff_total = 0.0
@@ -354,14 +361,34 @@ def render_independent_value_chain_dashboard():
                         df.loc[idx, "Months"] = int(horizon)
                         monthly_total += fee_value * int(horizon)
                 monthly_run_rate = monthly_total / max(1, int(horizon))
-                digital_projection = oneoff_total + monthly_total
-                st.markdown("#### C. Cost projection")
-                p1, p2, p3 = st.columns(3)
-                p1.metric("Monthly operating cost", _money(monthly_run_rate))
-                p2.metric(f"Operating cost over {int(horizon)} months", _money(monthly_total))
-                p3.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
-                st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nMonthly operation = sum of monthly fees = {_money(monthly_run_rate)}\nProjection = initial creation + (monthly operation × {int(horizon)} months) = {_money(digital_projection)}", language="text")
-                st.caption("The projection uses the shared allocation horizon above. One-off work is counted once; monthly subscriptions and support are multiplied by the selected number of months.")
+                st.markdown("#### C. Transaction-based provider fees")
+                st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
+                variable_total = 0.0
+                for idx, row in variable_items.iterrows():
+                    with st.container(border=True):
+                        st.markdown(f"**{row['Service / cost item']}**")
+                        st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                        fee_col, target_col = st.columns(2)
+                        fee_value = fee_col.number_input("Fee / rate", min_value=0.0, value=float(row["Fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_fee_{idx}")
+                        target_value = target_col.number_input("Target fee / rate", min_value=0.0, value=float(row["Target fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_target_{idx}")
+                        df.loc[idx, "Fee (AED)"] = fee_value
+                        df.loc[idx, "Target fee (AED)"] = target_value
+                        df.loc[idx, "Months"] = int(horizon)
+                        if row["Pricing model"] == "Per order":
+                            df.loc[idx, "Units / month"] = orders
+                            variable_total += fee_value * orders * int(horizon)
+                        else:
+                            variable_total += fee_value / 100.0 * (annual_revenue / 12) * int(horizon)
+                        st.caption("Per order: fee × expected orders/month × months." if row["Pricing model"] == "Per order" else "Percentage: rate × projected monthly revenue × months.")
+                digital_projection = oneoff_total + monthly_total + variable_total
+                st.markdown("#### D. Cost projection")
+                p1, p2, p3, p4 = st.columns(4)
+                p1.metric("Initial creation", _money(oneoff_total))
+                p2.metric("Monthly fixed operation", _money(monthly_run_rate))
+                p3.metric(f"Variable fees over {int(horizon)} months", _money(variable_total))
+                p4.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
+                st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nFixed operation = sum of monthly fees × {int(horizon)} months = {_money(monthly_total)}\nPer-order fees = fee × {orders} expected orders/month × {int(horizon)} months\nPercentage fees = rate × projected monthly revenue × {int(horizon)} months\nTotal projection = initial creation + fixed operation + variable fees = {_money(digital_projection)}", language="text")
+                st.caption("Shipping carrier delivery charges are not included here; they remain under Order fulfilment & delivery to avoid double counting. PSP transaction fees are separate from the gateway integration setup.")
                 with st.expander("Partner quotations and detailed comparison", expanded=False):
                     st.caption("Add a real supplier proposal here. Keep the scope comparable before judging the price.")
                     with st.form(key="vc_digital_partner_quote_form", clear_on_submit=True):
