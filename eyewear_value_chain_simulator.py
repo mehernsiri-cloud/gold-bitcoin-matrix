@@ -359,230 +359,203 @@ def render_independent_value_chain_dashboard():
             df = df[required_cols]
 
             if selected == "E-commerce & digital experience":
-                st.markdown("### Digital brand presence")
-                st.caption("Complete online foundation: website, e-commerce, domain, business email, web assets, integrations and technical launch.")
-                oneoff_items = df[df["Pricing model"] == "One-off"].copy()
-                monthly_items = df[df["Pricing model"] == "Monthly"].copy()
-                variable_items = df[df["Pricing model"].isin(["Per order", "% revenue"])].copy()
-                oneoff_total = sum(float(row["Fee (AED)"]) * float(row["Quantity"]) for _, row in oneoff_items.iterrows())
-                monthly_total = sum(float(row["Fee (AED)"]) * int(horizon) for _, row in monthly_items.iterrows())
-                monthly_run_rate = monthly_total / max(1, int(horizon))
-
-                a_col, b_col = st.columns(2)
-                with a_col:
-                    st.markdown("#### A. Initial creation")
-                    st.metric("Setup investment", _money(oneoff_total))
-                    with st.expander("Edit setup services & budgets", expanded=False):
-                        st.caption("Illustrative one-off AED estimates. Adjust each service price and target below.")
-                        for idx, row in oneoff_items.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{row['Service / cost item']}**")
-                                st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
-                                price_col, target_col = st.columns(2)
-                                with price_col:
-                                    fee_value = st.number_input(
-                                        "Price (AED)", min_value=0.0, step=100.0,
-                                        value=float(df.loc[idx, "Fee (AED)"]),
-                                        key=f"vc_digital_oneoff_fee_{idx}")
-                                with target_col:
-                                    target_value = st.number_input(
-                                        "Target fee (AED)", min_value=0.0, step=100.0,
-                                        value=float(df.loc[idx, "Target fee (AED)"]),
-                                        key=f"vc_digital_oneoff_target_{idx}")
-                                df.loc[idx, "Fee (AED)"] = fee_value
-                                df.loc[idx, "Target fee (AED)"] = target_value
-                        oneoff_total = sum(float(df.loc[idx, "Fee (AED)"]) * float(df.loc[idx, "Quantity"]) for idx in oneoff_items.index)
-
-                with b_col:
-                    st.markdown("#### B. Monthly operation")
-                    st.metric("Digital platform run rate", _money(monthly_run_rate))
-                    st.caption("This figure covers only the website platform, apps, domain/email, maintenance and analytics. Social media management, content production and paid marketing are shown below and included in the full operating run rate.")
-                    with st.expander("Edit monthly services & budgets", expanded=False):
-                        st.caption(f"Recurring AED costs · projection horizon: {int(horizon)} months.")
-                        for idx, row in monthly_items.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{row['Service / cost item']}**")
-                                st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
-                                price_col, target_col = st.columns(2)
-                                with price_col:
-                                    fee_value = st.number_input(
-                                        "Monthly rate (AED)", min_value=0.0, step=25.0,
-                                        value=float(df.loc[idx, "Fee (AED)"]),
-                                        key=f"vc_digital_monthly_fee_{idx}")
-                                with target_col:
-                                    target_value = st.number_input(
-                                        "Target rate (AED)", min_value=0.0, step=25.0,
-                                        value=float(df.loc[idx, "Target fee (AED)"]),
-                                        key=f"vc_digital_monthly_target_{idx}")
-                                df.loc[idx, "Fee (AED)"] = fee_value
-                                df.loc[idx, "Target fee (AED)"] = target_value
-                                df.loc[idx, "Months"] = int(horizon)
-                        monthly_total = sum(float(df.loc[idx, "Fee (AED)"]) * int(horizon) for idx in monthly_items.index)
-                        monthly_run_rate = monthly_total / max(1, int(horizon))
-
-                        st.divider()
-                        st.markdown("##### Social media & digital marketing")
-                        st.caption("Instagram and TikTok account activity, content production and paid acquisition. These costs remain recorded in their original value-chain nodes and are counted once in the overall roll-up.")
-
-                        social_node = "Content & social media"
-                        marketing_node = "Paid marketing & acquisition"
-                        for linked_node in (social_node, marketing_node):
-                            if linked_node not in store:
-                                store[linked_node] = _default_rows(linked_node).to_dict("records")
-
-                        social_df = pd.DataFrame(store[social_node])
-                        marketing_df = pd.DataFrame(store[marketing_node])
-                        social_rows = social_df[social_df["Pricing model"].isin(["Monthly", "Per order"])]
-                        marketing_rows = marketing_df[marketing_df["Pricing model"].isin(["Monthly", "Per order", "% revenue"])]
-
-                        st.markdown("**Instagram & TikTok — account management and content**")
-                        for linked_idx, linked_row in social_rows.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{linked_row['Service / cost item']}**")
-                                st.caption(f"{linked_row['Provider']} · {linked_row['Deliverable / scope']}")
-                                fee_col, target_col, units_col = st.columns(3)
-                                with fee_col:
-                                    social_fee = st.number_input(
-                                        "Rate (AED)", min_value=0.0, step=50.0,
-                                        value=float(social_df.loc[linked_idx, "Fee (AED)"]),
-                                        key=f"vc_linked_social_fee_{linked_idx}")
-                                with target_col:
-                                    social_target = st.number_input(
-                                        "Target rate (AED)", min_value=0.0, step=50.0,
-                                        value=float(social_df.loc[linked_idx, "Target fee (AED)"]),
-                                        key=f"vc_linked_social_target_{linked_idx}")
-                                with units_col:
-                                    social_units = st.number_input(
-                                        "Units / month", min_value=0.0, step=1.0,
-                                        value=float(social_df.loc[linked_idx, "Units / month"]),
-                                        key=f"vc_linked_social_units_{linked_idx}")
-                                social_df.loc[linked_idx, "Fee (AED)"] = social_fee
-                                social_df.loc[linked_idx, "Target fee (AED)"] = social_target
-                                social_df.loc[linked_idx, "Units / month"] = social_units
-                                social_df.loc[linked_idx, "Months"] = int(horizon)
-
-                        st.markdown("**Paid digital marketing — campaign management, media and creators**")
-                        for linked_idx, linked_row in marketing_rows.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{linked_row['Service / cost item']}**")
-                                st.caption(f"{linked_row['Provider']} · {linked_row['Deliverable / scope']}")
-                                fee_col, target_col, units_col = st.columns(3)
-                                pricing_model = linked_row["Pricing model"]
-                                rate_label = "Rate (%)" if pricing_model == "% revenue" else "Rate (AED)"
-                                target_label = "Target (%)" if pricing_model == "% revenue" else "Target rate (AED)"
-                                with fee_col:
-                                    marketing_fee = st.number_input(
-                                        rate_label, min_value=0.0, step=0.5 if pricing_model == "% revenue" else 50.0,
-                                        value=float(marketing_df.loc[linked_idx, "Fee (AED)"]),
-                                        key=f"vc_linked_marketing_fee_{linked_idx}")
-                                with target_col:
-                                    marketing_target = st.number_input(
-                                        target_label, min_value=0.0, step=0.5 if pricing_model == "% revenue" else 50.0,
-                                        value=float(marketing_df.loc[linked_idx, "Target fee (AED)"]),
-                                        key=f"vc_linked_marketing_target_{linked_idx}")
-                                with units_col:
-                                    marketing_units = st.number_input(
-                                        "Units / month", min_value=0.0, step=1.0,
-                                        value=float(marketing_df.loc[linked_idx, "Units / month"]),
-                                        key=f"vc_linked_marketing_units_{linked_idx}")
-                                marketing_df.loc[linked_idx, "Fee (AED)"] = marketing_fee
-                                marketing_df.loc[linked_idx, "Target fee (AED)"] = marketing_target
-                                marketing_df.loc[linked_idx, "Units / month"] = marketing_units
-                                marketing_df.loc[linked_idx, "Months"] = int(horizon)
-
-                        store[social_node] = social_df.to_dict("records")
-                        store[marketing_node] = marketing_df.to_dict("records")
-                        st.session_state["vc_scenario_data"] = store
-
-                    # Full operating run rate combines digital fixed fees, social retainers,
-                    # monthly campaign/media fees and planned per-piece/per-collaboration costs.
-                    social_monthly = 0.0
-                    for _, r in social_df.iterrows():
-                        model = r.get("Pricing model", "One-off")
-                        fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
-                        units = max(0.0, float(r.get("Units / month", 0) or 0))
-                        if model == "Monthly":
-                            social_monthly += fee
-                        elif model == "Per order":
-                            social_monthly += fee * units
-                    marketing_monthly = 0.0
-                    marketing_revenue_rate = 0.0
-                    for _, r in marketing_df.iterrows():
-                        model = r.get("Pricing model", "One-off")
-                        fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
-                        units = max(0.0, float(r.get("Units / month", 0) or 0))
-                        if model == "Monthly":
-                            marketing_monthly += fee
-                        elif model == "Per order":
-                            marketing_monthly += fee * units
-                        elif model == "% revenue":
-                            marketing_revenue_rate += fee
-                    full_monthly_run_rate = monthly_run_rate + social_monthly + marketing_monthly
-                    st.metric("Full monthly operating run rate", _money(full_monthly_run_rate))
-                    st.caption(
-                        f"Formula: digital platform AED {monthly_run_rate:,.0f} + Instagram/TikTok and content AED {social_monthly:,.0f} "
-                        f"+ paid campaign management, media and creator activity AED {marketing_monthly:,.0f} "
-                        f"= AED {full_monthly_run_rate:,.0f} per month. Affiliate commission ({marketing_revenue_rate:g}% of attributable sales) "
-                        "and payment-processing fees are variable and excluded from this fixed/planned monthly run rate."
-                    )
-                st.markdown("#### C. Transaction-based provider fees")
-                st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
-                variable_total = 0.0
-                for idx, row in variable_items.iterrows():
-                    with st.container(border=True):
-                        st.markdown(f"**{row['Service / cost item']}**")
-                        st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
-                        fee_col, target_col = st.columns(2)
-                        fee_value = fee_col.number_input("Fee / rate", min_value=0.0, value=float(row["Fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_fee_{idx}")
-                        target_value = target_col.number_input("Target fee / rate", min_value=0.0, value=float(row["Target fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_target_{idx}")
-                        df.loc[idx, "Fee (AED)"] = fee_value
-                        df.loc[idx, "Target fee (AED)"] = target_value
-                        df.loc[idx, "Months"] = int(horizon)
-                        if row["Pricing model"] == "Per order":
-                            df.loc[idx, "Units / month"] = orders
-                            variable_total += fee_value * orders * int(horizon)
-                        else:
-                            variable_total += fee_value / 100.0 * (annual_revenue / 12) * int(horizon)
-                        st.caption("Per order: fee × expected orders/month × months." if row["Pricing model"] == "Per order" else "Percentage: rate × projected monthly revenue × months.")
-                digital_projection = oneoff_total + monthly_total + variable_total
-                st.markdown("#### D. Cost projection")
-                p1, p2, p3, p4 = st.columns(4)
-                p1.metric("Initial creation", _money(oneoff_total))
-                p2.metric("Monthly fixed operation", _money(monthly_run_rate))
-                p3.metric(f"Variable fees over {int(horizon)} months", _money(variable_total))
-                p4.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
-                st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nFixed operation = sum of monthly fees × {int(horizon)} months = {_money(monthly_total)}\nPer-order fees = fee × {orders} expected orders/month × {int(horizon)} months\nPercentage fees = rate × projected monthly revenue × {int(horizon)} months\nTotal projection = initial creation + fixed operation + variable fees = {_money(digital_projection)}", language="text")
-                st.caption("Shipping carrier delivery charges are not included here; they remain under Order fulfilment & delivery to avoid double counting. PSP transaction fees are separate from the gateway integration setup.")
-                with st.expander("Partner quotations and detailed comparison", expanded=False):
-                    st.caption("Add a real supplier proposal here. Keep the scope comparable before judging the price.")
-                    with st.form(key="vc_digital_partner_quote_form", clear_on_submit=True):
-                        q1, q2 = st.columns(2)
-                        service_item = q1.text_input("Quoted service / cost item")
-                        provider = q2.text_input("Partner / supplier")
-                        scope = st.text_area("Deliverables, timing, revisions, ownership and exclusions")
-                        q3, q4, q5 = st.columns(3)
-                        pricing_model = q3.selectbox("Pricing model", ["One-off", "Monthly", "Per order", "% revenue"])
-                        quote_status = q4.selectbox("Quote status", ["Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"])
-                        quantity = q5.number_input("Quantity", min_value=0.0, value=1.0, step=1.0)
-                        q6, q7, q8 = st.columns(3)
-                        fee = q6.number_input("Partner fee (AED)", min_value=0.0, value=0.0, step=50.0)
-                        target_fee = q7.number_input("Target fee (AED)", min_value=0.0, value=0.0, step=50.0)
-                        months = q8.number_input("Duration (months)", min_value=1.0, value=float(horizon), step=1.0)
-                        add_quote = st.form_submit_button("Add partner quotation", use_container_width=True)
-                    if add_quote and service_item.strip():
-                        df.loc[len(df)] = [service_item.strip(), provider.strip(), scope.strip(), pricing_model, fee, target_fee, 1, months, quantity, quote_status]
-                        st.success("Partner quotation added.")
-                    st.dataframe(df[["Service / cost item", "Provider", "Pricing model", "Fee (AED)", "Target fee (AED)", "Months", "Quote status"]], use_container_width=True, hide_index=True)
-                    st.caption("Compare the partner's price with the baseline above. Confirm both scopes include the same deliverables.")
-                store[selected] = df.to_dict("records")
-                st.session_state["vc_scenario_data"] = store
-                costs = _node_costs(df, orders, annual_revenue / 12)
-                all_costs[selected] = costs
-                st.markdown("#### Digital presence cost summary")
-                s1, s2, s3 = st.columns(3)
-                s1.metric("One-off commitment", _money(costs["one_off"]))
-                s2.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
-                s3.metric(f"Total over {int(horizon)} months", _money(costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]))
+                digital_left, digital_right = st.columns([2, 1], gap="large")
+                with digital_left:
+                    st.markdown("### Digital brand presence")
+                    st.caption("Complete online foundation: website, e-commerce, domain, business email, web assets, integrations and technical launch.")
+                    oneoff_items = df[df["Pricing model"] == "One-off"].copy()
+                    monthly_items = df[df["Pricing model"] == "Monthly"].copy()
+                    variable_items = df[df["Pricing model"].isin(["Per order", "% revenue"])].copy()
+                    oneoff_total = sum(float(row["Fee (AED)"]) * float(row["Quantity"]) for _, row in oneoff_items.iterrows())
+                    monthly_total = sum(float(row["Fee (AED)"]) * int(horizon) for _, row in monthly_items.iterrows())
+                    monthly_run_rate = monthly_total / max(1, int(horizon))
+    
+                    a_col, b_col = st.columns(2)
+                    with a_col:
+                        st.markdown("#### A. Initial creation")
+                        st.metric("Setup investment", _money(oneoff_total))
+                        with st.expander("Edit setup services & budgets", expanded=False):
+                            st.caption("Illustrative one-off AED estimates. Adjust each service price and target below.")
+                            for idx, row in oneoff_items.iterrows():
+                                with st.container(border=True):
+                                    st.markdown(f"**{row['Service / cost item']}**")
+                                    st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                                    price_col, target_col = st.columns(2)
+                                    with price_col:
+                                        fee_value = st.number_input(
+                                            "Price (AED)", min_value=0.0, step=100.0,
+                                            value=float(df.loc[idx, "Fee (AED)"]),
+                                            key=f"vc_digital_oneoff_fee_{idx}")
+                                    with target_col:
+                                        target_value = st.number_input(
+                                            "Target fee (AED)", min_value=0.0, step=100.0,
+                                            value=float(df.loc[idx, "Target fee (AED)"]),
+                                            key=f"vc_digital_oneoff_target_{idx}")
+                                    df.loc[idx, "Fee (AED)"] = fee_value
+                                    df.loc[idx, "Target fee (AED)"] = target_value
+                            oneoff_total = sum(float(df.loc[idx, "Fee (AED)"]) * float(df.loc[idx, "Quantity"]) for idx in oneoff_items.index)
+    
+                    with b_col:
+                        st.markdown("#### B. Monthly operation")
+                        st.metric("Digital platform run rate", _money(monthly_run_rate))
+                        st.caption("This figure covers only the website platform, apps, domain/email, maintenance and analytics. Social media management, content production and paid marketing are shown below and included in the full operating run rate.")
+                        with st.expander("Edit monthly services & budgets", expanded=False):
+                            st.caption(f"Recurring AED costs · projection horizon: {int(horizon)} months.")
+                            for idx, row in monthly_items.iterrows():
+                                with st.container(border=True):
+                                    st.markdown(f"**{row['Service / cost item']}**")
+                                    st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                                    price_col, target_col = st.columns(2)
+                                    with price_col:
+                                        fee_value = st.number_input(
+                                            "Monthly rate (AED)", min_value=0.0, step=25.0,
+                                            value=float(df.loc[idx, "Fee (AED)"]),
+                                            key=f"vc_digital_monthly_fee_{idx}")
+                                    with target_col:
+                                        target_value = st.number_input(
+                                            "Target rate (AED)", min_value=0.0, step=25.0,
+                                            value=float(df.loc[idx, "Target fee (AED)"]),
+                                            key=f"vc_digital_monthly_target_{idx}")
+                                    df.loc[idx, "Fee (AED)"] = fee_value
+                                    df.loc[idx, "Target fee (AED)"] = target_value
+                                    df.loc[idx, "Months"] = int(horizon)
+                            monthly_total = sum(float(df.loc[idx, "Fee (AED)"]) * int(horizon) for idx in monthly_items.index)
+                            monthly_run_rate = monthly_total / max(1, int(horizon))
+    
+                            st.divider()
+                            st.markdown("##### Social media & digital marketing")
+                            st.caption("Instagram and TikTok account activity, content production and paid acquisition. These costs remain recorded in their original value-chain nodes and are counted once in the overall roll-up.")
+    
+                            social_node = "Content & social media"
+                            marketing_node = "Paid marketing & acquisition"
+                            for linked_node in (social_node, marketing_node):
+                                if linked_node not in store:
+                                    store[linked_node] = _default_rows(linked_node).to_dict("records")
+    
+                            social_df = pd.DataFrame(store[social_node])
+                            marketing_df = pd.DataFrame(store[marketing_node])
+                            social_rows = social_df[social_df["Pricing model"].isin(["Monthly", "Per order"])]
+                            marketing_rows = marketing_df[marketing_df["Pricing model"].isin(["Monthly", "Per order", "% revenue"])]
+    
+                            st.markdown("**Instagram & TikTok — account management and content**")
+                            for linked_idx, linked_row in social_rows.iterrows():
+                                with st.container(border=True):
+                                    st.markdown(f"**{linked_row['Service / cost item']}**")
+                                    st.caption(f"{linked_row['Provider']} · {linked_row['Deliverable / scope']}")
+                                    fee_col, target_col, units_col = st.columns(3)
+                                    with fee_col:
+                                        social_fee = st.number_input(
+                                            "Rate (AED)", min_value=0.0, step=50.0,
+                                            value=float(social_df.loc[linked_idx, "Fee (AED)"]),
+                                            key=f"vc_linked_social_fee_{linked_idx}")
+                                    with target_col:
+                                        social_target = st.number_input(
+                                            "Target rate (AED)", min_value=0.0, step=50.0,
+                                            value=float(social_df.loc[linked_idx, "Target fee (AED)"]),
+                                            key=f"vc_linked_social_target_{linked_idx}")
+                                    with units_col:
+                                        social_units = st.number_input(
+                                            "Units / month", min_value=0.0, step=1.0,
+                                            value=float(social_df.loc[linked_idx, "Units / month"]),
+                                            key=f"vc_linked_social_units_{linked_idx}")
+                                    social_df.loc[linked_idx, "Fee (AED)"] = social_fee
+                                    social_df.loc[linked_idx, "Target fee (AED)"] = social_target
+                                    social_df.loc[linked_idx, "Units / month"] = social_units
+                                    social_df.loc[linked_idx, "Months"] = int(horizon)
+    
+                            st.markdown("**Paid digital marketing — campaign management, media and creators**")
+                            for linked_idx, linked_row in marketing_rows.iterrows():
+                                with st.container(border=True):
+                                    st.markdown(f"**{linked_row['Service / cost item']}**")
+                                    st.caption(f"{linked_row['Provider']} · {linked_row['Deliverable / scope']}")
+                                    fee_col, target_col, units_col = st.columns(3)
+                                    pricing_model = linked_row["Pricing model"]
+                                    rate_label = "Rate (%)" if pricing_model == "% revenue" else "Rate (AED)"
+                                    target_label = "Target (%)" if pricing_model == "% revenue" else "Target rate (AED)"
+                                    with fee_col:
+                                        marketing_fee = st.number_input(
+                                            rate_label, min_value=0.0, step=0.5 if pricing_model == "% revenue" else 50.0,
+                                            value=float(marketing_df.loc[linked_idx, "Fee (AED)"]),
+                                            key=f"vc_linked_marketing_fee_{linked_idx}")
+                                    with target_col:
+                                        marketing_target = st.number_input(
+                                            target_label, min_value=0.0, step=0.5 if pricing_model == "% revenue" else 50.0,
+                                            value=float(marketing_df.loc[linked_idx, "Target fee (AED)"]),
+                                            key=f"vc_linked_marketing_target_{linked_idx}")
+                                    with units_col:
+                                        marketing_units = st.number_input(
+                                            "Units / month", min_value=0.0, step=1.0,
+                                            value=float(marketing_df.loc[linked_idx, "Units / month"]),
+                                            key=f"vc_linked_marketing_units_{linked_idx}")
+                                    marketing_df.loc[linked_idx, "Fee (AED)"] = marketing_fee
+                                    marketing_df.loc[linked_idx, "Target fee (AED)"] = marketing_target
+                                    marketing_df.loc[linked_idx, "Units / month"] = marketing_units
+                                    marketing_df.loc[linked_idx, "Months"] = int(horizon)
+    
+                            store[social_node] = social_df.to_dict("records")
+                            store[marketing_node] = marketing_df.to_dict("records")
+                            st.session_state["vc_scenario_data"] = store
+    
+                        # Full operating run rate combines digital fixed fees, social retainers,
+                        # monthly campaign/media fees and planned per-piece/per-collaboration costs.
+                        social_monthly = 0.0
+                        for _, r in social_df.iterrows():
+                            model = r.get("Pricing model", "One-off")
+                            fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
+                            units = max(0.0, float(r.get("Units / month", 0) or 0))
+                            if model == "Monthly":
+                                social_monthly += fee
+                            elif model == "Per order":
+                                social_monthly += fee * units
+                        marketing_monthly = 0.0
+                        marketing_revenue_rate = 0.0
+                        for _, r in marketing_df.iterrows():
+                            model = r.get("Pricing model", "One-off")
+                            fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
+                            units = max(0.0, float(r.get("Units / month", 0) or 0))
+                            if model == "Monthly":
+                                marketing_monthly += fee
+                            elif model == "Per order":
+                                marketing_monthly += fee * units
+                            elif model == "% revenue":
+                                marketing_revenue_rate += fee
+                        full_monthly_run_rate = monthly_run_rate + social_monthly + marketing_monthly
+                        st.metric("Full monthly operating run rate", _money(full_monthly_run_rate))
+                        st.caption(
+                            f"Formula: digital platform AED {monthly_run_rate:,.0f} + Instagram/TikTok and content AED {social_monthly:,.0f} "
+                            f"+ paid campaign management, media and creator activity AED {marketing_monthly:,.0f} "
+                            f"= AED {full_monthly_run_rate:,.0f} per month. Affiliate commission ({marketing_revenue_rate:g}% of attributable sales) "
+                            "and payment-processing fees are variable and excluded from this fixed/planned monthly run rate."
+                        )
+                    st.markdown("#### C. Transaction-based provider fees")
+                    st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
+                    variable_total = 0.0
+                    for idx, row in variable_items.iterrows():
+                        with st.container(border=True):
+                            st.markdown(f"**{row['Service / cost item']}**")
+                            st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                            fee_col, target_col = st.columns(2)
+                            fee_value = fee_col.number_input("Fee / rate", min_value=0.0, value=float(row["Fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_fee_{idx}")
+                            target_value = target_col.number_input("Target fee / rate", min_value=0.0, value=float(row["Target fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_target_{idx}")
+                            df.loc[idx, "Fee (AED)"] = fee_value
+                            df.loc[idx, "Target fee (AED)"] = target_value
+                            df.loc[idx, "Months"] = int(horizon)
+                            if row["Pricing model"] == "Per order":
+                                df.loc[idx, "Units / month"] = orders
+                                variable_total += fee_value * orders * int(horizon)
+                            else:
+                                variable_total += fee_value / 100.0 * (annual_revenue / 12) * int(horizon)
+                            st.caption("Per order: fee × expected orders/month × months." if row["Pricing model"] == "Per order" else "Percentage: rate × projected monthly revenue × months.")
+                    digital_projection = oneoff_total + monthly_total + variable_total
+                    st.markdown("#### D. Cost projection")
+                    p1, p2, p3, p4 = st.columns(4)
+                    p1.metric("Initial creation", _money(oneoff_total))
+                    p2.metric("Monthly fixed operation", _money(monthly_run_rate))
+                    p3.metric(f"Variable fees over {int(horizon)} months", _money(variable_total))
+                    p4.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
+                    st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nFixed operation = sum of monthly fees × {int(horizon)} months = {_money(monthly_total)}\nPer-order fees = fee × {orders} expected orders/month × {int(horizon)} months\nPercentage fees = rate × projected monthly revenue × {int(horizon)} months\nTotal projection = initial creation + fixed operation + variable fees = {_money(digital_projection)}", language="text")
+                with digital_right:
+                    st.caption("Shipping carrier delivery charges are not included here; they remain under Order fulfilment & delivery to avoid double counting. PSP transaction fees are separate from the gateway integration setup.")
             else:
                 node_key = "".join(ch.lower() if ch.isalnum() else "_" for ch in selected).strip("_")
                 st.markdown("#### Add a quotation")
