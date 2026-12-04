@@ -187,6 +187,13 @@ def _load_state():
     # Upgrade legacy blank/zero placeholder rows to the new illustrative baseline.
     # Preserve any node where the user has entered a provider, a fee, or a different status.
     store = st.session_state["vc_scenario_data"]
+    # Replace only the untouched legacy digital-node defaults; preserve any partner-edited data.
+    legacy_digital = store.get("E-commerce & digital experience")
+    if legacy_digital:
+        legacy_frame = pd.DataFrame(legacy_digital)
+        legacy_names = {"Shopify store setup", "Apps and platform subscriptions", "Maintenance and conversion optimisation"}
+        if set(legacy_frame.get("Service / cost item", [])) == legacy_names and legacy_frame.get("Quote status", pd.Series(dtype=str)).astype(str).eq("Example").all():
+            store["E-commerce & digital experience"] = _default_rows("E-commerce & digital experience").to_dict("records")
     for stage_nodes in STAGES.values():
         for node, _ in stage_nodes:
             rows = store.get(node)
@@ -459,24 +466,24 @@ def render_independent_value_chain_dashboard():
                 content_summary["Pieces / month"] = content_summary["Pieces / week"] * 4.33
                 st.dataframe(content_summary, use_container_width=True, hide_index=True)
 
-            total_node = costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("One-off commitment", _money(costs["one_off"]))
-            m2.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
-            m3.metric("Annualised variable / revenue fees", _money(costs["per_order"] + costs["percent"]))
-            m4.metric("Total over horizon", _money(total_node))
-            st.caption("Pricing model calculation: one-off × quantity; monthly fee × months; per-order fee × units/month × months; percentage fee × estimated revenue × months.")
+            if selected != "E-commerce & digital experience":
+                total_node = costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("One-off commitment", _money(costs["one_off"]))
+                m2.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
+                m3.metric("Annualised variable / revenue fees", _money(costs["per_order"] + costs["percent"]))
+                m4.metric("Total over horizon", _money(total_node))
+                st.caption("Pricing model calculation: one-off × quantity; monthly fee × months; per-order fee × units/month × months; percentage fee × estimated revenue × months.")
+                with st.expander("Partner due-diligence questions for this node", expanded=False):
+                    st.markdown("- What exactly is included and excluded?")
+                    st.markdown("- What are the deliverables, quantities, formats and acceptance criteria?")
+                    st.markdown("- How many revision rounds or working days are included?")
+                    st.markdown("- Who owns the IP, source files, accounts, data and usage rights?")
+                    st.markdown("- What are the payment milestones, cancellation terms and extra charges?")
+                    st.markdown("- What evidence will prove delivery and quality?")
+                    st.text_area("Discussion notes / negotiation points", key=f"vc_notes_{selected}", height=100)
 
-            with st.expander("Partner due-diligence questions for this node", expanded=False):
-                st.markdown("- What exactly is included and excluded?")
-                st.markdown("- What are the deliverables, quantities, formats and acceptance criteria?")
-                st.markdown("- How many revision rounds or working days are included?")
-                st.markdown("- Who owns the IP, source files, accounts, data and usage rights?")
-                st.markdown("- What are the payment milestones, cancellation terms and extra charges?")
-                st.markdown("- What evidence will prove delivery and quality?")
-                st.text_area("Discussion notes / negotiation points", key=f"vc_notes_{selected}", height=100)
-
-    with cockpit_placeholder:
+    with st.expander("Portfolio-wide value chain cockpit (all stages)", expanded=False):
         # Roll-up uses the currently entered values across all 16 nodes, including nodes not opened in this run.
         store = st.session_state["vc_scenario_data"]
         node_totals = {}
@@ -484,7 +491,11 @@ def render_independent_value_chain_dashboard():
             for node, _ in nodes:
                 if node not in store:
                     store[node] = _default_rows(node).to_dict("records")
-                node_totals[node] = _node_costs(pd.DataFrame(store[node]), orders, annual_revenue / 12)
+                node_frame = pd.DataFrame(store[node])
+                if node == "E-commerce & digital experience" and not node_frame.empty:
+                    node_frame.loc[node_frame["Pricing model"] == "Monthly", "Months"] = horizon_months
+                    store[node] = node_frame.to_dict("records")
+                node_totals[node] = _node_costs(node_frame, orders, annual_revenue / 12)
 
         horizon_months = float(horizon)
         total_oneoff = sum(v["one_off"] for v in node_totals.values())
