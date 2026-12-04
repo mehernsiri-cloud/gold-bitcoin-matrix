@@ -56,7 +56,7 @@ NODE_DESCRIPTIONS = {
     "Testing & compliance": "Price the testing and documentation required for the exact products and markets.",
     "Manufacturing & quality control": "Calculate production, tooling, inspection, defect and rework exposure.",
     "Import & inbound logistics": "Calculate the real cost of getting sellable units into the UAE.",
-    "E-commerce & digital experience": "Compare store build, subscriptions, integrations, analytics and ongoing support.",
+    "E-commerce & digital experience": "Build the complete online presence: website and e-commerce, domain, business email, web-ready digital assets, payment and shipping integrations, analytics, launch testing and ongoing technical support.",
     "Paid marketing & acquisition": "Separate agency fees, media spend, creator fees and performance-based costs.",
     "Inventory & warehousing": "Understand storage, receiving, inventory control and working-capital implications.",
     "Order fulfilment & delivery": "Calculate pick-pack, packaging, carrier, delivery and reverse-logistics costs.",
@@ -114,9 +114,15 @@ DEFAULT_SERVICES = {
         ["Cargo insurance and receiving admin", "Forwarder / receiving partner", "Shipment insurance administration and inbound discrepancy report", "One-off", 350, 250, 1, 1, 1, "Example"],
     ],
     "E-commerce & digital experience": [
-        ["Shopify store setup", "E-commerce freelancer / agency", "Theme configuration, navigation, product pages, checkout, core policies and launch QA", "One-off", 5500, 4200, 1, 1, 1, "Example"],
-        ["Apps and platform subscriptions", "Software providers", "Shopify plan and essential apps allowance; confirm actual plan and app stack", "Monthly", 450, 350, 1, 12, 1, "Example"],
-        ["Maintenance and conversion optimisation", "E-commerce freelancer", "Monthly updates, analytics review, bug fixes and small CRO improvements", "Monthly", 650, 500, 1, 12, 1, "Example"],
+        ["Website and e-commerce store build", "UAE e-commerce freelancer / small agency", "One-off: configure Shopify, responsive theme, navigation, homepage, collection and product templates, cart, checkout, core pages and launch handover. Excludes custom software development and product photography.", "One-off", 5500, 4500, 1, 1, 1, "Example"],
+        ["Website-ready digital asset pack", "Web designer / brand designer", "One-off: adapt approved brand identity into web banners, collection graphics, icons, favicon, image templates and essential web graphics. Excludes core logo/brand identity creation and ongoing social content.", "One-off", 1800, 1400, 1, 1, 1, "Example"],
+        ["Domain, business email and DNS setup", "Domain registrar / IT freelancer", "One-off: domain registration setup, DNS records, branded email configuration, sender authentication and account handover. Annual renewals are budgeted separately below.", "One-off", 500, 400, 1, 1, 1, "Example"],
+        ["Payments, shipping, analytics and launch QA", "E-commerce implementer", "One-off: connect payment provider, configure UAE shipping rules, tax display settings, analytics/pixels, cookie and policy links, test mobile checkout and document launch checks. Payment transaction fees and legal drafting excluded.", "One-off", 1200, 900, 1, 1, 1, "Example"],
+        ["E-commerce platform subscription", "Shopify / platform provider", "Monthly: core hosted-store plan. Validate selected plan, billing currency and annual-vs-monthly pricing before commitment.", "Monthly", 150, 120, 1, 12, 1, "Example"],
+        ["Essential website applications", "App/software providers", "Monthly allowance for essential reviews, email capture, SEO basics and operational integrations. Add only apps required by the chosen store setup; avoid duplicate features.", "Monthly", 150, 100, 1, 12, 1, "Example"],
+        ["Domain and business email renewals", "Domain registrar / email provider", "Monthly equivalent of annual domain and business email renewals. Actual provider billing may be annual; do not add a second domain/email subscription if bundled elsewhere.", "Monthly", 50, 40, 1, 12, 1, "Example"],
+        ["Technical maintenance and support", "E-commerce freelancer", "Monthly: platform/app checks, backups where supported, minor fixes, broken-link checks and a small support allowance. Excludes major redesigns and new feature development.", "Monthly", 350, 250, 1, 12, 1, "Example"],
+        ["Analytics and conversion review", "E-commerce freelancer / founder-led", "Monthly: review traffic, product-page behaviour, checkout drop-off and conversion indicators; provide a short action list and limited small UX edits. Paid media management excluded.", "Monthly", 350, 250, 1, 12, 1, "Example"],
     ],
     "Paid marketing & acquisition": [
         ["Campaign management", "Performance marketing freelancer / agency", "Meta / TikTok campaign setup, optimisation and monthly reporting; media excluded", "Monthly", 1800, 1400, 1, 12, 1, "Example"],
@@ -307,76 +313,127 @@ def render_independent_value_chain_dashboard():
                     df[col] = _default_rows(selected)[col]
             df = df[required_cols]
 
-            # Direct form entry: users should not need to interact with a spreadsheet grid to add a quote.
-            node_key = "".join(ch.lower() if ch.isalnum() else "_" for ch in selected).strip("_")
-            st.markdown("#### Add a quotation")
-            st.caption("Use these individual fields to enter a supplier proposal. Select Add quotation to include it in the cost model.")
-            with st.form(key=f"vc_quote_form_{node_key}", clear_on_submit=True):
-                form_a, form_b = st.columns(2)
-                service_item = form_a.text_input("Service / cost item", placeholder="e.g. Customer interviews and competitor report")
-                provider = form_b.text_input("Provider / supplier", placeholder="Company or contact name")
-                scope = st.text_area("Deliverable and scope", placeholder="What will be delivered? Include quantity, revisions, timing, ownership and exclusions.", height=90)
-                form_c, form_d, form_e = st.columns(3)
-                pricing_model = form_c.selectbox("Pricing model", ["One-off", "Monthly", "Per order", "% revenue"])
-                quote_status = form_d.selectbox("Quote status", ["To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"])
-                quantity = form_e.number_input("Quantity", min_value=0.0, value=1.0, step=1.0)
-                form_f, form_g, form_h, form_i = st.columns(4)
-                fee = form_f.number_input("Quoted fee (AED)", min_value=0.0, value=0.0, step=50.0)
-                target_fee = form_g.number_input("Your target budget (AED)", min_value=0.0, value=0.0, step=50.0)
-                units_month = form_h.number_input("Units / month", min_value=0.0, value=1.0, step=1.0)
-                months = form_i.number_input("Duration (months)", min_value=0.0, value=1.0, step=1.0)
-                add_quote = st.form_submit_button("Add quotation", type="primary", use_container_width=True)
-
-            if add_quote:
-                if not service_item.strip():
-                    st.error("Please enter a service / cost item before adding the quotation.")
-                else:
-                    store[selected].append({
-                        "Service / cost item": service_item.strip(),
-                        "Provider": provider.strip(),
-                        "Deliverable / scope": scope.strip(),
-                        "Pricing model": pricing_model,
-                        "Fee (AED)": fee,
-                        "Target fee (AED)": target_fee,
-                        "Units / month": units_month,
-                        "Months": months,
-                        "Quantity": quantity,
-                        "Quote status": quote_status,
-                    })
+            if selected == "E-commerce & digital experience":
+                st.markdown("### Digital brand presence")
+                st.caption("Complete online foundation: website, e-commerce, domain, business email, web assets, integrations and technical launch.")
+                oneoff_items = df[df["Pricing model"] == "One-off"].copy()
+                monthly_items = df[df["Pricing model"] == "Monthly"].copy()
+                st.markdown("#### A. Initial creation investment")
+                st.caption("One-time setup work. Prices are illustrative AED planning assumptions, not confirmed partner quotations.")
+                oneoff_total = 0.0
+                for idx, row in oneoff_items.iterrows():
+                    with st.container(border=True):
+                        st.markdown(f"**{row['Service / cost item']}**")
+                        st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                        fee_col, target_col = st.columns(2)
+                        fee_value = fee_col.number_input("Planning price (AED)", min_value=0.0, value=float(row["Fee (AED)"]), step=100.0, key=f"vc_digital_oneoff_fee_{idx}")
+                        target_value = target_col.number_input("Target budget (AED)", min_value=0.0, value=float(row["Target fee (AED)"]), step=100.0, key=f"vc_digital_oneoff_target_{idx}")
+                        df.loc[idx, "Fee (AED)"] = fee_value
+                        df.loc[idx, "Target fee (AED)"] = target_value
+                        oneoff_total += fee_value * float(row["Quantity"])
+                st.metric("Initial creation investment", _money(oneoff_total))
+                st.markdown("#### B. Monthly operation")
+                st.caption("Recurring subscriptions and support. Optional services can be removed or reduced after partner discussions.")
+                monthly_total = 0.0
+                for idx, row in monthly_items.iterrows():
+                    with st.container(border=True):
+                        st.markdown(f"**{row['Service / cost item']}**")
+                        st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                        fee_col, target_col = st.columns(2)
+                        fee_value = fee_col.number_input("Monthly price (AED)", min_value=0.0, value=float(row["Fee (AED)"]), step=25.0, key=f"vc_digital_monthly_fee_{idx}")
+                        target_value = target_col.number_input("Target monthly budget (AED)", min_value=0.0, value=float(row["Target fee (AED)"]), step=25.0, key=f"vc_digital_monthly_target_{idx}")
+                        df.loc[idx, "Fee (AED)"] = fee_value
+                        df.loc[idx, "Target fee (AED)"] = target_value
+                        df.loc[idx, "Months"] = int(horizon)
+                        monthly_total += fee_value * int(horizon)
+                monthly_run_rate = monthly_total / max(1, int(horizon))
+                digital_projection = oneoff_total + monthly_total
+                st.markdown("#### C. Cost projection")
+                p1, p2, p3 = st.columns(3)
+                p1.metric("Monthly operating cost", _money(monthly_run_rate))
+                p2.metric(f"Operating cost over {int(horizon)} months", _money(monthly_total))
+                p3.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
+                st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nMonthly operation = sum of monthly fees = {_money(monthly_run_rate)}\nProjection = initial creation + (monthly operation × {int(horizon)} months) = {_money(digital_projection)}", language="text")
+                st.caption("The projection uses the shared allocation horizon above. One-off work is counted once; monthly subscriptions and support are multiplied by the selected number of months.")
+                with st.expander("Partner quotations and detailed comparison", expanded=False):
+                    st.caption("Add a real supplier proposal here. Keep the scope comparable before judging the price.")
+                    with st.form(key="vc_digital_partner_quote_form", clear_on_submit=True):
+                        q1, q2 = st.columns(2)
+                        service_item = q1.text_input("Quoted service / cost item")
+                        provider = q2.text_input("Partner / supplier")
+                        scope = st.text_area("Deliverables, timing, revisions, ownership and exclusions")
+                        q3, q4, q5 = st.columns(3)
+                        pricing_model = q3.selectbox("Pricing model", ["One-off", "Monthly", "Per order", "% revenue"])
+                        quote_status = q4.selectbox("Quote status", ["Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"])
+                        quantity = q5.number_input("Quantity", min_value=0.0, value=1.0, step=1.0)
+                        q6, q7, q8 = st.columns(3)
+                        fee = q6.number_input("Partner fee (AED)", min_value=0.0, value=0.0, step=50.0)
+                        target_fee = q7.number_input("Target fee (AED)", min_value=0.0, value=0.0, step=50.0)
+                        months = q8.number_input("Duration (months)", min_value=1.0, value=float(horizon), step=1.0)
+                        add_quote = st.form_submit_button("Add partner quotation", use_container_width=True)
+                    if add_quote and service_item.strip():
+                        df.loc[len(df)] = [service_item.strip(), provider.strip(), scope.strip(), pricing_model, fee, target_fee, 1, months, quantity, quote_status]
+                        st.success("Partner quotation added.")
+                    st.dataframe(df[["Service / cost item", "Provider", "Pricing model", "Fee (AED)", "Target fee (AED)", "Months", "Quote status"]], use_container_width=True, hide_index=True)
+                    st.caption("Compare the partner's price with the baseline above. Confirm both scopes include the same deliverables.")
+                store[selected] = df.to_dict("records")
+                st.session_state["vc_scenario_data"] = store
+                costs = _node_costs(df, orders, annual_revenue / 12)
+                all_costs[selected] = costs
+                st.markdown("#### Digital presence cost summary")
+                s1, s2, s3 = st.columns(3)
+                s1.metric("One-off commitment", _money(costs["one_off"]))
+                s2.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
+                s3.metric(f"Total over {int(horizon)} months", _money(costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]))
+            else:
+                node_key = "".join(ch.lower() if ch.isalnum() else "_" for ch in selected).strip("_")
+                st.markdown("#### Add a quotation")
+                st.caption("Enter each supplier proposal as a separate service line.")
+                with st.form(key=f"vc_quote_form_{node_key}", clear_on_submit=True):
+                    form_a, form_b = st.columns(2)
+                    service_item = form_a.text_input("Service / cost item", placeholder="e.g. Customer interviews and competitor report")
+                    provider = form_b.text_input("Provider / supplier", placeholder="Company or contact name")
+                    scope = st.text_area("Deliverable and scope", placeholder="Include quantity, revisions, timing, ownership and exclusions.", height=90)
+                    form_c, form_d, form_e = st.columns(3)
+                    pricing_model = form_c.selectbox("Pricing model", ["One-off", "Monthly", "Per order", "% revenue"])
+                    quote_status = form_d.selectbox("Quote status", ["To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"])
+                    quantity = form_e.number_input("Quantity", min_value=0.0, value=1.0, step=1.0)
+                    form_f, form_g, form_h, form_i = st.columns(4)
+                    fee = form_f.number_input("Quoted fee (AED)", min_value=0.0, value=0.0, step=50.0)
+                    target_fee = form_g.number_input("Your target budget (AED)", min_value=0.0, value=0.0, step=50.0)
+                    units_month = form_h.number_input("Units / month", min_value=0.0, value=1.0, step=1.0)
+                    months = form_i.number_input("Duration (months)", min_value=0.0, value=1.0, step=1.0)
+                    add_quote = st.form_submit_button("Add quotation", type="primary", use_container_width=True)
+                if add_quote and service_item.strip():
+                    store[selected].append({"Service / cost item": service_item.strip(), "Provider": provider.strip(),
+                        "Deliverable / scope": scope.strip(), "Pricing model": pricing_model, "Fee (AED)": fee,
+                        "Target fee (AED)": target_fee, "Units / month": units_month, "Months": months,
+                        "Quantity": quantity, "Quote status": quote_status})
                     st.session_state["vc_scenario_data"] = store
-                    st.success("Quotation added. The cost and profitability calculations will update.")
+                    st.success("Quotation added. Costs will update.")
                     st.rerun()
-
-            st.markdown("#### Saved quotations")
-            st.caption("Review the quotations you've added below. You can still edit an existing line directly in this table if needed.")
-            edited = st.data_editor(
-                df, key=f"vc_services_editor_{selected.replace(' ', '_').replace('&','and')}",
-                use_container_width=True, hide_index=True, num_rows="dynamic",
-                column_config={
-                    "Pricing model": st.column_config.SelectboxColumn("Pricing model", options=["One-off", "Monthly", "Per order", "% revenue"], required=True),
-                    "Fee (AED)": st.column_config.NumberColumn("Quoted fee (AED)", min_value=0.0, step=50.0, format="%.2f"),
-                    "Target fee (AED)": st.column_config.NumberColumn("Your target / comparison fee (AED)", min_value=0.0, step=50.0, format="%.2f", help="Enter your budget or a competing quote. This is your reference, not an external market benchmark."),
-                    "Units / month": st.column_config.NumberColumn("Units / month", min_value=0.0, step=1.0),
-                    "Months": st.column_config.NumberColumn("Months", min_value=0.0, step=1.0),
-                    "Quantity": st.column_config.NumberColumn("Quantity", min_value=0.0, step=1.0),
-                    "Quote status": st.column_config.SelectboxColumn("Quote status", options=["Example", "To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"], required=True),
-                },
-            )
-            store[selected] = edited.to_dict("records")
-            st.session_state["vc_scenario_data"] = store
-
-            costs = _node_costs(edited, orders, annual_revenue / 12)
-            all_costs[selected] = costs
-            compare = edited[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)", "Quote status"]].copy()
-            compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
-            compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0,
-                compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
-            st.markdown("#### Quotation cost comparison")
-            st.caption("The quotation values you entered in the form are included in the profitability calculations below.")
-            st.markdown("#### Quotation check against your budget / alternative quote")
-            st.caption("A positive variance means the partner is above the reference you entered. This is a comparison tool, not an external market-price benchmark.")
-            st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}",
-                "Variance (AED)": "{:+,.2f}", "Variance (%)": "{:+.1f}%"}), use_container_width=True, hide_index=True)
+                st.markdown("#### Saved quotations")
+                edited = st.data_editor(df, key=f"vc_services_editor_{selected.replace(' ', '_').replace('&','and')}",
+                    use_container_width=True, hide_index=True, num_rows="dynamic",
+                    column_config={
+                        "Pricing model": st.column_config.SelectboxColumn("Pricing model", options=["One-off", "Monthly", "Per order", "% revenue"], required=True),
+                        "Fee (AED)": st.column_config.NumberColumn("Quoted fee (AED)", min_value=0.0, step=50.0),
+                        "Target fee (AED)": st.column_config.NumberColumn("Your target / comparison fee (AED)", min_value=0.0, step=50.0),
+                        "Units / month": st.column_config.NumberColumn("Units / month", min_value=0.0, step=1.0),
+                        "Months": st.column_config.NumberColumn("Months", min_value=0.0, step=1.0),
+                        "Quantity": st.column_config.NumberColumn("Quantity", min_value=0.0, step=1.0),
+                        "Quote status": st.column_config.SelectboxColumn("Quote status", options=["Example", "To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"], required=True),
+                    })
+                store[selected] = edited.to_dict("records")
+                st.session_state["vc_scenario_data"] = store
+                costs = _node_costs(edited, orders, annual_revenue / 12)
+                all_costs[selected] = costs
+                compare = edited[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)", "Quote status"]].copy()
+                compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
+                compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0, compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
+                st.markdown("#### Quotation check against your budget / alternative quote")
+                st.caption("Positive variance means partner price is above your reference. This is not an external market-price benchmark.")
+                st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}", "Variance (AED)": "{:+,.2f}", "Variance (%)": "{:+.1f}%"}), use_container_width=True, hide_index=True)
 
             if selected == "Content & social media":
                 st.markdown("#### Publishing frequency & content mix")
