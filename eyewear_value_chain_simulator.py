@@ -358,9 +358,9 @@ def render_independent_value_chain_dashboard():
                             df.loc[idx, "Target fee (AED)"] = float(oneoff_edit.loc[idx, "Target fee (AED)"])
                         oneoff_total = sum(float(df.loc[idx, "Fee (AED)"]) * float(df.loc[idx, "Quantity"]) for idx in oneoff_items.index)
                         st.caption("Service scopes and deliverables")
-                        for idx, row in oneoff_items.iterrows():
-                            with st.expander(f"{row['Service / cost item']} · {row['Provider']}", expanded=False):
-                                st.write(row["Deliverable / scope"])
+                        st.dataframe(
+                            oneoff_items[["Service / cost item", "Deliverable / scope"]],
+                            use_container_width=True, hide_index=True, height=180)
 
                 with b_col:
                     st.markdown("#### B. Monthly operation")
@@ -385,9 +385,9 @@ def render_independent_value_chain_dashboard():
                         monthly_total = sum(float(df.loc[idx, "Fee (AED)"]) * int(horizon) for idx in monthly_items.index)
                         monthly_run_rate = monthly_total / max(1, int(horizon))
                         st.caption("Service scopes and deliverables")
-                        for idx, row in monthly_items.iterrows():
-                            with st.expander(f"{row['Service / cost item']} · {row['Provider']}", expanded=False):
-                                st.write(row["Deliverable / scope"])
+                        st.dataframe(
+                            monthly_items[["Service / cost item", "Deliverable / scope"]],
+                            use_container_width=True, hide_index=True, height=180)
                 st.markdown("#### C. Transaction-based provider fees")
                 st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
                 variable_total = 0.0
