@@ -195,9 +195,10 @@ def render_independent_value_chain_dashboard():
 
     net_price = price / (1 + vat / 100) if vat else price
     annual_orders = float(orders) * 12
-    annual_revenue = net_price * annual_orders
-    base_variable = factory + inbound + pack + fulfil + cac + price * payment / 100
-    _ = returns
+    annual_pairs = float(pairs)
+    annual_revenue = net_price * annual_pairs
+    orders_per_pair = annual_orders / max(1.0, annual_pairs)
+    base_variable = factory + inbound + pack + (fulfil + cac) * orders_per_pair + price * payment / 100
 
     # Six major stages are the navigation; every node has its own editable proposal register.
     stage_names = list(STAGES.keys())
@@ -213,7 +214,7 @@ def render_independent_value_chain_dashboard():
             selected = st.selectbox("Value-chain node", node_names, key=f"vc_node_select_{stage_index}")
             description = NODE_DESCRIPTIONS[selected]
             st.markdown(f"**Purpose:** {description}")
-            st.caption("Service scope should be specific: deliverable, quantity, revision rounds, timing, ownership, exclusions and handover.")
+            st.caption("Service scope should be specific: deliverable, quantity, revision rounds, timing, ownership, exclusions and handover. The table below is editable: click a cell to type or select a value; use the + row control to add another quotation line.")
 
             store = st.session_state["vc_scenario_data"]
             if selected not in store:
@@ -247,6 +248,8 @@ def render_independent_value_chain_dashboard():
             compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
             compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0,
                 compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
+            st.markdown("#### Editable partner quotation register")
+            st.caption("Enter the supplier's actual fee, your target budget, provider, scope, units per month and contract duration in the table above. Changes are included in the profitability calculations below.")
             st.markdown("#### Quotation check against your budget / alternative quote")
             st.caption("A positive variance means the partner is above the reference you entered. This is a comparison tool, not an external market-price benchmark.")
             st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}",
@@ -309,7 +312,7 @@ def render_independent_value_chain_dashboard():
     total_percent = sum(v["percent"] for v in node_totals.values())
     horizon_variable = total_per_order + total_percent
     total_chain_horizon = total_oneoff + total_monthly + horizon_variable
-    horizon_pairs = max(1.0, annual_orders * horizon_months / 12)
+    horizon_pairs = max(1.0, annual_pairs * horizon_months / 12)
     chain_cost_per_pair = total_chain_horizon / horizon_pairs
     base_cost_per_pair = base_variable
     fully_loaded_cost = base_cost_per_pair + chain_cost_per_pair
@@ -334,6 +337,11 @@ def render_independent_value_chain_dashboard():
     c6.metric("Recurring fees over horizon", _money(total_monthly))
     c7.metric("Variable / revenue-linked fees", _money(horizon_variable))
     c8.metric("Estimated revenue over horizon", _money(estimated_revenue))
+    c9, c10, c11, c12 = st.columns(4)
+    c9.metric("Break-even pairs (value-chain fees)", f"{break_even:,.0f}" if np.isfinite(break_even) else "Not reached")
+    c10.metric("Expected pairs over horizon", f"{horizon_pairs:,.0f}")
+    c11.metric("Base product + selling cost / pair", _money(base_cost_per_pair))
+    c12.metric("Net selling price after VAT", _money(net_price))
     if contribution <= 0:
         st.error("At the current assumptions, the model does not generate positive contribution per pair. Rework pricing, scope, volume or partner costs before committing.")
     elif contribution_margin < 25:
@@ -350,6 +358,31 @@ def render_independent_value_chain_dashboard():
     breakdown_df = pd.DataFrame(breakdown).sort_values("Cost over horizon (AED)", ascending=False)
     st.dataframe(breakdown_df.style.format({"Cost over horizon (AED)": "{:,.0f}", "Cost / pair (AED)": "{:,.2f}"}),
                  use_container_width=True, hide_index=True)
+    st.markdown("#### Visual cost analysis")
+    stage_rows = []
+    for stage, nodes in STAGES.items():
+        stage_cost = 0.0
+        for node, _ in nodes:
+            vals = node_totals[node]
+            stage_cost += vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
+        stage_rows.append({"Value-chain stage": stage.split(". ", 1)[-1],
+                           "Cost over horizon (AED)": stage_cost})
+    stage_chart_df = pd.DataFrame(stage_rows).set_index("Value-chain stage")
+    node_chart_df = breakdown_df.set_index("Value-chain node")[["Cost over horizon (AED)"]]
+    chart_left, chart_right = st.columns(2)
+    with chart_left:
+        st.caption("Total partner and operating cost by major value-chain stage")
+        st.bar_chart(stage_chart_df, use_container_width=True)
+    with chart_right:
+        st.caption("Cost per pair by value-chain node")
+        st.bar_chart(breakdown_df.set_index("Value-chain node")[["Cost / pair (AED)"]].sort_values("Cost / pair (AED)", ascending=True),
+                     use_container_width=True)
+    composition_df = pd.DataFrame({
+        "Cost component": ["Factory", "Inbound", "Packaging", "Fulfilment + acquisition", "Payment fees", "Value-chain partners"],
+        "Cost / pair (AED)": [factory, inbound, pack, (fulfil + cac) * orders_per_pair, price * payment / 100, chain_cost_per_pair],
+    }).set_index("Cost component")
+    st.caption("Fully loaded cost composition per sellable pair")
+    st.bar_chart(composition_df, use_container_width=True)
     st.markdown("#### Price sensitivity")
     sensitivity = []
     for candidate_price in [price * 0.85, price * 0.9, price, price * 1.05, price * 1.1, price * 1.15]:
@@ -358,9 +391,13 @@ def render_independent_value_chain_dashboard():
         sensitivity.append({"Retail price incl. VAT (AED)": candidate_price,
                             "Contribution / pair (AED)": contribution_scenario,
                             "Contribution margin (%)": contribution_scenario / net * 100 if net else 0})
-    st.dataframe(pd.DataFrame(sensitivity).style.format({"Retail price incl. VAT (AED)": "{:,.0f}",
+    sensitivity_df = pd.DataFrame(sensitivity)
+    st.dataframe(sensitivity_df.style.format({"Retail price incl. VAT (AED)": "{:,.0f}",
         "Contribution / pair (AED)": "{:,.2f}", "Contribution margin (%)": "{:.1f}%"}),
         use_container_width=True, hide_index=True)
+    st.caption("How contribution per pair changes when you test a different retail price")
+    st.line_chart(sensitivity_df.set_index("Retail price incl. VAT (AED)")[["Contribution / pair (AED)"]],
+                  use_container_width=True)
 
     with st.expander("Save, restore and transfer your scenario", expanded=False):
         col_a, col_b = st.columns(2)
