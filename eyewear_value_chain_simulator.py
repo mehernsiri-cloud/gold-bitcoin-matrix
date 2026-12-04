@@ -363,7 +363,8 @@ def render_independent_value_chain_dashboard():
 
                 with b_col:
                     st.markdown("#### B. Monthly operation")
-                    st.metric("Monthly run rate", _money(monthly_run_rate))
+                    st.metric("Digital platform run rate", _money(monthly_run_rate))
+                    st.caption("This figure covers only the website platform, apps, domain/email, maintenance and analytics. Social media management, content production and paid marketing are shown below and included in the full operating run rate.")
                     with st.expander("Edit monthly services & budgets", expanded=False):
                         st.caption(f"Recurring AED costs · projection horizon: {int(horizon)} months.")
                         for idx, row in monthly_items.iterrows():
@@ -460,6 +461,38 @@ def render_independent_value_chain_dashboard():
                         store[social_node] = social_df.to_dict("records")
                         store[marketing_node] = marketing_df.to_dict("records")
                         st.session_state["vc_scenario_data"] = store
+
+                    # Full operating run rate combines digital fixed fees, social retainers,
+                    # monthly campaign/media fees and planned per-piece/per-collaboration costs.
+                    social_monthly = 0.0
+                    for _, r in social_df.iterrows():
+                        model = r.get("Pricing model", "One-off")
+                        fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
+                        units = max(0.0, float(r.get("Units / month", 0) or 0))
+                        if model == "Monthly":
+                            social_monthly += fee
+                        elif model == "Per order":
+                            social_monthly += fee * units
+                    marketing_monthly = 0.0
+                    marketing_revenue_rate = 0.0
+                    for _, r in marketing_df.iterrows():
+                        model = r.get("Pricing model", "One-off")
+                        fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
+                        units = max(0.0, float(r.get("Units / month", 0) or 0))
+                        if model == "Monthly":
+                            marketing_monthly += fee
+                        elif model == "Per order":
+                            marketing_monthly += fee * units
+                        elif model == "% revenue":
+                            marketing_revenue_rate += fee
+                    full_monthly_run_rate = monthly_run_rate + social_monthly + marketing_monthly
+                    st.metric("Full monthly operating run rate", _money(full_monthly_run_rate))
+                    st.caption(
+                        f"Formula: digital platform AED {monthly_run_rate:,.0f} + Instagram/TikTok and content AED {social_monthly:,.0f} "
+                        f"+ paid campaign management, media and creator activity AED {marketing_monthly:,.0f} "
+                        f"= AED {full_monthly_run_rate:,.0f} per month. Affiliate commission ({marketing_revenue_rate:g}% of attributable sales) "
+                        "and payment-processing fees are variable and excluded from this fixed/planned monthly run rate."
+                    )
                 st.markdown("#### C. Transaction-based provider fees")
                 st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
                 variable_total = 0.0
