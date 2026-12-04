@@ -341,53 +341,51 @@ def render_independent_value_chain_dashboard():
                     st.markdown("#### A. Initial creation")
                     st.metric("Setup investment", _money(oneoff_total))
                     with st.expander("Edit setup services & budgets", expanded=False):
-                        st.caption("Illustrative one-off AED estimates. Edit prices and targets in the compact table.")
-                        oneoff_view = oneoff_items[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)"]].copy()
-                        oneoff_edit = st.data_editor(
-                            oneoff_view, key="vc_digital_oneoff_compact",
-                            use_container_width=True, hide_index=True,
-                            disabled=["Service / cost item", "Provider"],
-                            column_config={
-                                "Service / cost item": st.column_config.TextColumn("Service", width="medium"),
-                                "Provider": st.column_config.TextColumn("Provider", width="small"),
-                                "Fee (AED)": st.column_config.NumberColumn("Price AED", min_value=0.0, step=100.0, width="small"),
-                                "Target fee (AED)": st.column_config.NumberColumn("Target AED", min_value=0.0, step=100.0, width="small"),
-                            })
-                        for idx in oneoff_items.index:
-                            df.loc[idx, "Fee (AED)"] = float(oneoff_edit.loc[idx, "Fee (AED)"])
-                            df.loc[idx, "Target fee (AED)"] = float(oneoff_edit.loc[idx, "Target fee (AED)"])
+                        st.caption("Illustrative one-off AED estimates. Adjust each service price and target below.")
+                        for idx, row in oneoff_items.iterrows():
+                            with st.container(border=True):
+                                st.markdown(f"**{row['Service / cost item']}**")
+                                st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                                price_col, target_col = st.columns(2)
+                                with price_col:
+                                    fee_value = st.number_input(
+                                        "Price (AED)", min_value=0.0, step=100.0,
+                                        value=float(df.loc[idx, "Fee (AED)"]),
+                                        key=f"vc_digital_oneoff_fee_{idx}")
+                                with target_col:
+                                    target_value = st.number_input(
+                                        "Target fee (AED)", min_value=0.0, step=100.0,
+                                        value=float(df.loc[idx, "Target fee (AED)"]),
+                                        key=f"vc_digital_oneoff_target_{idx}")
+                                df.loc[idx, "Fee (AED)"] = fee_value
+                                df.loc[idx, "Target fee (AED)"] = target_value
                         oneoff_total = sum(float(df.loc[idx, "Fee (AED)"]) * float(df.loc[idx, "Quantity"]) for idx in oneoff_items.index)
-                        st.caption("Service scopes and deliverables")
-                        st.dataframe(
-                            oneoff_items[["Service / cost item", "Deliverable / scope"]],
-                            use_container_width=True, hide_index=True, height=180)
 
                 with b_col:
                     st.markdown("#### B. Monthly operation")
                     st.metric("Monthly run rate", _money(monthly_run_rate))
                     with st.expander("Edit monthly services & budgets", expanded=False):
                         st.caption(f"Recurring AED costs · projection horizon: {int(horizon)} months.")
-                        monthly_view = monthly_items[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)"]].copy()
-                        monthly_edit = st.data_editor(
-                            monthly_view, key="vc_digital_monthly_compact",
-                            use_container_width=True, hide_index=True,
-                            disabled=["Service / cost item", "Provider"],
-                            column_config={
-                                "Service / cost item": st.column_config.TextColumn("Service", width="medium"),
-                                "Provider": st.column_config.TextColumn("Provider", width="small"),
-                                "Fee (AED)": st.column_config.NumberColumn("Monthly AED", min_value=0.0, step=25.0, width="small"),
-                                "Target fee (AED)": st.column_config.NumberColumn("Target AED", min_value=0.0, step=25.0, width="small"),
-                            })
-                        for idx in monthly_items.index:
-                            df.loc[idx, "Fee (AED)"] = float(monthly_edit.loc[idx, "Fee (AED)"])
-                            df.loc[idx, "Target fee (AED)"] = float(monthly_edit.loc[idx, "Target fee (AED)"])
-                            df.loc[idx, "Months"] = int(horizon)
+                        for idx, row in monthly_items.iterrows():
+                            with st.container(border=True):
+                                st.markdown(f"**{row['Service / cost item']}**")
+                                st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
+                                price_col, target_col = st.columns(2)
+                                with price_col:
+                                    fee_value = st.number_input(
+                                        "Monthly rate (AED)", min_value=0.0, step=25.0,
+                                        value=float(df.loc[idx, "Fee (AED)"]),
+                                        key=f"vc_digital_monthly_fee_{idx}")
+                                with target_col:
+                                    target_value = st.number_input(
+                                        "Target rate (AED)", min_value=0.0, step=25.0,
+                                        value=float(df.loc[idx, "Target fee (AED)"]),
+                                        key=f"vc_digital_monthly_target_{idx}")
+                                df.loc[idx, "Fee (AED)"] = fee_value
+                                df.loc[idx, "Target fee (AED)"] = target_value
+                                df.loc[idx, "Months"] = int(horizon)
                         monthly_total = sum(float(df.loc[idx, "Fee (AED)"]) * int(horizon) for idx in monthly_items.index)
                         monthly_run_rate = monthly_total / max(1, int(horizon))
-                        st.caption("Service scopes and deliverables")
-                        st.dataframe(
-                            monthly_items[["Service / cost item", "Deliverable / scope"]],
-                            use_container_width=True, hide_index=True, height=180)
                 st.markdown("#### C. Transaction-based provider fees")
                 st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
                 variable_total = 0.0
