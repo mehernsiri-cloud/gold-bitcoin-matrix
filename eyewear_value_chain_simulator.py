@@ -214,7 +214,7 @@ def render_independent_value_chain_dashboard():
             selected = st.selectbox("Value-chain node", node_names, key=f"vc_node_select_{stage_index}")
             description = NODE_DESCRIPTIONS[selected]
             st.markdown(f"**Purpose:** {description}")
-            st.caption("Service scope should be specific: deliverable, quantity, revision rounds, timing, ownership, exclusions and handover. The table below is editable: click a cell to type or select a value; use the + row control to add another quotation line.")
+            st.caption("For each partner proposal, complete the quotation form below. You can add multiple service lines for the same value-chain node.")
 
             store = st.session_state["vc_scenario_data"]
             if selected not in store:
@@ -226,6 +226,48 @@ def render_independent_value_chain_dashboard():
                     df[col] = _default_rows(selected)[col]
             df = df[required_cols]
 
+            # Direct form entry: users should not need to interact with a spreadsheet grid to add a quote.
+            node_key = "".join(ch.lower() if ch.isalnum() else "_" for ch in selected).strip("_")
+            st.markdown("#### Add a quotation")
+            st.caption("Use these individual fields to enter a supplier proposal. Select Add quotation to include it in the cost model.")
+            with st.form(key=f"vc_quote_form_{node_key}", clear_on_submit=True):
+                form_a, form_b = st.columns(2)
+                service_item = form_a.text_input("Service / cost item", placeholder="e.g. Customer interviews and competitor report")
+                provider = form_b.text_input("Provider / supplier", placeholder="Company or contact name")
+                scope = st.text_area("Deliverable and scope", placeholder="What will be delivered? Include quantity, revisions, timing, ownership and exclusions.", height=90)
+                form_c, form_d, form_e = st.columns(3)
+                pricing_model = form_c.selectbox("Pricing model", ["One-off", "Monthly", "Per order", "% revenue"])
+                quote_status = form_d.selectbox("Quote status", ["To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"])
+                quantity = form_e.number_input("Quantity", min_value=0.0, value=1.0, step=1.0)
+                form_f, form_g, form_h, form_i = st.columns(4)
+                fee = form_f.number_input("Quoted fee (AED)", min_value=0.0, value=0.0, step=50.0)
+                target_fee = form_g.number_input("Your target budget (AED)", min_value=0.0, value=0.0, step=50.0)
+                units_month = form_h.number_input("Units / month", min_value=0.0, value=1.0, step=1.0)
+                months = form_i.number_input("Duration (months)", min_value=0.0, value=1.0, step=1.0)
+                add_quote = st.form_submit_button("Add quotation", type="primary", use_container_width=True)
+
+            if add_quote:
+                if not service_item.strip():
+                    st.error("Please enter a service / cost item before adding the quotation.")
+                else:
+                    store[selected].append({
+                        "Service / cost item": service_item.strip(),
+                        "Provider": provider.strip(),
+                        "Deliverable / scope": scope.strip(),
+                        "Pricing model": pricing_model,
+                        "Fee (AED)": fee,
+                        "Target fee (AED)": target_fee,
+                        "Units / month": units_month,
+                        "Months": months,
+                        "Quantity": quantity,
+                        "Quote status": quote_status,
+                    })
+                    st.session_state["vc_scenario_data"] = store
+                    st.success("Quotation added. The cost and profitability calculations will update.")
+                    st.rerun()
+
+            st.markdown("#### Saved quotations")
+            st.caption("Review the quotations you've added below. You can still edit an existing line directly in this table if needed.")
             edited = st.data_editor(
                 df, key=f"vc_services_editor_{selected.replace(' ', '_').replace('&','and')}",
                 use_container_width=True, hide_index=True, num_rows="dynamic",
@@ -248,8 +290,8 @@ def render_independent_value_chain_dashboard():
             compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
             compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0,
                 compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
-            st.markdown("#### Editable partner quotation register")
-            st.caption("Enter the supplier's actual fee, your target budget, provider, scope, units per month and contract duration in the table above. Changes are included in the profitability calculations below.")
+            st.markdown("#### Quotation cost comparison")
+            st.caption("The quotation values you entered in the form are included in the profitability calculations below.")
             st.markdown("#### Quotation check against your budget / alternative quote")
             st.caption("A positive variance means the partner is above the reference you entered. This is a comparison tool, not an external market-price benchmark.")
             st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}",
