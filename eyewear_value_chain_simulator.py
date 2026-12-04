@@ -271,6 +271,37 @@ def render_independent_value_chain_dashboard():
     _load_state()
     st.title("🧩 Eyewear Value Chain Decision Simulator")
     st.caption("Independent partner-proposal, service-scope and cost-to-serve simulator · UAE launch")
+
+    # Executive revenue-versus-marketing balance, shown before the quotation guidance.
+    # Uses the current shared assumptions and saved/default service rows, and refreshes on rerun.
+    _top_store = st.session_state.get("vc_scenario_data", {})
+    _top_price = float(st.session_state.get("vc_price", 249))
+    _top_vat = float(st.session_state.get("vc_vat", 5))
+    _top_pairs = float(st.session_state.get("vc_pairs", 540))
+    _top_orders = float(st.session_state.get("vc_orders", 45))
+    _top_net_price = _top_price / (1 + _top_vat / 100) if _top_vat else _top_price
+    _top_annual_net_revenue = _top_net_price * _top_pairs
+    _top_monthly_revenue = _top_annual_net_revenue / 12
+    _top_horizon = 12
+    _top_monthly_operating = 0.0
+    for _top_node in ["E-commerce & digital experience", "Content & social media", "Paid marketing & acquisition"]:
+        _top_rows = _top_store.get(_top_node)
+        _top_df = pd.DataFrame(_top_rows) if _top_rows else _default_rows(_top_node)
+        _top_cost = _node_costs(_top_df, _top_orders, _top_monthly_revenue)
+        _top_monthly_operating += _top_cost["monthly"] / max(1, float(_top_horizon))
+        _top_monthly_operating += _top_cost["per_order"] / max(1, float(_top_horizon))
+    _top_annual_marketing_cost = _top_monthly_operating * 12
+    _top_monthly_balance = _top_monthly_revenue - _top_monthly_operating
+    _top_annual_balance = _top_annual_net_revenue - _top_annual_marketing_cost
+
+    st.markdown("### Revenue vs digital & marketing operating balance")
+    st.caption("12-month view · excludes one-off setup, product costs, fulfilment, storage, finance, returns, affiliate commission and payment-processing fees.")
+    _bal1, _bal2, _bal3, _bal4 = st.columns(4)
+    _bal1.metric("Annual net revenue", _money(_top_annual_net_revenue))
+    _bal2.metric("Monthly digital & marketing run rate", _money(_top_monthly_operating))
+    _bal3.metric("Annual digital & marketing cost", _money(_top_annual_marketing_cost))
+    _bal4.metric("Annual balance", _money(_top_annual_balance), delta=_money(_top_annual_balance), delta_color="normal" if _top_annual_balance >= 0 else "inverse")
+    st.caption(f"Monthly balance: {_money(_top_monthly_balance)} · Formula: annual net revenue − (monthly digital & marketing run rate × 12).")
     st.info("Enter real quotations and measured costs as they arrive. Default rows are examples only. Keep quote status accurate: an indicative proposal is not a confirmed commitment.")
 
     with st.expander("Scenario assumptions — shared by all value-chain stages", expanded=True):
