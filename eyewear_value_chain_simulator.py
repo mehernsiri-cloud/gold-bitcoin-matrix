@@ -7,6 +7,7 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 
@@ -735,9 +736,14 @@ def render_independent_value_chain_dashboard():
         cost_mix_df = pd.DataFrame({
             "Cost category": ["One-off partner commitments", "Recurring operating fees", "Variable / revenue-linked fees"],
             "Total cost (AED)": [total_oneoff, total_monthly, horizon_variable],
-        }).set_index("Cost category")
+        })
         st.caption("How the estimated value-chain spend is distributed across the planning horizon.")
-        st.bar_chart(cost_mix_df, use_container_width=True)
+        _mix_fig = px.bar(cost_mix_df.sort_values("Total cost (AED)", ascending=True),
+            x="Total cost (AED)", y="Cost category", orientation="h", text="Total cost (AED)",
+            labels={"Total cost (AED)": "Total cost (AED)", "Cost category": ""})
+        _mix_fig.update_traces(texttemplate="AED %{x:,.0f}", textposition="outside", cliponaxis=False)
+        _mix_fig.update_layout(height=280, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_mix_fig, use_container_width=True)
 
         st.markdown("#### Cost per pair by value-chain node")
         breakdown = []
@@ -757,22 +763,35 @@ def render_independent_value_chain_dashboard():
                 stage_cost += vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
             stage_rows.append({"Value-chain stage": stage.split(". ", 1)[-1],
                                "Cost over horizon (AED)": stage_cost})
-        stage_chart_df = pd.DataFrame(stage_rows).set_index("Value-chain stage")
-        node_chart_df = breakdown_df.set_index("Value-chain node")[["Cost over horizon (AED)"]]
-        chart_left, chart_right = st.columns(2)
-        with chart_left:
-            st.caption("Total partner and operating cost by major value-chain stage")
-            st.bar_chart(stage_chart_df, use_container_width=True)
-        with chart_right:
-            st.caption("Cost per pair by value-chain node")
-            st.bar_chart(breakdown_df.set_index("Value-chain node")[["Cost / pair (AED)"]].sort_values("Cost / pair (AED)", ascending=True),
-                         use_container_width=True)
+        stage_chart_df = pd.DataFrame(stage_rows)
+        node_chart_df = breakdown_df[["Value-chain node", "Cost over horizon (AED)", "Cost / pair (AED)"]]
+        st.caption("Total partner and operating cost by major value-chain stage")
+        _stage_fig = px.bar(stage_chart_df.sort_values("Cost over horizon (AED)", ascending=True),
+            x="Cost over horizon (AED)", y="Value-chain stage", orientation="h",
+            text="Cost over horizon (AED)", labels={"Value-chain stage": ""})
+        _stage_fig.update_traces(texttemplate="AED %{x:,.0f}", textposition="outside", cliponaxis=False)
+        _stage_fig.update_layout(height=max(300, len(stage_chart_df) * 48), margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_stage_fig, use_container_width=True)
+
+        st.caption("Cost per pair by value-chain node")
+        _node_fig = px.bar(node_chart_df.sort_values("Cost / pair (AED)", ascending=True),
+            x="Cost / pair (AED)", y="Value-chain node", orientation="h",
+            text="Cost / pair (AED)", labels={"Value-chain node": ""})
+        _node_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
+        _node_fig.update_layout(height=max(420, len(node_chart_df) * 42), margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_node_fig, use_container_width=True)
+
         composition_df = pd.DataFrame({
             "Cost component": ["Factory", "Inbound", "Packaging", "Fulfilment + acquisition", "Payment fees", "Value-chain partners"],
             "Cost / pair (AED)": [factory, inbound, pack, (fulfil + cac) * orders_per_pair, price * payment / 100, chain_cost_per_pair],
-        }).set_index("Cost component")
+        })
         st.caption("Fully loaded cost composition per sellable pair")
-        st.bar_chart(composition_df, use_container_width=True)
+        _composition_fig = px.bar(composition_df.sort_values("Cost / pair (AED)", ascending=True),
+            x="Cost / pair (AED)", y="Cost component", orientation="h",
+            text="Cost / pair (AED)", labels={"Cost component": ""})
+        _composition_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
+        _composition_fig.update_layout(height=340, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_composition_fig, use_container_width=True)
         st.markdown("#### Price sensitivity")
         sensitivity = []
         for candidate_price in [price * 0.85, price * 0.9, price, price * 1.05, price * 1.1, price * 1.15]:
@@ -785,9 +804,16 @@ def render_independent_value_chain_dashboard():
         st.dataframe(sensitivity_df.style.format({"Retail price incl. VAT (AED)": "{:,.0f}",
             "Contribution / pair (AED)": "{:,.2f}", "Contribution margin (%)": "{:.1f}%"}),
             use_container_width=True, hide_index=True)
-        st.caption("How contribution per pair changes when you test a different retail price")
-        st.line_chart(sensitivity_df.set_index("Retail price incl. VAT (AED)")[["Contribution / pair (AED)"]],
-                      use_container_width=True)
+        st.caption("Contribution per pair at each tested retail price")
+        _sensitivity_plot = sensitivity_df.copy()
+        _sensitivity_plot["Retail price"] = _sensitivity_plot["Retail price incl. VAT (AED)"].map(lambda value: f"AED {value:,.0f}")
+        _sensitivity_fig = px.bar(_sensitivity_plot,
+            x="Contribution / pair (AED)", y="Retail price", orientation="h",
+            text="Contribution / pair (AED)", labels={"Retail price": ""})
+        _sensitivity_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
+        _sensitivity_fig.add_vline(x=0, line_dash="dash", line_color="#777")
+        _sensitivity_fig.update_layout(height=320, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_sensitivity_fig, use_container_width=True)
 
     with st.expander("Save, restore and transfer your scenario", expanded=False):
         col_a, col_b = st.columns(2)
