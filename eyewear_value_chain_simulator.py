@@ -91,7 +91,7 @@ DEFAULT_SERVICES = {
     ],
     "Content & social media": [
         ["Social strategy and launch calendar", "Social media freelancer / agency", "Content pillars, channel plan, launch calendar and monthly reporting template", "One-off", 1800, 1400, 1, 1, 1, "Example"],
-        ["Content management retainer", "Social media freelancer / agency", "Monthly planning, copy, scheduling, community moderation and report", "Monthly", 2200, 1800, 1, 1, 1, "Example"],
+        ["Content management retainer", "Instagram / TikTok social media manager", "Monthly management of both Instagram and TikTok: content calendar, captions, scheduling and publishing, community moderation and one performance report. Planning baseline: 12 published posts per month across both channels; content production is budgeted separately.", "Monthly", 2200, 1800, 1, 1, 1, "Example"],
         ["Short-form video production", "UAE content creator", "Edited Reels / TikTok clips with captions; 4 videos per month", "Per order", 300, 250, 4, 12, 1, "Example"],
         ["Stories and static creative", "Social media designer", "Story frames and feed creatives; 8 pieces per month", "Per order", 65, 50, 8, 12, 1, "Example"],
         ["Product photography session", "Product photographer", "Launch shoot and edited pack of product / lifestyle images", "One-off", 1800, 1500, 1, 1, 1, "Example"],
