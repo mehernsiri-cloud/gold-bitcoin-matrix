@@ -17,6 +17,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from international_expansion_strategy import render_international_expansion_module
+from eyewear_value_chain import render_value_chain_module
 
 
 AED_EUR_DEFAULT = 4.0
@@ -190,7 +191,7 @@ def render_eyewear_business_dashboard():
         st.session_state["eyewear_returns"] = float(preset["returns"] * 100)
     st.session_state["_eyewear_previous_scenario"] = scenario
 
-    tabs = st.tabs(["Overview", "Product & pricing", "Setup & launch costs", "Operations & marketing", "Tax & assumptions", "P&L & cash flow"])
+    tabs = st.tabs(["Overview", "Product & pricing", "Setup & launch costs", "Operations & marketing", "Tax & assumptions", "P&L & cash flow", "Value Chain & Operations"])
 
     # Defaults are intentionally labelled as assumptions, not quotations.
     p: Dict[str, float] = {}
@@ -434,6 +435,10 @@ def render_eyewear_business_dashboard():
                     "Owner withdrawals", "Estimated closing cash"]:
             detail[col] *= display_factor
         st.dataframe(detail.style.format({c: "{:,.0f}" for c in detail.columns if c != "Month"}), use_container_width=True, hide_index=True)
+
+
+    with tabs[6]:
+        render_value_chain_module(p, model, monthly, annual, cur, display_factor)
 
     # Cost and model audit
     st.divider()
