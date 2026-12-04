@@ -159,16 +159,6 @@ def _default_rows(node: str) -> pd.DataFrame:
         "Fee (AED)", "Target fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
     ])
 
-def _default_rows(node: str) -> pd.DataFrame:
-    rows = DEFAULT_SERVICES.get(node, [
-        ["Professional service / deliverable", "", "Describe exactly what is included and excluded", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Ongoing support / operating fee", "", "Describe scope, response times and outputs", "Monthly", 0, 0, 1, 12, 1, "Optional"],
-    ])
-    return pd.DataFrame(rows, columns=[
-        "Service / cost item", "Provider", "Deliverable / scope", "Pricing model",
-        "Fee (AED)", "Target fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
-    ])
-
 def _load_state():
     # Keep current session values, otherwise restore the persisted scenario.
     if "vc_scenario_data" not in st.session_state:
