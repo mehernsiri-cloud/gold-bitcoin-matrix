@@ -111,13 +111,39 @@ def _load_state():
         return
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
-            st.session_state["vc_scenario_data"] = json.load(f)
+            payload = json.load(f)
+        st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
+        for key, state_key in [
+            ("price", "vc_price"), ("vat", "vc_vat"), ("orders_per_month", "vc_orders"),
+            ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
+            ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
+            ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
+            ("allocation_horizon_months", "vc_horizon")
+        ]:
+            if key in payload.get("assumptions", {}):
+                st.session_state[state_key] = payload["assumptions"][key]
     except Exception:
         st.session_state["vc_scenario_data"] = {}
 
 def _save_state():
     os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
-    payload = st.session_state.get("vc_scenario_data", {})
+    payload = {
+        "assumptions": {
+            "price": st.session_state.get("vc_price", 249),
+            "vat": st.session_state.get("vc_vat", 5),
+            "orders_per_month": st.session_state.get("vc_orders", 45),
+            "pairs_per_year": st.session_state.get("vc_pairs", 540),
+            "factory": st.session_state.get("vc_factory", 55),
+            "inbound": st.session_state.get("vc_inbound", 18),
+            "packaging": st.session_state.get("vc_pack", 8),
+            "fulfilment": st.session_state.get("vc_fulfil", 25),
+            "cac": st.session_state.get("vc_cac", 45),
+            "payment_fee_pct": st.session_state.get("vc_payment", 2.5),
+            "returns_pct": st.session_state.get("vc_returns", 8),
+            "allocation_horizon_months": st.session_state.get("vc_horizon", 12),
+        },
+        "nodes": st.session_state.get("vc_scenario_data", {}),
+    }
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False, default=str)
 
@@ -278,7 +304,8 @@ def render_independent_value_chain_dashboard():
     chain_cost_per_pair = total_chain_horizon / horizon_pairs
     base_cost_per_pair = base_variable
     fully_loaded_cost = base_cost_per_pair + chain_cost_per_pair
-    contribution = net_price - fully_loaded_cost
+    effective_net_revenue = net_price * (1 - returns / 100)
+    contribution = effective_net_revenue - fully_loaded_cost
     contribution_margin = contribution / net_price * 100 if net_price else 0
     chain_share = chain_cost_per_pair / net_price * 100 if net_price else 0
     estimated_revenue = net_price * horizon_pairs
@@ -318,7 +345,7 @@ def render_independent_value_chain_dashboard():
     sensitivity = []
     for candidate_price in [price * 0.85, price * 0.9, price, price * 1.05, price * 1.1, price * 1.15]:
         net = candidate_price / (1 + vat / 100) if vat else candidate_price
-        contribution_scenario = net - fully_loaded_cost
+        contribution_scenario = net * (1 - returns / 100) - fully_loaded_cost
         sensitivity.append({"Retail price incl. VAT (AED)": candidate_price,
                             "Contribution / pair (AED)": contribution_scenario,
                             "Contribution margin (%)": contribution_scenario / net * 100 if net else 0})
