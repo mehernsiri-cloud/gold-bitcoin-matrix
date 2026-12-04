@@ -170,23 +170,48 @@ def _default_rows(node: str) -> pd.DataFrame:
     ])
 
 def _load_state():
-    if "vc_scenario_data" in st.session_state:
-        return
-    try:
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            payload = json.load(f)
-        st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
-        for key, state_key in [
-            ("price", "vc_price"), ("vat", "vc_vat"), ("orders_per_month", "vc_orders"),
-            ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
-            ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
-            ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
-            ("allocation_horizon_months", "vc_horizon")
-        ]:
-            if key in payload.get("assumptions", {}):
-                st.session_state[state_key] = payload["assumptions"][key]
-    except Exception:
-        st.session_state["vc_scenario_data"] = {}
+    # Keep current session values, otherwise restore the persisted scenario.
+    if "vc_scenario_data" not in st.session_state:
+        try:
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+            st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
+            for key, state_key in [
+                ("price", "vc_price"), ("vat", "vc_vat"), ("orders_per_month", "vc_orders"),
+                ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
+                ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
+                ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
+                ("allocation_horizon_months", "vc_horizon")
+            ]:
+                if key in payload.get("assumptions", {}):
+                    st.session_state[state_key] = payload["assumptions"][key]
+        except Exception:
+            st.session_state["vc_scenario_data"] = {}
+
+    # Upgrade legacy blank/zero placeholder rows to the new illustrative baseline.
+    # Preserve any node where the user has entered a provider, a fee, or a different status.
+    store = st.session_state["vc_scenario_data"]
+    for stage_nodes in STAGES.values():
+        for node, _ in stage_nodes:
+            rows = store.get(node)
+            if not rows:
+                store[node] = _default_rows(node).to_dict("records")
+                continue
+            frame = pd.DataFrame(rows)
+            fee_values = pd.to_numeric(frame.get("Fee (AED)", pd.Series(dtype=float)), errors="coerce").fillna(0)
+            target_values = pd.to_numeric(frame.get("Target fee (AED)", pd.Series(dtype=float)), errors="coerce").fillna(0)
+            providers = frame.get("Provider", pd.Series([""] * len(frame))).fillna("").astype(str).str.strip()
+            statuses = frame.get("Quote status", pd.Series(["To validate"] * len(frame))).fillna("To validate").astype(str)
+            is_legacy_placeholder = (
+                len(frame) > 0
+                and (fee_values == 0).all()
+                and (target_values == 0).all()
+                and (providers == "").all()
+                and statuses.isin(["To validate", "Example"]).all()
+            )
+            if is_legacy_placeholder:
+                store[node] = _default_rows(node).to_dict("records")
+    st.session_state["vc_scenario_data"] = store
 
 def _save_state():
     os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
