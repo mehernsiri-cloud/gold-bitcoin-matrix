@@ -554,8 +554,16 @@ def render_independent_value_chain_dashboard():
                     p3.metric(f"Variable fees over {int(horizon)} months", _money(variable_total))
                     p4.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
                     st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nFixed operation = sum of monthly fees × {int(horizon)} months = {_money(monthly_total)}\nPer-order fees = fee × {orders} expected orders/month × {int(horizon)} months\nPercentage fees = rate × projected monthly revenue × {int(horizon)} months\nTotal projection = initial creation + fixed operation + variable fees = {_money(digital_projection)}", language="text")
-                with digital_right:
                     st.caption("Shipping carrier delivery charges are not included here; they remain under Order fulfilment & delivery to avoid double counting. PSP transaction fees are separate from the gateway integration setup.")
+                    store[selected] = df.to_dict("records")
+                    st.session_state["vc_scenario_data"] = store
+                    costs = _node_costs(df, orders, annual_revenue / 12)
+                    all_costs[selected] = costs
+                with digital_right:
+                    st.markdown("#### Digital presence cost summary")
+                    st.metric("One-off commitment", _money(costs["one_off"]))
+                    st.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
+                    st.metric(f"Total over {int(horizon)} months", _money(costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]))
             else:
                 node_key = "".join(ch.lower() if ch.isalnum() else "_" for ch in selected).strip("_")
                 st.markdown("#### Add a quotation")
