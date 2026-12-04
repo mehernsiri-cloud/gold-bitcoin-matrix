@@ -65,41 +65,94 @@ NODE_DESCRIPTIONS = {
     "Retention & international expansion": "Assess CRM, retention activity and the incremental cost of entering another country.",
 }
 
+# Planning baseline for a lean UAE-first online launch. All amounts are illustrative AED estimates,
+# not supplier quotations. Fees are scoped to avoid duplicating per-pair / per-order assumptions below.
 DEFAULT_SERVICES = {
+    "Market intelligence": [
+        ["Customer and competitor research", "Independent research freelancer / agency", "10-15 competitor benchmark, customer interviews, price and channel map", "One-off", 2500, 2000, 1, 1, 1, "Example"],
+        ["Demand validation test", "Research / performance freelancer", "Landing page, survey and small test campaign analysis; media spend excluded", "One-off", 1800, 1500, 1, 1, 1, "Example"],
+    ],
+    "Brand strategy & IP": [
+        ["Brand positioning and strategy", "UAE branding consultant", "Positioning, audience, promise, tone of voice and brand platform", "One-off", 4500, 3500, 1, 1, 1, "Example"],
+        ["Trademark search and filing support", "UAE trademark agent", "Initial UAE name search and one-class filing support; official fees to confirm", "One-off", 3000, 2500, 1, 1, 1, "Example"],
+    ],
+    "Product portfolio": [
+        ["Collection and SKU architecture", "Product consultant / founder-led", "Define 4-6 launch styles, colourways, hero products and SKU logic", "One-off", 1800, 1200, 1, 1, 1, "Example"],
+        ["Pricing and assortment review", "Commercial consultant", "Price ladder, good-better-best mix, opening buy and reorder logic", "One-off", 1200, 900, 1, 1, 1, "Example"],
+    ],
+    "Product design & development": [
+        ["Design and technical pack", "Eyewear product designer", "Design brief, CAD / drawings, dimensions, materials and factory-ready tech pack", "One-off", 4500, 3500, 1, 1, 1, "Example"],
+        ["Prototype and sample rounds", "Eyewear factory (sample stage)", "Prototype samples, fit review and up to two refinement rounds; shipping may be extra", "One-off", 2500, 2000, 1, 1, 1, "Example"],
+    ],
     "Brand identity & packaging": [
-        ["Brand discovery workshop", "", "Positioning, audience and creative direction", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Visual identity system", "", "Logo, typography, colour, visual rules and brand guide", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Packaging design", "", "Case, cloth, box, inserts and print-ready files", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Social templates", "", "Editable templates and usage instructions", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Monthly creative support", "", "Ongoing adaptations and campaign assets", "Monthly", 0, 0, 1, 1, 1, "Optional"],
+        ["Brand identity system", "UAE branding studio", "Logo suite, typography, colour, visual rules, brand guide and source files", "One-off", 6500, 5000, 1, 1, 1, "Example"],
+        ["Packaging design and artwork", "Packaging designer", "Case, cleaning cloth, box, inserts and print-ready artwork", "One-off", 2200, 1800, 1, 1, 1, "Example"],
+        ["Packaging samples and setup", "Packaging supplier", "Sample set and print setup; production packaging units excluded", "One-off", 900, 700, 1, 1, 1, "Example"],
     ],
     "Content & social media": [
-        ["Social media strategy", "", "Content pillars, audience, channel strategy and calendar", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Content management retainer", "", "Planning, copy, scheduling, moderation and reporting", "Monthly", 0, 0, 1, 1, 1, "To validate"],
-        ["Reels / short videos", "", "Edited vertical video, captions and revisions", "Per order", 0, 0, 4, 12, 1, "To validate"],
-        ["Stories", "", "Story frames, design and publishing", "Per order", 0, 0, 12, 12, 1, "To validate"],
-        ["Static posts", "", "Single-image feed creative and copy", "Per order", 0, 0, 4, 12, 1, "To validate"],
-        ["Carousels", "", "Multi-slide educational or product post", "Per order", 0, 0, 2, 12, 1, "To validate"],
-        ["Product photography", "", "Edited product/lifestyle images", "Per order", 0, 0, 1, 1, 1, "To validate"],
-        ["UGC / creator videos", "", "Creator content and agreed usage rights", "Per order", 0, 0, 2, 1, 1, "To validate"],
+        ["Social strategy and launch calendar", "Social media freelancer / agency", "Content pillars, channel plan, launch calendar and monthly reporting template", "One-off", 1800, 1400, 1, 1, 1, "Example"],
+        ["Content management retainer", "Social media freelancer / agency", "Monthly planning, copy, scheduling, community moderation and report", "Monthly", 2200, 1800, 1, 1, 1, "Example"],
+        ["Short-form video production", "UAE content creator", "Edited Reels / TikTok clips with captions; 4 videos per month", "Per order", 300, 250, 4, 12, 1, "Example"],
+        ["Stories and static creative", "Social media designer", "Story frames and feed creatives; 8 pieces per month", "Per order", 65, 50, 8, 12, 1, "Example"],
+        ["Product photography session", "Product photographer", "Launch shoot and edited pack of product / lifestyle images", "One-off", 1800, 1500, 1, 1, 1, "Example"],
+        ["UGC creator content", "Micro creator", "Two creator videos with agreed organic usage rights; paid usage to confirm", "Per order", 450, 350, 2, 1, 1, "Example"],
+    ],
+    "Supplier sourcing & contracting": [
+        ["Factory sourcing and negotiation", "Sourcing agent", "Shortlist factories, compare MOQ, materials, terms and negotiate first order", "One-off", 2500, 1800, 1, 1, 1, "Example"],
+        ["Supplier audit / onboarding", "Third-party sourcing partner", "Document review, capability checks and supplier onboarding", "One-off", 1200, 900, 1, 1, 1, "Example"],
+    ],
+    "Testing & compliance": [
+        ["Product testing allowance", "Accredited testing laboratory", "Initial UV / optical performance testing for representative sunglasses models; exact test plan to confirm", "One-off", 3500, 2500, 1, 1, 1, "Example"],
+        ["Technical documentation and labels", "Product compliance consultant", "Review applicable requirements, product information, warnings and technical file", "One-off", 1800, 1400, 1, 1, 1, "Example"],
+    ],
+    "Manufacturing & quality control": [
+        ["Pre-shipment inspection", "Independent QC inspector", "One inspection visit / batch, workmanship, dimensions, packaging and defect report", "Per order", 900, 700, 1, 1, 1, "Example"],
+        ["Production defect / rework reserve", "Internal planning allowance", "Provisional quality reserve; replace with actual defect and supplier recovery data", "% revenue", 1.5, 1.0, 1, 12, 1, "Example"],
+    ],
+    "Import & inbound logistics": [
+        ["Freight and customs coordination", "Freight forwarder / customs broker", "Shipment booking, export documents and UAE import clearance coordination; freight/duty per pair kept in shared assumptions", "One-off", 900, 700, 1, 1, 1, "Example"],
+        ["Cargo insurance and receiving admin", "Forwarder / receiving partner", "Shipment insurance administration and inbound discrepancy report", "One-off", 350, 250, 1, 1, 1, "Example"],
     ],
     "E-commerce & digital experience": [
-        ["Shopify store build", "", "Theme setup, navigation, product pages and checkout", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Apps and platform subscriptions", "", "Monthly platform and app subscriptions", "Monthly", 0, 0, 1, 12, 1, "To validate"],
-        ["Maintenance / CRO", "", "Updates, analytics review and conversion improvements", "Monthly", 0, 0, 1, 12, 1, "Optional"],
+        ["Shopify store setup", "E-commerce freelancer / agency", "Theme configuration, navigation, product pages, checkout, core policies and launch QA", "One-off", 5500, 4200, 1, 1, 1, "Example"],
+        ["Apps and platform subscriptions", "Software providers", "Shopify plan and essential apps allowance; confirm actual plan and app stack", "Monthly", 450, 350, 1, 12, 1, "Example"],
+        ["Maintenance and conversion optimisation", "E-commerce freelancer", "Monthly updates, analytics review, bug fixes and small CRO improvements", "Monthly", 650, 500, 1, 12, 1, "Example"],
     ],
     "Paid marketing & acquisition": [
-        ["Agency management fee", "", "Campaign setup, optimisation and reporting; media excluded", "Monthly", 0, 0, 1, 12, 1, "To validate"],
-        ["Paid media budget", "", "Meta / TikTok / Google media spend", "Monthly", 0, 0, 1, 12, 1, "To validate"],
-        ["Influencer / creator fees", "", "Creator fee excluding product gifting unless stated", "Per order", 0, 0, 2, 12, 1, "To validate"],
-        ["Affiliate commission", "", "Commission on attributed net sales", "% revenue", 0, 0, 1, 12, 1, "Optional"],
+        ["Campaign management", "Performance marketing freelancer / agency", "Meta / TikTok campaign setup, optimisation and monthly reporting; media excluded", "Monthly", 1800, 1400, 1, 12, 1, "Example"],
+        ["Paid media budget", "Meta / TikTok / Google", "Test-and-learn media allowance across launch campaigns", "Monthly", 3500, 2500, 1, 12, 1, "Example"],
+        ["Influencer / creator fees", "Micro creators", "Two paid creator collaborations per month; product gifting excluded", "Per order", 500, 350, 2, 12, 1, "Example"],
+        ["Affiliate commission", "Affiliate partners", "Commission on attributable net sales; validate attribution and payout rules", "% revenue", 5, 4, 1, 12, 1, "Example"],
+    ],
+    "Inventory & warehousing": [
+        ["Monthly storage allowance", "UAE 3PL / small storage provider", "Small launch stock footprint; storage tier and minimum monthly charge to confirm", "Monthly", 500, 350, 1, 12, 1, "Example"],
+        ["Inbound receiving and stock setup", "UAE 3PL", "Initial SKU count, barcode / location setup and receiving reconciliation", "One-off", 450, 350, 1, 1, 1, "Example"],
+        ["Inventory control support", "UAE 3PL", "Cycle count and monthly inventory report", "Monthly", 180, 130, 1, 12, 1, "Example"],
+    ],
+    "Order fulfilment & delivery": [
+        ["3PL pick-and-pack service", "UAE 3PL", "Pick, pack and dispatch handling fee; carrier delivery charge remains in shared per-order assumption", "Per order", 8, 6, 45, 12, 1, "Example"],
+        ["Returns handling", "UAE 3PL", "Inspect, restock and report returned parcels; reverse carrier cost excluded", "Per order", 12, 9, 4, 12, 1, "Example"],
+    ],
+    "Customer service & warranty": [
+        ["Customer support allowance", "Part-time virtual assistant / support partner", "Email, WhatsApp, order questions and basic after-sales support", "Monthly", 650, 450, 1, 12, 1, "Example"],
+        ["Warranty and replacement reserve", "Internal planning allowance", "Provisional reserve for replacements and goodwill; calibrate from actual claims", "% revenue", 1, 0.75, 1, 12, 1, "Example"],
+    ],
+    "Finance, pricing & performance": [
+        ["Bookkeeping and monthly reporting", "UAE accounting firm", "Monthly bookkeeping, reconciliations and management summary", "Monthly", 650, 500, 1, 12, 1, "Example"],
+        ["VAT and corporate tax support", "UAE tax adviser", "Periodic VAT support and corporate tax compliance allowance; scope depends on entity", "Monthly", 450, 350, 1, 12, 1, "Example"],
+        ["Company setup / annual licence allowance", "UAE free-zone / mainland authority and adviser", "Planning allowance for setup / renewal and basic administration; obtain jurisdiction-specific quote", "One-off", 6500, 5500, 1, 1, 1, "Example"],
+    ],
+    "Retention & international expansion": [
+        ["Email / CRM platform", "CRM software provider", "Email platform and basic automation allowance", "Monthly", 180, 120, 1, 12, 1, "Example"],
+        ["Retention campaign execution", "Freelancer / founder-led", "Monthly email campaign, customer segmentation and repeat-purchase review", "Monthly", 350, 250, 1, 12, 1, "Example"],
+        ["GCC expansion readiness study", "Market-entry consultant", "One target-market review covering demand, fulfilment, tax and localisation; defer until UAE validation", "One-off", 1800, 1200, 1, 1, 1, "Example"],
     ],
 }
 
 def _default_rows(node: str) -> pd.DataFrame:
     rows = DEFAULT_SERVICES.get(node, [
-        ["Professional service / deliverable", "", "Describe exactly what is included and excluded", "One-off", 0, 0, 1, 1, 1, "To validate"],
-        ["Ongoing support / operating fee", "", "Describe scope, response times and outputs", "Monthly", 0, 0, 1, 12, 1, "Optional"],
+        ["Professional service / deliverable", "Planning assumption", "Describe exactly what is included and excluded", "One-off", 500, 400, 1, 1, 1, "Example"],
+        ["Ongoing support / operating fee", "Planning assumption", "Describe scope, response times and outputs", "Monthly", 250, 200, 1, 12, 1, "Example"],
     ])
     return pd.DataFrame(rows, columns=[
         "Service / cost item", "Provider", "Deliverable / scope", "Pricing model",
@@ -107,23 +160,48 @@ def _default_rows(node: str) -> pd.DataFrame:
     ])
 
 def _load_state():
-    if "vc_scenario_data" in st.session_state:
-        return
-    try:
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            payload = json.load(f)
-        st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
-        for key, state_key in [
-            ("price", "vc_price"), ("vat", "vc_vat"), ("orders_per_month", "vc_orders"),
-            ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
-            ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
-            ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
-            ("allocation_horizon_months", "vc_horizon")
-        ]:
-            if key in payload.get("assumptions", {}):
-                st.session_state[state_key] = payload["assumptions"][key]
-    except Exception:
-        st.session_state["vc_scenario_data"] = {}
+    # Keep current session values, otherwise restore the persisted scenario.
+    if "vc_scenario_data" not in st.session_state:
+        try:
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+            st.session_state["vc_scenario_data"] = payload.get("nodes", payload)
+            for key, state_key in [
+                ("price", "vc_price"), ("vat", "vc_vat"), ("orders_per_month", "vc_orders"),
+                ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
+                ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
+                ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
+                ("allocation_horizon_months", "vc_horizon")
+            ]:
+                if key in payload.get("assumptions", {}):
+                    st.session_state[state_key] = payload["assumptions"][key]
+        except Exception:
+            st.session_state["vc_scenario_data"] = {}
+
+    # Upgrade legacy blank/zero placeholder rows to the new illustrative baseline.
+    # Preserve any node where the user has entered a provider, a fee, or a different status.
+    store = st.session_state["vc_scenario_data"]
+    for stage_nodes in STAGES.values():
+        for node, _ in stage_nodes:
+            rows = store.get(node)
+            if not rows:
+                store[node] = _default_rows(node).to_dict("records")
+                continue
+            frame = pd.DataFrame(rows)
+            fee_values = pd.to_numeric(frame.get("Fee (AED)", pd.Series(dtype=float)), errors="coerce").fillna(0)
+            target_values = pd.to_numeric(frame.get("Target fee (AED)", pd.Series(dtype=float)), errors="coerce").fillna(0)
+            providers = frame.get("Provider", pd.Series([""] * len(frame))).fillna("").astype(str).str.strip()
+            statuses = frame.get("Quote status", pd.Series(["To validate"] * len(frame))).fillna("To validate").astype(str)
+            is_legacy_placeholder = (
+                len(frame) > 0
+                and (fee_values == 0).all()
+                and (target_values == 0).all()
+                and (providers == "").all()
+                and statuses.isin(["To validate", "Example"]).all()
+            )
+            if is_legacy_placeholder:
+                store[node] = _default_rows(node).to_dict("records")
+    st.session_state["vc_scenario_data"] = store
 
 def _save_state():
     os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
