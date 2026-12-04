@@ -67,43 +67,43 @@ NODE_DESCRIPTIONS = {
 
 DEFAULT_SERVICES = {
     "Brand identity & packaging": [
-        ["Brand discovery workshop", "", "Positioning, audience and creative direction", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Visual identity system", "", "Logo, typography, colour, visual rules and brand guide", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Packaging design", "", "Case, cloth, box, inserts and print-ready files", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Social templates", "", "Editable templates and usage instructions", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Monthly creative support", "", "Ongoing adaptations and campaign assets", "Monthly", 0, 1, 1, 1, "Optional"],
+        ["Brand discovery workshop", "", "Positioning, audience and creative direction", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Visual identity system", "", "Logo, typography, colour, visual rules and brand guide", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Packaging design", "", "Case, cloth, box, inserts and print-ready files", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Social templates", "", "Editable templates and usage instructions", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Monthly creative support", "", "Ongoing adaptations and campaign assets", "Monthly", 0, 0, 1, 1, 1, "Optional"],
     ],
     "Content & social media": [
-        ["Social media strategy", "", "Content pillars, audience, channel strategy and calendar", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Content management retainer", "", "Planning, copy, scheduling, moderation and reporting", "Monthly", 0, 1, 1, 1, "To validate"],
-        ["Reels / short videos", "", "Edited vertical video, captions and revisions", "Per order", 0, 4, 12, 1, "To validate"],
-        ["Stories", "", "Story frames, design and publishing", "Per order", 0, 12, 12, 1, "To validate"],
-        ["Static posts", "", "Single-image feed creative and copy", "Per order", 0, 4, 12, 1, "To validate"],
-        ["Carousels", "", "Multi-slide educational or product post", "Per order", 0, 2, 12, 1, "To validate"],
-        ["Product photography", "", "Edited product/lifestyle images", "Per order", 0, 1, 1, 1, "To validate"],
-        ["UGC / creator videos", "", "Creator content and agreed usage rights", "Per order", 0, 2, 1, 1, "To validate"],
+        ["Social media strategy", "", "Content pillars, audience, channel strategy and calendar", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Content management retainer", "", "Planning, copy, scheduling, moderation and reporting", "Monthly", 0, 0, 1, 1, 1, "To validate"],
+        ["Reels / short videos", "", "Edited vertical video, captions and revisions", "Per order", 0, 0, 4, 12, 1, "To validate"],
+        ["Stories", "", "Story frames, design and publishing", "Per order", 0, 0, 12, 12, 1, "To validate"],
+        ["Static posts", "", "Single-image feed creative and copy", "Per order", 0, 0, 4, 12, 1, "To validate"],
+        ["Carousels", "", "Multi-slide educational or product post", "Per order", 0, 0, 2, 12, 1, "To validate"],
+        ["Product photography", "", "Edited product/lifestyle images", "Per order", 0, 0, 1, 1, 1, "To validate"],
+        ["UGC / creator videos", "", "Creator content and agreed usage rights", "Per order", 0, 0, 2, 1, 1, "To validate"],
     ],
     "E-commerce & digital experience": [
-        ["Shopify store build", "", "Theme setup, navigation, product pages and checkout", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Apps and platform subscriptions", "", "Monthly platform and app subscriptions", "Monthly", 0, 1, 12, 1, "To validate"],
-        ["Maintenance / CRO", "", "Updates, analytics review and conversion improvements", "Monthly", 0, 1, 12, 1, "Optional"],
+        ["Shopify store build", "", "Theme setup, navigation, product pages and checkout", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Apps and platform subscriptions", "", "Monthly platform and app subscriptions", "Monthly", 0, 0, 1, 12, 1, "To validate"],
+        ["Maintenance / CRO", "", "Updates, analytics review and conversion improvements", "Monthly", 0, 0, 1, 12, 1, "Optional"],
     ],
     "Paid marketing & acquisition": [
-        ["Agency management fee", "", "Campaign setup, optimisation and reporting; media excluded", "Monthly", 0, 1, 12, 1, "To validate"],
-        ["Paid media budget", "", "Meta / TikTok / Google media spend", "Monthly", 0, 1, 12, 1, "To validate"],
-        ["Influencer / creator fees", "", "Creator fee excluding product gifting unless stated", "Per order", 0, 2, 12, 1, "To validate"],
-        ["Affiliate commission", "", "Commission on attributed net sales", "% revenue", 0, 1, 12, 1, "Optional"],
+        ["Agency management fee", "", "Campaign setup, optimisation and reporting; media excluded", "Monthly", 0, 0, 1, 12, 1, "To validate"],
+        ["Paid media budget", "", "Meta / TikTok / Google media spend", "Monthly", 0, 0, 1, 12, 1, "To validate"],
+        ["Influencer / creator fees", "", "Creator fee excluding product gifting unless stated", "Per order", 0, 0, 2, 12, 1, "To validate"],
+        ["Affiliate commission", "", "Commission on attributed net sales", "% revenue", 0, 0, 1, 12, 1, "Optional"],
     ],
 }
 
 def _default_rows(node: str) -> pd.DataFrame:
     rows = DEFAULT_SERVICES.get(node, [
-        ["Professional service / deliverable", "", "Describe exactly what is included and excluded", "One-off", 0, 1, 1, 1, "To validate"],
-        ["Ongoing support / operating fee", "", "Describe scope, response times and outputs", "Monthly", 0, 1, 12, 1, "Optional"],
+        ["Professional service / deliverable", "", "Describe exactly what is included and excluded", "One-off", 0, 0, 1, 1, 1, "To validate"],
+        ["Ongoing support / operating fee", "", "Describe scope, response times and outputs", "Monthly", 0, 0, 1, 12, 1, "Optional"],
     ])
     return pd.DataFrame(rows, columns=[
         "Service / cost item", "Provider", "Deliverable / scope", "Pricing model",
-        "Fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
+        "Fee (AED)", "Target fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
     ])
 
 def _load_state():
@@ -230,7 +230,8 @@ def render_independent_value_chain_dashboard():
                 use_container_width=True, hide_index=True, num_rows="dynamic",
                 column_config={
                     "Pricing model": st.column_config.SelectboxColumn("Pricing model", options=["One-off", "Monthly", "Per order", "% revenue"], required=True),
-                    "Fee (AED)": st.column_config.NumberColumn("Fee (AED)", min_value=0.0, step=50.0, format="%.2f"),
+                    "Fee (AED)": st.column_config.NumberColumn("Quoted fee (AED)", min_value=0.0, step=50.0, format="%.2f"),
+                    "Target fee (AED)": st.column_config.NumberColumn("Your target / comparison fee (AED)", min_value=0.0, step=50.0, format="%.2f", help="Enter your budget or a competing quote. This is your reference, not an external market benchmark."),
                     "Units / month": st.column_config.NumberColumn("Units / month", min_value=0.0, step=1.0),
                     "Months": st.column_config.NumberColumn("Months", min_value=0.0, step=1.0),
                     "Quantity": st.column_config.NumberColumn("Quantity", min_value=0.0, step=1.0),
@@ -242,6 +243,14 @@ def render_independent_value_chain_dashboard():
 
             costs = _node_costs(edited, orders, annual_revenue / 12)
             all_costs[selected] = costs
+            compare = edited[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)", "Quote status"]].copy()
+            compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
+            compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0,
+                compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
+            st.markdown("#### Quotation check against your budget / alternative quote")
+            st.caption("A positive variance means the partner is above the reference you entered. This is a comparison tool, not an external market-price benchmark.")
+            st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}",
+                "Variance (AED)": "{:+,.2f}", "Variance (%)": "{:+.1f}%"}), use_container_width=True, hide_index=True)
 
             if selected == "Content & social media":
                 st.markdown("#### Publishing frequency & content mix")
