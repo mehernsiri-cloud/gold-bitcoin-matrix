@@ -126,19 +126,13 @@ DEFAULT_SERVICES = {
         ["Cargo insurance and receiving admin", "Forwarder / receiving partner", "Shipment insurance administration and inbound discrepancy report", "One-off", 350, 250, 1, 1, 1, "Example"],
     ],
     "E-commerce & digital experience": [
-        ["Website and e-commerce store build", "Independent Shopify specialist / web development agency", "One-off website delivery: Shopify setup, responsive theme, navigation, homepage, collection and product templates, cart, checkout, core pages, mobile QA and handover. Excludes brand identity, custom software and product photography.", "One-off", 5500, 4500, 1, 1, 1, "Example"],
-        ["Digital art direction and web asset pack", "Separate graphic / digital design studio", "One-off design service: translate the approved brand identity into website banners, collection graphics, icons, favicon, image templates and web-ready assets. Excludes core logo/brand strategy and social-media content production.", "One-off", 1800, 1400, 1, 1, 1, "Example"],
-        ["Domain, DNS and business email setup", "Domain registrar / IT or email specialist", "One-off technical setup: domain purchase and ownership, DNS records, branded email configuration, sender authentication and account handover. Annual renewals are budgeted separately.", "One-off", 500, 400, 1, 1, 1, "Example"],
-        ["Payment gateway onboarding and integration", "Payment service provider (PSP) / payment integration specialist", "One-off: merchant onboarding support, gateway connection to Shopify, test transactions, settlement configuration and checkout validation. PSP approval, KYC, transaction charges and bank fees are separate.", "One-off", 600, 400, 1, 1, 1, "Example"],
-        ["Shipping carrier / aggregator integration", "UAE courier, shipping aggregator or logistics technology partner", "One-off: connect the selected carrier or aggregator, configure UAE zones and shipping rules, test label generation and tracking notifications. Actual pick-pack and delivery charges belong in Order fulfilment & delivery.", "One-off", 700, 500, 1, 1, 1, "Example"],
-        ["Analytics and tracking implementation", "Independent analytics / tracking specialist", "One-off: configure GA4, consent-aware tracking, key e-commerce events, advertising pixels where relevant, dashboard basics and test purchase journey. Advertising campaign management is excluded.", "One-off", 900, 700, 1, 1, 1, "Example"],
-        ["E-commerce platform subscription", "Shopify / e-commerce platform provider", "Monthly platform subscription for hosted store, checkout and core commerce functions. Confirm current plan, billing currency and monthly versus annual payment.", "Monthly", 150, 120, 1, 12, 1, "Example"],
-        ["Essential website applications", "Independent app / software providers", "Monthly allowance for only the required reviews, email capture, SEO basics and integration apps. Remove overlapping functions and avoid installing apps before the need is validated.", "Monthly", 150, 100, 1, 12, 1, "Example"],
-        ["Domain and business email renewals", "Domain registrar / business email provider", "Monthly equivalent of annual domain and mailbox renewals. Actual provider may bill annually; do not duplicate if included in another subscription.", "Monthly", 50, 40, 1, 12, 1, "Example"],
-        ["Technical maintenance and support", "Separate Shopify maintenance freelancer", "Monthly technical checks, platform/app updates, minor fixes, broken-link checks and a limited support allowance. Major redesigns and new features are excluded.", "Monthly", 350, 250, 1, 12, 1, "Example"],
-        ["Analytics reporting and optimisation", "Analytics specialist or founder-led", "Monthly review of traffic, product-page behaviour, checkout abandonment and conversion indicators, with a concise action list. Larger tracking changes and paid-media management excluded.", "Monthly", 300, 200, 1, 12, 1, "Example"],
-        ["Payment processing percentage fee", "Payment service provider (PSP)", "Variable planning allowance only: percentage of online sales processed. Illustrative rate 2.9%; actual UAE PSP rate depends on provider, card mix, transaction volume and contract. Verify current proposal.", "% revenue", 2.9, 2.5, 1, 12, 1, "Example"],
-        ["Payment processing fixed fee", "Payment service provider (PSP)", "Variable planning allowance: fixed fee per successful transaction, in addition to the percentage fee. Illustrative AED 1 per order; confirm actual PSP tariff.", "Per order", 1, 0.75, 45, 12, 1, "Example"],
+        ["E-commerce store build & launch integrations", "Shopify specialist / e-commerce agency", "One-off delivery: Shopify setup, responsive theme, navigation, product and collection pages, cart, checkout, payment-gateway connection, shipping-label integration, basic analytics, launch testing and handover. Excludes brand identity, product photography and physical delivery charges.", "One-off", 5500, 4500, 1, 1, 1, "Example"],
+        ["Web-ready brand asset adaptation", "Graphic / digital designer", "Adapt the approved brand identity into website banners, collection graphics, icons, favicon and reusable web templates. Excludes core logo/brand identity and social content production.", "One-off", 1800, 1400, 1, 1, 1, "Example"],
+        ["Domain & business email setup", "Domain registrar / email provider", "Register the domain in the brand owner's name, configure DNS and branded email, authenticate the sender and hand over account access. No recurring renewal included.", "One-off", 500, 400, 1, 1, 1, "Example"],
+        ["Platform, essential apps & domain/email renewals", "E-commerce platform / software providers", "Combined monthly allowance for hosted-store subscription, only essential apps, domain renewal and business email. Remove any item already included in the platform plan.", "Monthly", 350, 260, 1, 12, 1, "Example"],
+        ["Website maintenance & analytics review", "Shopify support freelancer / founder-led", "Monthly technical health checks, minor fixes, app updates and a short review of traffic, conversion and checkout performance. Excludes new features and paid-campaign management.", "Monthly", 650, 400, 1, 12, 1, "Example"],
+        ["Payment processing percentage fee", "Payment service provider (PSP)", "Variable PSP charge on successfully processed online sales. Illustrative rate only; confirm the UAE provider's actual card, international-card and settlement tariffs.", "% revenue", 2.9, 2.5, 1, 12, 1, "Example"],
+        ["Payment processing fixed fee", "Payment service provider (PSP)", "Fixed PSP charge per successful paid order, in addition to the percentage fee. Illustrative AED 1 per transaction; confirm actual tariff.", "Per order", 1, 0.75, 45, 12, 1, "Example"],
     ],
     "Paid marketing & acquisition": [
         ["Campaign management", "Performance marketing freelancer / agency", "Meta / TikTok campaign setup, optimisation and monthly reporting; media excluded", "Monthly", 1800, 1400, 1, 12, 1, "Example"],
@@ -210,7 +204,19 @@ def _load_state():
     if legacy_digital:
         legacy_frame = pd.DataFrame(legacy_digital)
         legacy_names = {"Shopify store setup", "Apps and platform subscriptions", "Maintenance and conversion optimisation"}
-        prior_baseline_names = {"Website and e-commerce store build", "Website-ready digital asset pack", "Domain, business email and DNS setup", "Payments, shipping, analytics and launch QA", "E-commerce platform subscription", "Essential website applications", "Domain and business email renewals", "Technical maintenance and support", "Analytics and conversion review"}
+        prior_baseline_names = {
+            "Website and e-commerce store build", "Digital art direction and web asset pack",
+            "Domain, DNS and business email setup", "Payment gateway onboarding and integration",
+            "Shipping carrier / aggregator integration", "Analytics and tracking implementation",
+            "E-commerce platform subscription", "Essential website applications",
+            "Domain and business email renewals", "Technical maintenance and support",
+            "Analytics reporting and optimisation", "Payment processing percentage fee",
+            "Payment processing fixed fee", "Website-ready digital asset pack",
+            "Payments, shipping, analytics and launch QA", "Analytics and conversion review",
+            "E-commerce store build & launch integrations", "Web-ready brand asset adaptation",
+            "Domain & business email setup", "Platform, essential apps & domain/email renewals",
+            "Website maintenance & analytics review"
+        }
         saved_names = set(legacy_frame.get("Service / cost item", []))
         if (saved_names == legacy_names or saved_names == prior_baseline_names) and legacy_frame.get("Quote status", pd.Series(dtype=str)).astype(str).eq("Example").all():
             store["E-commerce & digital experience"] = _default_rows("E-commerce & digital experience").to_dict("records")
@@ -373,7 +379,7 @@ def render_independent_value_chain_dashboard():
         for stage_index, (stage, nodes) in enumerate(STAGES.items()):
             if stage == selected_stage:
                 st.subheader(f"PHASE {stage_index + 1:02d}  ·  {stage.split('. ', 1)[1]}")
-                st.caption("Select a value-chain node, enter the supplier proposal line by line, then review the calculated cost and business impact.")
+                st.caption("Select an activity, review its simplified baseline, then enter forecast and actual figures. Each cost is recorded once in its dedicated phase.")
                 node_names = [x[0] for x in nodes]
                 selected = st.selectbox("Value-chain node", node_names, key=f"vc_node_select_{stage_index}")
                 description = NODE_DESCRIPTIONS[selected]
@@ -395,209 +401,9 @@ def render_independent_value_chain_dashboard():
                             df[col] = _default_rows(selected)[col]
                 df = df[required_cols]
 
-                if selected == "E-commerce & digital experience":
-                    st.markdown("### Digital brand presence")
-                    st.caption("Complete online foundation: website, e-commerce, domain, business email, web assets, integrations and technical launch.")
-                    oneoff_items = df[df["Pricing model"] == "One-off"].copy()
-                    monthly_items = df[df["Pricing model"] == "Monthly"].copy()
-                    variable_items = df[df["Pricing model"].isin(["Per order", "% revenue"])].copy()
-                    oneoff_total = sum(float(row["Fee (AED)"]) * float(row["Quantity"]) for _, row in oneoff_items.iterrows())
-                    monthly_total = sum(float(row["Fee (AED)"]) * int(horizon) for _, row in monthly_items.iterrows())
-                    monthly_run_rate = monthly_total / max(1, int(horizon))
-
-                    st.markdown("#### A. Initial creation")
-                    st.metric("Setup investment", _money(oneoff_total))
-                    with st.expander("Edit setup services & budgets", expanded=False):
-                        st.caption("Illustrative one-off AED estimates. Adjust each service price and target below.")
-                        for idx, row in oneoff_items.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{row['Service / cost item']}**")
-                                st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
-                                price_col, target_col = st.columns(2)
-                                with price_col:
-                                    fee_value = st.number_input(
-                                        "Price (AED)", min_value=0.0, step=100.0,
-                                        value=float(df.loc[idx, "Fee (AED)"]),
-                                        key=f"vc_digital_oneoff_fee_{idx}")
-                                with target_col:
-                                    target_value = st.number_input(
-                                        "Target fee (AED)", min_value=0.0, step=100.0,
-                                        value=float(df.loc[idx, "Target fee (AED)"]),
-                                        key=f"vc_digital_oneoff_target_{idx}")
-                                df.loc[idx, "Fee (AED)"] = fee_value
-                                df.loc[idx, "Target fee (AED)"] = target_value
-                        oneoff_total = sum(float(df.loc[idx, "Fee (AED)"]) * float(df.loc[idx, "Quantity"]) for idx in oneoff_items.index)
-
-                    st.markdown("#### B. Monthly operation")
-                    st.metric("Digital platform run rate", _money(monthly_run_rate))
-                    st.caption("This figure covers only the website platform, apps, domain/email, maintenance and analytics. Social media management, content production and paid marketing are shown below and included in the full operating run rate.")
-                    with st.expander("Edit monthly services & budgets", expanded=False):
-                        st.caption(f"Recurring AED costs · projection horizon: {int(horizon)} months.")
-                        for idx, row in monthly_items.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{row['Service / cost item']}**")
-                                st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
-                                price_col, target_col = st.columns(2)
-                                with price_col:
-                                    fee_value = st.number_input(
-                                        "Monthly rate (AED)", min_value=0.0, step=25.0,
-                                        value=float(df.loc[idx, "Fee (AED)"]),
-                                        key=f"vc_digital_monthly_fee_{idx}")
-                                with target_col:
-                                    target_value = st.number_input(
-                                        "Target rate (AED)", min_value=0.0, step=25.0,
-                                        value=float(df.loc[idx, "Target fee (AED)"]),
-                                        key=f"vc_digital_monthly_target_{idx}")
-                                df.loc[idx, "Fee (AED)"] = fee_value
-                                df.loc[idx, "Target fee (AED)"] = target_value
-                                df.loc[idx, "Months"] = int(horizon)
-                        monthly_total = sum(float(df.loc[idx, "Fee (AED)"]) * int(horizon) for idx in monthly_items.index)
-                        monthly_run_rate = monthly_total / max(1, int(horizon))
-
-                        st.divider()
-                        st.markdown("##### Social media & digital marketing")
-                        st.caption("Instagram and TikTok account activity, content production and paid acquisition. These costs remain recorded in their original value-chain nodes and are counted once in the overall roll-up.")
-
-                        social_node = "Content & social media"
-                        marketing_node = "Paid marketing & acquisition"
-                        for linked_node in (social_node, marketing_node):
-                            if linked_node not in store:
-                                store[linked_node] = _default_rows(linked_node).to_dict("records")
-
-                        social_df = pd.DataFrame(store[social_node])
-                        marketing_df = pd.DataFrame(store[marketing_node])
-                        social_rows = social_df[social_df["Pricing model"].isin(["Monthly", "Per order"])]
-                        marketing_rows = marketing_df[marketing_df["Pricing model"].isin(["Monthly", "Per order", "% revenue"])]
-
-                        st.markdown("**Instagram & TikTok — account management and content**")
-                        for linked_idx, linked_row in social_rows.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{linked_row['Service / cost item']}**")
-                                st.caption(f"{linked_row['Provider']} · {linked_row['Deliverable / scope']}")
-                                fee_col, target_col, units_col = st.columns(3)
-                                with fee_col:
-                                    social_fee = st.number_input(
-                                        "Rate (AED)", min_value=0.0, step=50.0,
-                                        value=float(social_df.loc[linked_idx, "Fee (AED)"]),
-                                        key=f"vc_linked_social_fee_{linked_idx}")
-                                with target_col:
-                                    social_target = st.number_input(
-                                        "Target rate (AED)", min_value=0.0, step=50.0,
-                                        value=float(social_df.loc[linked_idx, "Target fee (AED)"]),
-                                        key=f"vc_linked_social_target_{linked_idx}")
-                                with units_col:
-                                    social_units = st.number_input(
-                                        "Units / month", min_value=0.0, step=1.0,
-                                        value=float(social_df.loc[linked_idx, "Units / month"]),
-                                        key=f"vc_linked_social_units_{linked_idx}")
-                                social_df.loc[linked_idx, "Fee (AED)"] = social_fee
-                                social_df.loc[linked_idx, "Target fee (AED)"] = social_target
-                                social_df.loc[linked_idx, "Units / month"] = social_units
-                                social_df.loc[linked_idx, "Months"] = int(horizon)
-
-                        st.markdown("**Paid digital marketing — campaign management, media and creators**")
-                        for linked_idx, linked_row in marketing_rows.iterrows():
-                            with st.container(border=True):
-                                st.markdown(f"**{linked_row['Service / cost item']}**")
-                                st.caption(f"{linked_row['Provider']} · {linked_row['Deliverable / scope']}")
-                                fee_col, target_col, units_col = st.columns(3)
-                                pricing_model = linked_row["Pricing model"]
-                                rate_label = "Rate (%)" if pricing_model == "% revenue" else "Rate (AED)"
-                                target_label = "Target (%)" if pricing_model == "% revenue" else "Target rate (AED)"
-                                with fee_col:
-                                    marketing_fee = st.number_input(
-                                        rate_label, min_value=0.0, step=0.5 if pricing_model == "% revenue" else 50.0,
-                                        value=float(marketing_df.loc[linked_idx, "Fee (AED)"]),
-                                        key=f"vc_linked_marketing_fee_{linked_idx}")
-                                with target_col:
-                                    marketing_target = st.number_input(
-                                        target_label, min_value=0.0, step=0.5 if pricing_model == "% revenue" else 50.0,
-                                        value=float(marketing_df.loc[linked_idx, "Target fee (AED)"]),
-                                        key=f"vc_linked_marketing_target_{linked_idx}")
-                                with units_col:
-                                    marketing_units = st.number_input(
-                                        "Units / month", min_value=0.0, step=1.0,
-                                        value=float(marketing_df.loc[linked_idx, "Units / month"]),
-                                        key=f"vc_linked_marketing_units_{linked_idx}")
-                                marketing_df.loc[linked_idx, "Fee (AED)"] = marketing_fee
-                                marketing_df.loc[linked_idx, "Target fee (AED)"] = marketing_target
-                                marketing_df.loc[linked_idx, "Units / month"] = marketing_units
-                                marketing_df.loc[linked_idx, "Months"] = int(horizon)
-
-                        store[social_node] = social_df.to_dict("records")
-                        store[marketing_node] = marketing_df.to_dict("records")
-                        st.session_state["vc_scenario_data"] = store
-
-                    # Full operating run rate combines digital fixed fees, social retainers,
-                    # monthly campaign/media fees and planned per-piece/per-collaboration costs.
-                    social_monthly = 0.0
-                    for _, r in social_df.iterrows():
-                        model = r.get("Pricing model", "One-off")
-                        fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
-                        units = max(0.0, float(r.get("Units / month", 0) or 0))
-                        if model == "Monthly":
-                            social_monthly += fee
-                        elif model == "Per order":
-                            social_monthly += fee * units
-                    marketing_monthly = 0.0
-                    marketing_revenue_rate = 0.0
-                    for _, r in marketing_df.iterrows():
-                        model = r.get("Pricing model", "One-off")
-                        fee = max(0.0, float(r.get("Fee (AED)", 0) or 0))
-                        units = max(0.0, float(r.get("Units / month", 0) or 0))
-                        if model == "Monthly":
-                            marketing_monthly += fee
-                        elif model == "Per order":
-                            marketing_monthly += fee * units
-                        elif model == "% revenue":
-                            marketing_revenue_rate += fee
-                    full_monthly_run_rate = monthly_run_rate + social_monthly + marketing_monthly
-                    st.metric("Full monthly operating run rate", _money(full_monthly_run_rate))
-                    st.caption(
-                        f"Formula: digital platform AED {monthly_run_rate:,.0f} + Instagram/TikTok and content AED {social_monthly:,.0f} "
-                        f"+ paid campaign management, media and creator activity AED {marketing_monthly:,.0f} "
-                        f"= AED {full_monthly_run_rate:,.0f} per month. Affiliate commission ({marketing_revenue_rate:g}% of attributable sales) "
-                        "and payment-processing fees are variable and excluded from this fixed/planned monthly run rate."
-                    )
-                    st.markdown("#### C. Transaction-based provider fees")
-                    st.caption("These costs vary with sales and order volume. They are shown separately from fixed monthly subscriptions.")
-                    variable_total = 0.0
-                    for idx, row in variable_items.iterrows():
-                        with st.container(border=True):
-                            st.markdown(f"**{row['Service / cost item']}**")
-                            st.caption(f"{row['Provider']} · {row['Deliverable / scope']}")
-                            fee_col, target_col = st.columns(2)
-                            fee_value = fee_col.number_input("Fee / rate", min_value=0.0, value=float(row["Fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_fee_{idx}")
-                            target_value = target_col.number_input("Target fee / rate", min_value=0.0, value=float(row["Target fee (AED)"]), step=0.1 if row["Pricing model"] == "% revenue" else 0.25, key=f"vc_digital_variable_target_{idx}")
-                            df.loc[idx, "Fee (AED)"] = fee_value
-                            df.loc[idx, "Target fee (AED)"] = target_value
-                            df.loc[idx, "Months"] = int(horizon)
-                            if row["Pricing model"] == "Per order":
-                                df.loc[idx, "Units / month"] = orders
-                                variable_total += fee_value * orders * int(horizon)
-                            else:
-                                variable_total += fee_value / 100.0 * (annual_revenue / 12) * int(horizon)
-                            st.caption("Per order: fee × expected orders/month × months." if row["Pricing model"] == "Per order" else "Percentage: rate × projected monthly revenue × months.")
-                    digital_projection = oneoff_total + monthly_total + variable_total
-                    st.markdown("#### D. Cost projection")
-                    p1, p2, p3, p4 = st.columns(4)
-                    p1.metric("Initial creation", _money(oneoff_total))
-                    p2.metric("Monthly fixed operation", _money(monthly_run_rate))
-                    p3.metric(f"Variable fees over {int(horizon)} months", _money(variable_total))
-                    p4.metric(f"Total digital cost over {int(horizon)} months", _money(digital_projection))
-                    st.code(f"Initial creation = sum of one-off fees × quantity = {_money(oneoff_total)}\nFixed operation = sum of monthly fees × {int(horizon)} months = {_money(monthly_total)}\nPer-order fees = fee × {orders} expected orders/month × {int(horizon)} months\nPercentage fees = rate × projected monthly revenue × {int(horizon)} months\nTotal projection = initial creation + fixed operation + variable fees = {_money(digital_projection)}", language="text")
-                    st.caption("Shipping carrier delivery charges are not included here; they remain under Order fulfilment & delivery to avoid double counting. PSP transaction fees are separate from the gateway integration setup.")
-                    store[selected] = df.to_dict("records")
-                    st.session_state["vc_scenario_data"] = store
-                    costs = _node_costs(df, orders, annual_revenue / 12)
-                    all_costs[selected] = costs
-                    st.markdown("#### Digital presence cost summary")
-                    st.metric("One-off commitment", _money(costs["one_off"]))
-                    st.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
-                    st.metric(f"Total over {int(horizon)} months", _money(costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]))
-                else:
+                if True:
                     st.markdown("### Business activity baseline")
-                    st.caption("One theoretical baseline per activity. Enter actual figures when you receive a quote, confirm a contract or pay an invoice. No provider comparison is required.")
+                    st.caption("One simplified theoretical baseline per activity. Enter forecast and actual figures, then track variance and progress. No provider comparison or duplicate cost entry.")
 
                     forecast_rows = []
                     actual_rows = []
