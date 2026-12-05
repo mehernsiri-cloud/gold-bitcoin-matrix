@@ -536,23 +536,31 @@ def render_independent_value_chain_dashboard():
                 if node not in store:
                     store[node] = _default_rows(node).to_dict("records")
                 node_frame = pd.DataFrame(store[node])
-                if not node_frame.empty and "Actual fee (AED)" in node_frame.columns:
-                    forecast_fee = pd.to_numeric(node_frame["Fee (AED)"], errors="coerce").fillna(0)
-                    actual_fee = pd.to_numeric(node_frame["Actual fee (AED)"], errors="coerce").fillna(0)
-                    node_frame["Fee (AED)"] = actual_fee.where(actual_fee > 0, forecast_fee)
+                # Keep the user's forecast fee intact in persistent scenario data.
+                # Apply actual fees only to a calculation copy used by the cockpit.
+                cost_frame = node_frame.copy()
+                if not cost_frame.empty and "Actual fee (AED)" in cost_frame.columns:
+                    forecast_fee = pd.to_numeric(cost_frame["Fee (AED)"], errors="coerce").fillna(0)
+                    actual_fee = pd.to_numeric(cost_frame["Actual fee (AED)"], errors="coerce").fillna(0)
+                    cost_frame["Fee (AED)"] = actual_fee.where(actual_fee > 0, forecast_fee)
                 if node == "E-commerce & digital experience" and not node_frame.empty:
-                    node_frame.loc[node_frame["Pricing model"] == "Monthly", "Months"] = horizon_months
+                    monthly_rows = node_frame["Pricing model"] == "Monthly"
+                    node_frame.loc[monthly_rows, "Months"] = horizon_months
+                    cost_frame.loc[monthly_rows, "Months"] = horizon_months
                     if "Service / cost item" in node_frame.columns:
                         fixed_psp = node_frame["Service / cost item"] == "Payment processing fixed fee"
                         node_frame.loc[fixed_psp, "Units / month"] = float(orders)
+                        cost_frame.loc[fixed_psp, "Units / month"] = float(orders)
                     store[node] = node_frame.to_dict("records")
                 if node == "Order fulfilment & delivery" and not node_frame.empty and "Service / cost item" in node_frame.columns:
                     returned_orders = float(orders) * returns / 100
                     return_rows = node_frame["Service / cost item"] == "Returns handling"
                     node_frame.loc[return_rows, "Units / month"] = returned_orders
                     node_frame.loc[return_rows, "Months"] = horizon_months
+                    cost_frame.loc[return_rows, "Units / month"] = returned_orders
+                    cost_frame.loc[return_rows, "Months"] = horizon_months
                     store[node] = node_frame.to_dict("records")
-                node_totals[node] = _node_costs(node_frame, orders, annual_revenue / 12)
+                node_totals[node] = _node_costs(cost_frame, orders, annual_revenue / 12)
 
         total_oneoff = sum(v["one_off"] for v in node_totals.values())
         total_monthly = sum(v["monthly"] for v in node_totals.values())
