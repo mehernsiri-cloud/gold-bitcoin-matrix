@@ -330,20 +330,25 @@ def render_independent_value_chain_dashboard():
             e, f, g, h = st.columns(4)
             factory = e.number_input("Factory cost / pair (AED)", 0.0, 2000.0, 55.0, 1.0, key="vc_factory")
             inbound = f.number_input("Inbound landed cost excl. factory / pair (AED)", 0.0, 2000.0, 18.0, 1.0, key="vc_inbound")
-            pack = g.number_input("Packaging / pair (AED)", 0.0, 500.0, 8.0, 1.0, key="vc_pack")
-            fulfil = h.number_input("Pick-pack + delivery / order (AED)", 0.0, 1000.0, 25.0, 1.0, key="vc_fulfil")
+            pack = g.number_input("Packaging materials / pair (AED)", 0.0, 500.0, 8.0, 1.0, key="vc_pack")
+            fulfil = h.number_input("Last-mile delivery cost / order (AED)", 0.0, 1000.0, 17.0, 1.0, key="vc_fulfil")
             i, j, k, l = st.columns(4)
-            cac = i.number_input("Customer acquisition cost / order (AED)", 0.0, 2000.0, 45.0, 1.0, key="vc_cac")
-            payment = j.number_input("Payment fee (%)", 0.0, 20.0, 2.5, 0.1, key="vc_payment")
-            returns = k.number_input("Returns / refund allowance (%)", 0.0, 100.0, 8.0, 0.5, key="vc_returns")
-            horizon = l.number_input("Cost allocation horizon (months)", 1, 60, 12, 1, key="vc_horizon")
+            cac = i.number_input("Target CAC / new customer (AED · KPI only)", 0.0, 2000.0, 45.0, 1.0, key="vc_cac")
+            returns = j.number_input("Returned / refunded orders (%)", 0.0, 100.0, 8.0, 0.5, key="vc_returns")
+            horizon = k.number_input("Cost allocation horizon (months)", 1, 60, 12, 1, key="vc_horizon")
+            l.caption("The allowance estimates orders refunded/returned and the related revenue leakage. Return handling is costed separately in Fulfilment; payment processing is in E-commerce; CAC is KPI-only.")
 
         net_price = price / (1 + vat / 100) if vat else price
         annual_orders = float(orders) * 12
         annual_pairs = float(pairs)
         annual_revenue = net_price * annual_pairs
         orders_per_pair = annual_orders / max(1.0, annual_pairs)
-        base_variable = factory + inbound + pack + (fulfil + cac) * orders_per_pair + price * payment / 100
+        pairs_per_order = annual_pairs / max(1.0, annual_orders)
+        base_variable = factory + inbound + pack + fulfil * orders_per_pair
+        st.caption(
+            f"Volume consistency: {annual_orders:,.0f} orders/year · {annual_pairs:,.0f} sellable pairs/year · "
+            f"{pairs_per_order:.2f} pairs/order (derived). One order is not assumed to equal one pair."
+        )
 
         # Reserve the first screen position for the cockpit; populate it after editors are processed.
         cockpit_placeholder = st.container()
@@ -688,7 +693,7 @@ def render_independent_value_chain_dashboard():
                     p1.metric("Forecast total over horizon", _money(forecast_total))
                     p2.metric("Current total over horizon", _money(current_total),
                               delta=_money(variance_total), delta_color="inverse")
-                    st.caption("Formula: one-off fee × quantity; monthly fee × duration; per-order fee × units/month × duration; percentage fee × projected monthly revenue × duration. Actual fee replaces the forecast only when an actual amount is entered.")
+                    st.caption("Formula: one-off fee × quantity; monthly fee × duration; per-order fee × monthly units × duration; percentage fee × projected monthly revenue × duration. PSP fixed fees follow expected monthly orders; returns handling follows the refund/return allowance. Actual fees replace forecasts only when entered.")
 
                 if selected == "Content & social media":
                     st.markdown("#### Publishing frequency & content mix")
@@ -731,6 +736,15 @@ def render_independent_value_chain_dashboard():
                     node_frame["Fee (AED)"] = actual_fee.where(actual_fee > 0, forecast_fee)
                 if node == "E-commerce & digital experience" and not node_frame.empty:
                     node_frame.loc[node_frame["Pricing model"] == "Monthly", "Months"] = horizon_months
+                    if "Service / cost item" in node_frame.columns:
+                        fixed_psp = node_frame["Service / cost item"] == "Payment processing fixed fee"
+                        node_frame.loc[fixed_psp, "Units / month"] = float(orders)
+                    store[node] = node_frame.to_dict("records")
+                if node == "Order fulfilment & delivery" and not node_frame.empty and "Service / cost item" in node_frame.columns:
+                    returned_orders = float(orders) * returns / 100
+                    return_rows = node_frame["Service / cost item"] == "Returns handling"
+                    node_frame.loc[return_rows, "Units / month"] = returned_orders
+                    node_frame.loc[return_rows, "Months"] = horizon_months
                     store[node] = node_frame.to_dict("records")
                 node_totals[node] = _node_costs(node_frame, orders, annual_revenue / 12)
 
@@ -746,15 +760,18 @@ def render_independent_value_chain_dashboard():
         fully_loaded_cost = base_cost_per_pair + chain_cost_per_pair
         effective_net_revenue = net_price * (1 - returns / 100)
         contribution = effective_net_revenue - fully_loaded_cost
-        contribution_margin = contribution / net_price * 100 if net_price else 0
+        contribution_margin = contribution / effective_net_revenue * 100 if effective_net_revenue else 0
         chain_share = chain_cost_per_pair / net_price * 100 if net_price else 0
-        estimated_revenue = net_price * horizon_pairs
+        estimated_revenue = effective_net_revenue * horizon_pairs
         total_cost = fully_loaded_cost * horizon_pairs
-        break_even = total_chain_horizon / max(1.0, net_price - base_cost_per_pair) if net_price > base_cost_per_pair else np.inf
+        variable_chain_per_pair = horizon_variable / horizon_pairs
+        fixed_chain_cost = total_oneoff + total_monthly
+        break_even_unit_contribution = effective_net_revenue - base_cost_per_pair - variable_chain_per_pair
+        break_even = fixed_chain_cost / break_even_unit_contribution if break_even_unit_contribution > 0 else np.inf
 
         st.divider()
         st.header("Value chain cost & profitability cockpit")
-        st.caption("Roll-up of all 16 nodes. This is a decision estimate, not an accounting P&L. Ensure costs are not entered twice in the main business simulator.")
+        st.caption("Roll-up of all 16 nodes. CAC is shown as a target KPI only; acquisition spend, payment processing, pick-pack and delivery are each counted once in their designated cost locations.")
         c1, c2 = st.columns(2)
         c1.metric("Value chain cost / pair", _money(chain_cost_per_pair))
         c2.metric("Fully loaded cost / pair", _money(fully_loaded_cost))
@@ -768,7 +785,7 @@ def render_independent_value_chain_dashboard():
         c7.metric("Variable / revenue-linked fees", _money(horizon_variable))
         c8.metric("Estimated revenue over horizon", _money(estimated_revenue))
         c9, c10 = st.columns(2)
-        c9.metric("Break-even pairs (value-chain fees)", f"{break_even:,.0f}" if np.isfinite(break_even) else "Not reached")
+        c9.metric("Break-even pairs (incl. fixed value-chain costs)", f"{break_even:,.0f}" if np.isfinite(break_even) else "Not reached")
         c10.metric("Expected pairs over horizon", f"{horizon_pairs:,.0f}")
         c11, c12 = st.columns(2)
         c11.metric("Base product + selling cost / pair", _money(base_cost_per_pair))
@@ -830,8 +847,8 @@ def render_independent_value_chain_dashboard():
         st.plotly_chart(_node_fig, use_container_width=True)
 
         composition_df = pd.DataFrame({
-            "Cost component": ["Factory", "Inbound", "Packaging", "Fulfilment + acquisition", "Payment fees", "Value-chain partners"],
-            "Cost / pair (AED)": [factory, inbound, pack, (fulfil + cac) * orders_per_pair, price * payment / 100, chain_cost_per_pair],
+            "Cost component": ["Factory", "Inbound", "Packaging", "Last-mile delivery", "Value-chain partners (incl. PSP fees)"],
+            "Cost / pair (AED)": [factory, inbound, pack, fulfil * orders_per_pair, chain_cost_per_pair],
         })
         st.caption("Fully loaded cost composition per sellable pair")
         _composition_fig = px.bar(composition_df.sort_values("Cost / pair (AED)", ascending=True),
@@ -877,7 +894,7 @@ def render_independent_value_chain_dashboard():
                 export_payload = {"exported_at": datetime.now().isoformat(timespec="seconds"),
                     "assumptions": {"price": price, "vat": vat, "orders_per_month": orders,
                         "pairs_per_year": pairs, "factory": factory, "inbound": inbound, "packaging": pack,
-                        "fulfilment": fulfil, "cac": cac, "payment_fee_pct": payment,
+                        "fulfilment": fulfil, "cac": cac,
                         "returns_pct": returns, "allocation_horizon_months": horizon},
                     "nodes": store}
                 st.download_button("Download scenario JSON", json.dumps(export_payload, indent=2, ensure_ascii=False),
