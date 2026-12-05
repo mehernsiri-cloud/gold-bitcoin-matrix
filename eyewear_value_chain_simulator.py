@@ -218,7 +218,7 @@ def _load_state():
             "Website maintenance & analytics review"
         }
         saved_names = set(legacy_frame.get("Service / cost item", []))
-        if (saved_names == legacy_names or saved_names == prior_baseline_names) and legacy_frame.get("Quote status", pd.Series(dtype=str)).astype(str).eq("Example").all():
+        if (saved_names == legacy_names or saved_names.issubset(prior_baseline_names)) and legacy_frame.get("Quote status", pd.Series(dtype=str)).astype(str).eq("Example").all():
             store["E-commerce & digital experience"] = _default_rows("E-commerce & digital experience").to_dict("records")
     for stage_nodes in STAGES.values():
         for node, _ in stage_nodes:
@@ -401,7 +401,7 @@ def render_independent_value_chain_dashboard():
                             df[col] = _default_rows(selected)[col]
                 df = df[required_cols]
 
-                if True:
+                if selected in node_names:
                     st.markdown("### Business activity baseline")
                     st.caption("One simplified theoretical baseline per activity. Enter forecast and actual figures, then track variance and progress. No provider comparison or duplicate cost entry.")
 
