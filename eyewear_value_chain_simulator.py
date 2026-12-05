@@ -664,148 +664,148 @@ def render_independent_value_chain_dashboard():
 
     with right_panel:
         st.markdown("### Value chain cost & profitability cockpit")
-            # Roll-up uses the currently entered values across all business nodes, including nodes not opened in this run.
-            store = st.session_state["vc_scenario_data"]
-            horizon_months = float(horizon)
-            node_totals = {}
-            for stage, nodes in STAGES.items():
-                for node, _ in nodes:
-                    if node not in store:
-                        store[node] = _default_rows(node).to_dict("records")
-                    node_frame = pd.DataFrame(store[node])
-                    if node == "E-commerce & digital experience" and not node_frame.empty:
-                        node_frame.loc[node_frame["Pricing model"] == "Monthly", "Months"] = horizon_months
-                        store[node] = node_frame.to_dict("records")
-                    node_totals[node] = _node_costs(node_frame, orders, annual_revenue / 12)
+        # Roll-up uses the currently entered values across all business nodes, including nodes not opened in this run.
+        store = st.session_state["vc_scenario_data"]
+        horizon_months = float(horizon)
+        node_totals = {}
+        for stage, nodes in STAGES.items():
+            for node, _ in nodes:
+                if node not in store:
+                    store[node] = _default_rows(node).to_dict("records")
+                node_frame = pd.DataFrame(store[node])
+                if node == "E-commerce & digital experience" and not node_frame.empty:
+                    node_frame.loc[node_frame["Pricing model"] == "Monthly", "Months"] = horizon_months
+                    store[node] = node_frame.to_dict("records")
+                node_totals[node] = _node_costs(node_frame, orders, annual_revenue / 12)
 
-            total_oneoff = sum(v["one_off"] for v in node_totals.values())
-            total_monthly = sum(v["monthly"] for v in node_totals.values())
-            total_per_order = sum(v["per_order"] for v in node_totals.values())
-            total_percent = sum(v["percent"] for v in node_totals.values())
-            horizon_variable = total_per_order + total_percent
-            total_chain_horizon = total_oneoff + total_monthly + horizon_variable
-            horizon_pairs = max(1.0, annual_pairs * horizon_months / 12)
-            chain_cost_per_pair = total_chain_horizon / horizon_pairs
-            base_cost_per_pair = base_variable
-            fully_loaded_cost = base_cost_per_pair + chain_cost_per_pair
-            effective_net_revenue = net_price * (1 - returns / 100)
-            contribution = effective_net_revenue - fully_loaded_cost
-            contribution_margin = contribution / net_price * 100 if net_price else 0
-            chain_share = chain_cost_per_pair / net_price * 100 if net_price else 0
-            estimated_revenue = net_price * horizon_pairs
-            total_cost = fully_loaded_cost * horizon_pairs
-            break_even = total_chain_horizon / max(1.0, net_price - base_cost_per_pair) if net_price > base_cost_per_pair else np.inf
+        total_oneoff = sum(v["one_off"] for v in node_totals.values())
+        total_monthly = sum(v["monthly"] for v in node_totals.values())
+        total_per_order = sum(v["per_order"] for v in node_totals.values())
+        total_percent = sum(v["percent"] for v in node_totals.values())
+        horizon_variable = total_per_order + total_percent
+        total_chain_horizon = total_oneoff + total_monthly + horizon_variable
+        horizon_pairs = max(1.0, annual_pairs * horizon_months / 12)
+        chain_cost_per_pair = total_chain_horizon / horizon_pairs
+        base_cost_per_pair = base_variable
+        fully_loaded_cost = base_cost_per_pair + chain_cost_per_pair
+        effective_net_revenue = net_price * (1 - returns / 100)
+        contribution = effective_net_revenue - fully_loaded_cost
+        contribution_margin = contribution / net_price * 100 if net_price else 0
+        chain_share = chain_cost_per_pair / net_price * 100 if net_price else 0
+        estimated_revenue = net_price * horizon_pairs
+        total_cost = fully_loaded_cost * horizon_pairs
+        break_even = total_chain_horizon / max(1.0, net_price - base_cost_per_pair) if net_price > base_cost_per_pair else np.inf
 
-            st.divider()
-            st.header("Value chain cost & profitability cockpit")
-            st.caption("Roll-up of all 16 nodes. This is a decision estimate, not an accounting P&L. Ensure costs are not entered twice in the main business simulator.")
-            c1, c2 = st.columns(2)
-            c1.metric("Value chain cost / pair", _money(chain_cost_per_pair))
-            c2.metric("Fully loaded cost / pair", _money(fully_loaded_cost))
-            c3, c4 = st.columns(2)
-            c3.metric("Contribution / pair after value chain", _money(contribution), delta=f"{contribution_margin:.1f}% margin")
-            c4.metric("Value chain share of net selling price", f"{chain_share:.1f}%")
-            c5, c6 = st.columns(2)
-            c5.metric("One-off partner commitments", _money(total_oneoff))
-            c6.metric("Recurring fees over horizon", _money(total_monthly))
-            c7, c8 = st.columns(2)
-            c7.metric("Variable / revenue-linked fees", _money(horizon_variable))
-            c8.metric("Estimated revenue over horizon", _money(estimated_revenue))
-            c9, c10 = st.columns(2)
-            c9.metric("Break-even pairs (value-chain fees)", f"{break_even:,.0f}" if np.isfinite(break_even) else "Not reached")
-            c10.metric("Expected pairs over horizon", f"{horizon_pairs:,.0f}")
-            c11, c12 = st.columns(2)
-            c11.metric("Base product + selling cost / pair", _money(base_cost_per_pair))
-            c12.metric("Net selling price after VAT", _money(net_price))
-            if contribution <= 0:
-                st.error("At the current assumptions, the model does not generate positive contribution per pair. Rework pricing, scope, volume or partner costs before committing.")
-            elif contribution_margin < 25:
-                st.warning("Contribution is positive but below the 25% planning guardrail. Test a lower-cost scope, higher price or stronger volume.")
-            else:
-                st.success("The current scenario produces positive contribution above the 25% planning guardrail. Validate every quote and actual before approval.")
+        st.divider()
+        st.header("Value chain cost & profitability cockpit")
+        st.caption("Roll-up of all 16 nodes. This is a decision estimate, not an accounting P&L. Ensure costs are not entered twice in the main business simulator.")
+        c1, c2 = st.columns(2)
+        c1.metric("Value chain cost / pair", _money(chain_cost_per_pair))
+        c2.metric("Fully loaded cost / pair", _money(fully_loaded_cost))
+        c3, c4 = st.columns(2)
+        c3.metric("Contribution / pair after value chain", _money(contribution), delta=f"{contribution_margin:.1f}% margin")
+        c4.metric("Value chain share of net selling price", f"{chain_share:.1f}%")
+        c5, c6 = st.columns(2)
+        c5.metric("One-off partner commitments", _money(total_oneoff))
+        c6.metric("Recurring fees over horizon", _money(total_monthly))
+        c7, c8 = st.columns(2)
+        c7.metric("Variable / revenue-linked fees", _money(horizon_variable))
+        c8.metric("Estimated revenue over horizon", _money(estimated_revenue))
+        c9, c10 = st.columns(2)
+        c9.metric("Break-even pairs (value-chain fees)", f"{break_even:,.0f}" if np.isfinite(break_even) else "Not reached")
+        c10.metric("Expected pairs over horizon", f"{horizon_pairs:,.0f}")
+        c11, c12 = st.columns(2)
+        c11.metric("Base product + selling cost / pair", _money(base_cost_per_pair))
+        c12.metric("Net selling price after VAT", _money(net_price))
+        if contribution <= 0:
+            st.error("At the current assumptions, the model does not generate positive contribution per pair. Rework pricing, scope, volume or partner costs before committing.")
+        elif contribution_margin < 25:
+            st.warning("Contribution is positive but below the 25% planning guardrail. Test a lower-cost scope, higher price or stronger volume.")
+        else:
+            st.success("The current scenario produces positive contribution above the 25% planning guardrail. Validate every quote and actual before approval.")
 
-            st.markdown("#### Value-chain cost composition")
-            cost_mix_df = pd.DataFrame({
-                "Cost category": ["One-off partner commitments", "Recurring operating fees", "Variable / revenue-linked fees"],
-                "Total cost (AED)": [total_oneoff, total_monthly, horizon_variable],
-            })
-            st.caption("How the estimated value-chain spend is distributed across the planning horizon.")
-            _mix_fig = px.bar(cost_mix_df.sort_values("Total cost (AED)", ascending=True),
-                x="Total cost (AED)", y="Cost category", orientation="h", text="Total cost (AED)",
-                labels={"Total cost (AED)": "Total cost (AED)", "Cost category": ""})
-            _mix_fig.update_traces(texttemplate="AED %{x:,.0f}", textposition="outside", cliponaxis=False)
-            _mix_fig.update_layout(height=280, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
-            st.plotly_chart(_mix_fig, use_container_width=True)
+        st.markdown("#### Value-chain cost composition")
+        cost_mix_df = pd.DataFrame({
+            "Cost category": ["One-off partner commitments", "Recurring operating fees", "Variable / revenue-linked fees"],
+            "Total cost (AED)": [total_oneoff, total_monthly, horizon_variable],
+        })
+        st.caption("How the estimated value-chain spend is distributed across the planning horizon.")
+        _mix_fig = px.bar(cost_mix_df.sort_values("Total cost (AED)", ascending=True),
+            x="Total cost (AED)", y="Cost category", orientation="h", text="Total cost (AED)",
+            labels={"Total cost (AED)": "Total cost (AED)", "Cost category": ""})
+        _mix_fig.update_traces(texttemplate="AED %{x:,.0f}", textposition="outside", cliponaxis=False)
+        _mix_fig.update_layout(height=280, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_mix_fig, use_container_width=True)
 
-            st.markdown("#### Cost per pair by value-chain node")
-            breakdown = []
-            for node, vals in node_totals.items():
-                cost_horizon = vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
-                breakdown.append({"Value-chain node": node, "Cost over horizon (AED)": cost_horizon,
-                                  "Cost / pair (AED)": cost_horizon / horizon_pairs})
-            breakdown_df = pd.DataFrame(breakdown).sort_values("Cost over horizon (AED)", ascending=False)
-            st.dataframe(breakdown_df.style.format({"Cost over horizon (AED)": "{:,.0f}", "Cost / pair (AED)": "{:,.2f}"}),
-                         use_container_width=True, hide_index=True)
-            st.markdown("#### Visual cost analysis")
-            stage_rows = []
-            for stage, nodes in STAGES.items():
-                stage_cost = 0.0
-                for node, _ in nodes:
-                    vals = node_totals[node]
-                    stage_cost += vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
-                stage_rows.append({"Value-chain stage": stage.split(". ", 1)[-1],
-                                   "Cost over horizon (AED)": stage_cost})
-            stage_chart_df = pd.DataFrame(stage_rows)
-            node_chart_df = breakdown_df[["Value-chain node", "Cost over horizon (AED)", "Cost / pair (AED)"]]
-            st.caption("Total partner and operating cost by major value-chain stage")
-            _stage_fig = px.bar(stage_chart_df.sort_values("Cost over horizon (AED)", ascending=True),
-                x="Cost over horizon (AED)", y="Value-chain stage", orientation="h",
-                text="Cost over horizon (AED)", labels={"Value-chain stage": ""})
-            _stage_fig.update_traces(texttemplate="AED %{x:,.0f}", textposition="outside", cliponaxis=False)
-            _stage_fig.update_layout(height=max(300, len(stage_chart_df) * 48), margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
-            st.plotly_chart(_stage_fig, use_container_width=True)
+        st.markdown("#### Cost per pair by value-chain node")
+        breakdown = []
+        for node, vals in node_totals.items():
+            cost_horizon = vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
+            breakdown.append({"Value-chain node": node, "Cost over horizon (AED)": cost_horizon,
+                              "Cost / pair (AED)": cost_horizon / horizon_pairs})
+        breakdown_df = pd.DataFrame(breakdown).sort_values("Cost over horizon (AED)", ascending=False)
+        st.dataframe(breakdown_df.style.format({"Cost over horizon (AED)": "{:,.0f}", "Cost / pair (AED)": "{:,.2f}"}),
+                     use_container_width=True, hide_index=True)
+        st.markdown("#### Visual cost analysis")
+        stage_rows = []
+        for stage, nodes in STAGES.items():
+            stage_cost = 0.0
+            for node, _ in nodes:
+                vals = node_totals[node]
+                stage_cost += vals["one_off"] + vals["monthly"] + vals["per_order"] + vals["percent"]
+            stage_rows.append({"Value-chain stage": stage.split(". ", 1)[-1],
+                               "Cost over horizon (AED)": stage_cost})
+        stage_chart_df = pd.DataFrame(stage_rows)
+        node_chart_df = breakdown_df[["Value-chain node", "Cost over horizon (AED)", "Cost / pair (AED)"]]
+        st.caption("Total partner and operating cost by major value-chain stage")
+        _stage_fig = px.bar(stage_chart_df.sort_values("Cost over horizon (AED)", ascending=True),
+            x="Cost over horizon (AED)", y="Value-chain stage", orientation="h",
+            text="Cost over horizon (AED)", labels={"Value-chain stage": ""})
+        _stage_fig.update_traces(texttemplate="AED %{x:,.0f}", textposition="outside", cliponaxis=False)
+        _stage_fig.update_layout(height=max(300, len(stage_chart_df) * 48), margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_stage_fig, use_container_width=True)
 
-            st.caption("Cost per pair by value-chain node")
-            _node_fig = px.bar(node_chart_df.sort_values("Cost / pair (AED)", ascending=True),
-                x="Cost / pair (AED)", y="Value-chain node", orientation="h",
-                text="Cost / pair (AED)", labels={"Value-chain node": ""})
-            _node_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
-            _node_fig.update_layout(height=max(420, len(node_chart_df) * 42), margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
-            st.plotly_chart(_node_fig, use_container_width=True)
+        st.caption("Cost per pair by value-chain node")
+        _node_fig = px.bar(node_chart_df.sort_values("Cost / pair (AED)", ascending=True),
+            x="Cost / pair (AED)", y="Value-chain node", orientation="h",
+            text="Cost / pair (AED)", labels={"Value-chain node": ""})
+        _node_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
+        _node_fig.update_layout(height=max(420, len(node_chart_df) * 42), margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_node_fig, use_container_width=True)
 
-            composition_df = pd.DataFrame({
-                "Cost component": ["Factory", "Inbound", "Packaging", "Fulfilment + acquisition", "Payment fees", "Value-chain partners"],
-                "Cost / pair (AED)": [factory, inbound, pack, (fulfil + cac) * orders_per_pair, price * payment / 100, chain_cost_per_pair],
-            })
-            st.caption("Fully loaded cost composition per sellable pair")
-            _composition_fig = px.bar(composition_df.sort_values("Cost / pair (AED)", ascending=True),
-                x="Cost / pair (AED)", y="Cost component", orientation="h",
-                text="Cost / pair (AED)", labels={"Cost component": ""})
-            _composition_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
-            _composition_fig.update_layout(height=340, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
-            st.plotly_chart(_composition_fig, use_container_width=True)
-            st.markdown("#### Price sensitivity")
-            sensitivity = []
-            for candidate_price in [price * 0.85, price * 0.9, price, price * 1.05, price * 1.1, price * 1.15]:
-                net = candidate_price / (1 + vat / 100) if vat else candidate_price
-                contribution_scenario = net * (1 - returns / 100) - fully_loaded_cost
-                sensitivity.append({"Retail price incl. VAT (AED)": candidate_price,
-                                    "Contribution / pair (AED)": contribution_scenario,
-                                    "Contribution margin (%)": contribution_scenario / net * 100 if net else 0})
-            sensitivity_df = pd.DataFrame(sensitivity)
-            st.dataframe(sensitivity_df.style.format({"Retail price incl. VAT (AED)": "{:,.0f}",
-                "Contribution / pair (AED)": "{:,.2f}", "Contribution margin (%)": "{:.1f}%"}),
-                use_container_width=True, hide_index=True)
-            st.caption("Contribution per pair at each tested retail price")
-            _sensitivity_plot = sensitivity_df.copy()
-            _sensitivity_plot["Retail price"] = _sensitivity_plot["Retail price incl. VAT (AED)"].map(lambda value: f"AED {value:,.0f}")
-            _sensitivity_fig = px.bar(_sensitivity_plot,
-                x="Contribution / pair (AED)", y="Retail price", orientation="h",
-                text="Contribution / pair (AED)", labels={"Retail price": ""})
-            _sensitivity_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
-            _sensitivity_fig.add_vline(x=0, line_dash="dash", line_color="#777")
-            _sensitivity_fig.update_layout(height=320, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
-            st.plotly_chart(_sensitivity_fig, use_container_width=True)
+        composition_df = pd.DataFrame({
+            "Cost component": ["Factory", "Inbound", "Packaging", "Fulfilment + acquisition", "Payment fees", "Value-chain partners"],
+            "Cost / pair (AED)": [factory, inbound, pack, (fulfil + cac) * orders_per_pair, price * payment / 100, chain_cost_per_pair],
+        })
+        st.caption("Fully loaded cost composition per sellable pair")
+        _composition_fig = px.bar(composition_df.sort_values("Cost / pair (AED)", ascending=True),
+            x="Cost / pair (AED)", y="Cost component", orientation="h",
+            text="Cost / pair (AED)", labels={"Cost component": ""})
+        _composition_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
+        _composition_fig.update_layout(height=340, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_composition_fig, use_container_width=True)
+        st.markdown("#### Price sensitivity")
+        sensitivity = []
+        for candidate_price in [price * 0.85, price * 0.9, price, price * 1.05, price * 1.1, price * 1.15]:
+            net = candidate_price / (1 + vat / 100) if vat else candidate_price
+            contribution_scenario = net * (1 - returns / 100) - fully_loaded_cost
+            sensitivity.append({"Retail price incl. VAT (AED)": candidate_price,
+                                "Contribution / pair (AED)": contribution_scenario,
+                                "Contribution margin (%)": contribution_scenario / net * 100 if net else 0})
+        sensitivity_df = pd.DataFrame(sensitivity)
+        st.dataframe(sensitivity_df.style.format({"Retail price incl. VAT (AED)": "{:,.0f}",
+            "Contribution / pair (AED)": "{:,.2f}", "Contribution margin (%)": "{:.1f}%"}),
+            use_container_width=True, hide_index=True)
+        st.caption("Contribution per pair at each tested retail price")
+        _sensitivity_plot = sensitivity_df.copy()
+        _sensitivity_plot["Retail price"] = _sensitivity_plot["Retail price incl. VAT (AED)"].map(lambda value: f"AED {value:,.0f}")
+        _sensitivity_fig = px.bar(_sensitivity_plot,
+            x="Contribution / pair (AED)", y="Retail price", orientation="h",
+            text="Contribution / pair (AED)", labels={"Retail price": ""})
+        _sensitivity_fig.update_traces(texttemplate="AED %{x:,.2f}", textposition="outside", cliponaxis=False)
+        _sensitivity_fig.add_vline(x=0, line_dash="dash", line_color="#777")
+        _sensitivity_fig.update_layout(height=320, margin=dict(l=12, r=90, t=12, b=35), yaxis=dict(automargin=True))
+        st.plotly_chart(_sensitivity_fig, use_container_width=True)
 
     with left_panel:
         with st.expander("Save, restore and transfer your scenario", expanded=False):
