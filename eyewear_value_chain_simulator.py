@@ -59,7 +59,7 @@ NODE_DESCRIPTIONS = {
     "Product design & development": "Translate the product idea into measurable specifications, samples and production-ready files.",
     "Brand identity & packaging": "Assess the Art Director or agency proposal, deliverables, rounds, ownership and total brand investment.",
     "Content & social media": "Build a publishing and production plan by format, frequency, channel and asset cost.",
-    "Supplier sourcing & contracting": "Compare sourcing support, factory prices, MOQs, terms and supplier-management fees.",
+    "Supplier sourcing & contracting": "Evaluate full-service eyewear partners across two sourcing routes: UAE ready stock for rapid local testing, or custom GLORA production with branded frames and packaging. Compare complete delivered cost, stock availability, customization scope, MOQ, lead time and quality responsibility.",
     "Testing & compliance": "Price the testing and documentation required for the exact products and markets.",
     "Manufacturing & quality control": "Calculate production, tooling, inspection, defect and rework exposure.",
     "Import & inbound logistics": "Calculate the real cost of getting sellable units into the UAE.",
@@ -189,7 +189,9 @@ def _load_state():
                 ("pairs_per_year", "vc_pairs"), ("factory", "vc_factory"), ("inbound", "vc_inbound"),
                 ("packaging", "vc_pack"), ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"),
                 ("payment_fee_pct", "vc_payment"), ("returns_pct", "vc_returns"),
-                ("allocation_horizon_months", "vc_horizon")
+                ("allocation_horizon_months", "vc_horizon"), ("supplier_mode", "vc_supplier_mode"),
+                ("supplier_quote", "vc_supplier_quote"), ("supplier_extra_cost", "vc_supplier_extra"),
+                ("target_margin", "vc_target_margin")
             ]:
                 if key in payload.get("assumptions", {}):
                     st.session_state[state_key] = payload["assumptions"][key]
@@ -258,6 +260,10 @@ def _save_state():
             "payment_fee_pct": st.session_state.get("vc_payment", 2.5),
             "returns_pct": st.session_state.get("vc_returns", 8),
             "allocation_horizon_months": st.session_state.get("vc_horizon", 12),
+            "supplier_mode": st.session_state.get("vc_supplier_mode", "UAE Ready Stock"),
+            "supplier_quote": st.session_state.get("vc_supplier_quote", 0.0),
+            "supplier_extra_cost": st.session_state.get("vc_supplier_extra", 0.0),
+            "target_margin": st.session_state.get("vc_target_margin", 15.0),
         },
         "nodes": st.session_state.get("vc_scenario_data", {}),
     }
@@ -642,6 +648,96 @@ def render_independent_value_chain_dashboard():
         break_even_unit_contribution = effective_net_revenue - base_cost_per_pair - variable_chain_per_pair
         break_even = fixed_chain_cost / break_even_unit_contribution if break_even_unit_contribution > 0 else np.inf
 
+        st.markdown("#### Supplier Cost Viability Calculator")
+        st.caption("Compare D Marjan's UAE ready-stock route with custom GLORA production. The calculator estimates the maximum supplier price per sellable pair while preserving your target operating margin.")
+        supplier_modes = ["UAE Ready Stock", "Custom GLORA Production"]
+        saved_supplier_mode = st.session_state.get("vc_supplier_mode", "UAE Ready Stock")
+        supplier_mode = st.selectbox(
+            "Sourcing route",
+            supplier_modes,
+            index=supplier_modes.index(saved_supplier_mode) if saved_supplier_mode in supplier_modes else 0,
+            key="vc_supplier_mode",
+        )
+        mode_note = (
+            "Existing catalogue model already held in Dubai: no international inbound freight to add and supplier indicates same-day order readiness, subject to live stock and cut-off confirmation. Product is not branded with GLORA and does not include GLORA-branded packaging."
+            if supplier_mode == "UAE Ready Stock"
+            else "Custom GLORA product: use a supplier quote that includes the finished eyewear, agreed logo/customization, branded case and packaging, quality control, and delivery/import to the UAE wherever possible."
+        )
+        st.info(mode_note)
+        supplier_col1, supplier_col2 = st.columns(2)
+        with supplier_col1:
+            supplier_quote = st.number_input(
+                "Supplier quote / pair (AED, excluding extra costs below)",
+                min_value=0.0, max_value=3000.0, step=5.0,
+                value=float(st.session_state.get("vc_supplier_quote", 0.0)),
+                key="vc_supplier_quote",
+            )
+        with supplier_col2:
+            supplier_extra_label = (
+                "GLORA packaging / local handling outside quote (AED / pair)"
+                if supplier_mode == "UAE Ready Stock"
+                else "Costs excluded from custom delivered quote (AED / pair)"
+            )
+            supplier_extra = st.number_input(
+                supplier_extra_label,
+                min_value=0.0, max_value=1000.0, step=1.0,
+                value=float(st.session_state.get("vc_supplier_extra", 0.0)),
+                key="vc_supplier_extra",
+                help="Ready stock: include branded packaging, logo application if any, and local handling not included by D Marjan. Custom: include any freight, import, packaging or QC costs excluded from the quote.",
+            )
+        target_margin = st.number_input(
+            "Target operating margin after all modeled costs (%)",
+            min_value=0.0, max_value=60.0, value=float(st.session_state.get("vc_target_margin", 15.0)),
+            step=1.0, key="vc_target_margin",
+        )
+        fixed_allocation_per_pair = fixed_chain_cost / max(1.0, horizon_pairs)
+        variable_chain_cost_per_pair = horizon_variable / max(1.0, horizon_pairs)
+        delivery_cost_per_pair = fulfil / max(1.0, pairs_per_order)
+        cac_cost_per_pair = cac / max(1.0, pairs_per_order)
+        supplier_cost_ceiling = (
+            effective_net_revenue * (1 - target_margin / 100)
+            - fixed_allocation_per_pair
+            - variable_chain_cost_per_pair
+            - delivery_cost_per_pair
+            - cac_cost_per_pair
+            - supplier_extra
+        )
+        supplier_quote_result = (
+            effective_net_revenue
+            - supplier_quote
+            - supplier_extra
+            - fixed_allocation_per_pair
+            - variable_chain_cost_per_pair
+            - delivery_cost_per_pair
+            - cac_cost_per_pair
+        )
+        supplier_quote_margin = (
+            supplier_quote_result / effective_net_revenue * 100
+            if effective_net_revenue > 0 else 0.0
+        )
+        ceiling_col1, ceiling_col2 = st.columns(2)
+        ceiling_col1.metric(
+            "Maximum supplier quote / pair",
+            _money(max(0.0, supplier_cost_ceiling)),
+            help="Maximum supplier price before the separately entered extra cost, at the selected selling price, sales volume, CAC and target margin."
+        )
+        ceiling_col2.metric(
+            "Estimated margin at entered quote",
+            f"{supplier_quote_margin:.1f}%" if supplier_quote > 0 else "Enter a quote",
+            delta=f"{supplier_quote_margin - target_margin:.1f} pts vs target" if supplier_quote > 0 else None,
+            delta_color="normal",
+        )
+        if supplier_cost_ceiling < 0:
+            st.error("The current price, sales volume and operating assumptions do not support the selected target margin even before paying the supplier. Revisit retail price, volume, CAC or fixed costs.")
+        elif supplier_quote > 0 and supplier_quote > supplier_cost_ceiling:
+            st.warning("The entered supplier quote exceeds the maximum viable price under this scenario. Negotiate, adjust the product/price, or validate a higher sales volume before committing.")
+        elif supplier_quote > 0:
+            st.success("The entered supplier quote is within the modeled ceiling. This is a scenario result, not a supplier or market validation.")
+        st.caption(
+            f"Per-pair calculation: net selling revenue after VAT/refund allowance ({_money(effective_net_revenue)}) less fixed-cost allocation ({_money(fixed_allocation_per_pair)}), other variable value-chain costs ({_money(variable_chain_cost_per_pair)}), last-mile delivery ({_money(delivery_cost_per_pair)}), CAC allocation ({_money(cac_cost_per_pair)}), extra sourcing costs ({_money(supplier_extra)}) and target margin ({target_margin:.1f}%). "
+            "For UAE ready stock, do not add international inbound freight; add GLORA packaging or local handling only if needed. For custom production, ask D Marjan for a complete delivered-to-UAE quote."
+        )
+
         st.divider()
         st.header("Value chain cost & profitability cockpit")
         st.caption("Roll-up of all 16 nodes. CAC is shown as a target KPI only; acquisition spend, payment processing, pick-pack and delivery are each counted once in their designated cost locations.")
@@ -768,7 +864,11 @@ def render_independent_value_chain_dashboard():
                     "assumptions": {"price": price, "vat": vat, "orders_per_month": orders,
                         "pairs_per_year": pairs, "factory": factory, "inbound": inbound, "packaging": pack,
                         "fulfilment": fulfil, "cac": cac,
-                        "returns_pct": returns, "allocation_horizon_months": horizon},
+                        "returns_pct": returns, "allocation_horizon_months": horizon,
+                        "supplier_mode": st.session_state.get("vc_supplier_mode", "UAE Ready Stock"),
+                        "supplier_quote": st.session_state.get("vc_supplier_quote", 0.0),
+                        "supplier_extra_cost": st.session_state.get("vc_supplier_extra", 0.0),
+                        "target_margin": st.session_state.get("vc_target_margin", 15.0)},
                     "nodes": store}
                 st.download_button("Download scenario JSON", json.dumps(export_payload, indent=2, ensure_ascii=False),
                     file_name="eyewear_value_chain_scenario.json", mime="application/json", use_container_width=True)
@@ -782,7 +882,9 @@ def render_independent_value_chain_dashboard():
                         ("orders_per_month", "vc_orders"), ("pairs_per_year", "vc_pairs"),
                         ("factory", "vc_factory"), ("inbound", "vc_inbound"), ("packaging", "vc_pack"),
                         ("fulfilment", "vc_fulfil"), ("cac", "vc_cac"), ("payment_fee_pct", "vc_payment"),
-                        ("returns_pct", "vc_returns"), ("allocation_horizon_months", "vc_horizon")]:
+                        ("returns_pct", "vc_returns"), ("allocation_horizon_months", "vc_horizon"),
+                        ("supplier_mode", "vc_supplier_mode"), ("supplier_quote", "vc_supplier_quote"),
+                        ("supplier_extra_cost", "vc_supplier_extra"), ("target_margin", "vc_target_margin")]:
                         if key in assumptions:
                             st.session_state[value] = assumptions[key]
                     _save_state()
