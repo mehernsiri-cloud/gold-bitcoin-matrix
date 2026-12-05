@@ -175,10 +175,13 @@ def _default_rows(node: str) -> pd.DataFrame:
         ["Professional service / deliverable", "Planning assumption", "Describe exactly what is included and excluded", "One-off", 500, 400, 1, 1, 1, "Example"],
         ["Ongoing support / operating fee", "Planning assumption", "Describe scope, response times and outputs", "Monthly", 250, 200, 1, 12, 1, "Example"],
     ])
-    return pd.DataFrame(rows, columns=[
+    frame = pd.DataFrame(rows, columns=[
         "Service / cost item", "Provider", "Deliverable / scope", "Pricing model",
         "Fee (AED)", "Target fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
     ])
+    frame["Actual fee (AED)"] = 0.0
+    frame["Actual provider"] = ""
+    return frame
 
 def _load_state():
     # Keep current session values, otherwise restore the persisted scenario.
@@ -572,54 +575,104 @@ def render_independent_value_chain_dashboard():
                     st.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
                     st.metric(f"Total over {int(horizon)} months", _money(costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]))
                 else:
-                    node_key = "".join(ch.lower() if ch.isalnum() else "_" for ch in selected).strip("_")
-                    st.markdown("#### Add a quotation")
-                    st.caption("Enter each supplier proposal as a separate service line.")
-                    with st.form(key=f"vc_quote_form_{node_key}", clear_on_submit=True):
-                        form_a, form_b = st.columns(2)
-                        service_item = form_a.text_input("Service / cost item", placeholder="e.g. Customer interviews and competitor report")
-                        provider = form_b.text_input("Provider / supplier", placeholder="Company or contact name")
-                        scope = st.text_area("Deliverable and scope", placeholder="Include quantity, revisions, timing, ownership and exclusions.", height=90)
-                        form_c, form_d, form_e = st.columns(3)
-                        pricing_model = form_c.selectbox("Pricing model", ["One-off", "Monthly", "Per order", "% revenue"])
-                        quote_status = form_d.selectbox("Quote status", ["To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"])
-                        quantity = form_e.number_input("Quantity", min_value=0.0, value=1.0, step=1.0)
-                        form_f, form_g, form_h, form_i = st.columns(4)
-                        fee = form_f.number_input("Quoted fee (AED)", min_value=0.0, value=0.0, step=50.0)
-                        target_fee = form_g.number_input("Your target budget (AED)", min_value=0.0, value=0.0, step=50.0)
-                        units_month = form_h.number_input("Units / month", min_value=0.0, value=1.0, step=1.0)
-                        months = form_i.number_input("Duration (months)", min_value=0.0, value=1.0, step=1.0)
-                        add_quote = st.form_submit_button("Add quotation", type="primary", use_container_width=True)
-                    if add_quote and service_item.strip():
-                        store[selected].append({"Service / cost item": service_item.strip(), "Provider": provider.strip(),
-                            "Deliverable / scope": scope.strip(), "Pricing model": pricing_model, "Fee (AED)": fee,
-                            "Target fee (AED)": target_fee, "Units / month": units_month, "Months": months,
-                            "Quantity": quantity, "Quote status": quote_status})
-                        st.session_state["vc_scenario_data"] = store
-                        st.success("Quotation added. Costs will update.")
-                        st.rerun()
-                    st.markdown("#### Saved quotations")
-                    edited = st.data_editor(df, key=f"vc_services_editor_{selected.replace(' ', '_').replace('&','and')}",
-                        use_container_width=True, hide_index=True, num_rows="dynamic",
-                        column_config={
-                            "Pricing model": st.column_config.SelectboxColumn("Pricing model", options=["One-off", "Monthly", "Per order", "% revenue"], required=True),
-                            "Fee (AED)": st.column_config.NumberColumn("Quoted fee (AED)", min_value=0.0, step=50.0),
-                            "Target fee (AED)": st.column_config.NumberColumn("Your target / comparison fee (AED)", min_value=0.0, step=50.0),
-                            "Units / month": st.column_config.NumberColumn("Units / month", min_value=0.0, step=1.0),
-                            "Months": st.column_config.NumberColumn("Months", min_value=0.0, step=1.0),
-                            "Quantity": st.column_config.NumberColumn("Quantity", min_value=0.0, step=1.0),
-                            "Quote status": st.column_config.SelectboxColumn("Quote status", options=["Example", "To validate", "Requested", "Indicative", "Formal quote", "Negotiating", "Approved", "Rejected", "Actual"], required=True),
-                        })
-                    store[selected] = edited.to_dict("records")
+                    st.markdown("### Business activity baseline")
+                    st.caption("One theoretical baseline per activity. Enter actual figures when you receive a quote, confirm a contract or pay an invoice. No provider comparison is required.")
+
+                    forecast_rows = []
+                    actual_rows = []
+                    for idx, row in df.iterrows():
+                        with st.container(border=True):
+                            st.markdown(f"**{row['Service / cost item']}**")
+                            st.caption(f"Typical provider: {row['Provider']} · {row['Deliverable / scope']}")
+                            forecast_col, actual_col = st.columns(2)
+                            with forecast_col:
+                                forecast_fee = st.number_input(
+                                    "Forecast fee / rate (AED or %)",
+                                    min_value=0.0, step=50.0,
+                                    value=float(df.loc[idx, "Fee (AED)"]),
+                                    key=f"vc_forecast_fee_{selected}_{idx}")
+                            with actual_col:
+                                actual_fee = st.number_input(
+                                    "Actual fee / rate (0 = not entered)",
+                                    min_value=0.0, step=50.0,
+                                    value=float(df.loc[idx, "Actual fee (AED)"]),
+                                    key=f"vc_actual_fee_{selected}_{idx}")
+                            quantity_col, units_col, months_col = st.columns(3)
+                            with quantity_col:
+                                quantity_value = st.number_input(
+                                    "Quantity", min_value=0.0, step=1.0,
+                                    value=float(df.loc[idx, "Quantity"]),
+                                    key=f"vc_quantity_{selected}_{idx}")
+                            with units_col:
+                                units_value = st.number_input(
+                                    "Units / month", min_value=0.0, step=1.0,
+                                    value=float(df.loc[idx, "Units / month"]),
+                                    key=f"vc_units_{selected}_{idx}")
+                            with months_col:
+                                months_value = st.number_input(
+                                    "Duration (months)", min_value=0.0, step=1.0,
+                                    value=float(df.loc[idx, "Months"]),
+                                    key=f"vc_months_{selected}_{idx}")
+                            actual_provider = st.text_input(
+                                "Actual provider (optional)",
+                                value=str(df.loc[idx, "Actual provider"] or ""),
+                                key=f"vc_actual_provider_{selected}_{idx}")
+                            status_options = ["Forecast only", "To validate", "Requested", "Indicative quote",
+                                              "Formal quote received", "Negotiating", "Confirmed", "Paid"]
+                            current_status = str(df.loc[idx, "Quote status"])
+                            status_index = status_options.index(current_status) if current_status in status_options else 0
+                            status = st.selectbox(
+                                "Progress status", status_options, index=status_index,
+                                key=f"vc_status_{selected}_{idx}")
+                            df.loc[idx, "Fee (AED)"] = forecast_fee
+                            df.loc[idx, "Actual fee (AED)"] = actual_fee
+                            df.loc[idx, "Quantity"] = quantity_value
+                            df.loc[idx, "Units / month"] = units_value
+                            df.loc[idx, "Months"] = months_value
+                            df.loc[idx, "Actual provider"] = actual_provider
+                            df.loc[idx, "Quote status"] = status
+
+                            forecast_line = df.loc[[idx]].copy()
+                            actual_line = forecast_line.copy()
+                            actual_line["Fee (AED)"] = actual_fee if actual_fee > 0 else forecast_fee
+                            forecast_cost = _node_costs(forecast_line, orders, annual_revenue / 12)
+                            actual_cost = _node_costs(actual_line, orders, annual_revenue / 12)
+                            forecast_total_line = sum(forecast_cost.values())
+                            actual_total_line = sum(actual_cost.values())
+                            st.caption(
+                                f"Forecast: {_money(forecast_total_line)} · Current estimate: {_money(actual_total_line)} · "
+                                f"Variance: {_money(actual_total_line - forecast_total_line)}"
+                            )
+                            forecast_rows.append(forecast_cost)
+                            actual_rows.append(actual_cost)
+
+                    store[selected] = df.to_dict("records")
                     st.session_state["vc_scenario_data"] = store
-                    costs = _node_costs(edited, orders, annual_revenue / 12)
+                    forecast_costs = {key: sum(item[key] for item in forecast_rows) for key in ["one_off", "monthly", "per_order", "percent"]}
+                    costs = {key: sum(item[key] for item in actual_rows) for key in ["one_off", "monthly", "per_order", "percent"]}
                     all_costs[selected] = costs
-                    compare = edited[["Service / cost item", "Provider", "Fee (AED)", "Target fee (AED)", "Quote status"]].copy()
-                    compare["Variance (AED)"] = compare["Fee (AED)"] - compare["Target fee (AED)"]
-                    compare["Variance (%)"] = np.where(compare["Target fee (AED)"] > 0, compare["Variance (AED)"] / compare["Target fee (AED)"] * 100, np.nan)
-                    st.markdown("#### Quotation check against your budget / alternative quote")
-                    st.caption("Positive variance means partner price is above your reference. This is not an external market-price benchmark.")
-                    st.dataframe(compare.style.format({"Fee (AED)": "{:,.2f}", "Target fee (AED)": "{:,.2f}", "Variance (AED)": "{:+,.2f}", "Variance (%)": "{:+.1f}%"}), use_container_width=True, hide_index=True)
+
+                    forecast_total = sum(forecast_costs.values())
+                    current_total = sum(costs.values())
+                    variance_total = current_total - forecast_total
+                    st.markdown("#### A. Initial investment")
+                    st.metric("Forecast one-off", _money(forecast_costs["one_off"]),
+                              delta=_money(costs["one_off"] - forecast_costs["one_off"]), delta_color="inverse")
+                    st.markdown("#### B. Monthly operation")
+                    st.metric("Forecast monthly cost", _money(forecast_costs["monthly"] / max(1, horizon)),
+                              delta=_money((costs["monthly"] - forecast_costs["monthly"]) / max(1, horizon)),
+                              delta_color="inverse")
+                    st.markdown("#### C. Variable costs")
+                    forecast_variable = forecast_costs["per_order"] + forecast_costs["percent"]
+                    current_variable = costs["per_order"] + costs["percent"]
+                    st.metric("Forecast variable / revenue-linked", _money(forecast_variable),
+                              delta=_money(current_variable - forecast_variable), delta_color="inverse")
+                    st.markdown("#### D. Cost projection")
+                    p1, p2 = st.columns(2)
+                    p1.metric("Forecast total over horizon", _money(forecast_total))
+                    p2.metric("Current total over horizon", _money(current_total),
+                              delta=_money(variance_total), delta_color="inverse")
+                    st.caption("Formula: one-off fee × quantity; monthly fee × duration; per-order fee × units/month × duration; percentage fee × projected monthly revenue × duration. Actual fee replaces the forecast only when an actual amount is entered.")
 
                 if selected == "Content & social media":
                     st.markdown("#### Publishing frequency & content mix")
@@ -645,23 +698,6 @@ def render_independent_value_chain_dashboard():
                     content_summary["Pieces / month"] = content_summary["Pieces / week"] * 4.33
                     st.dataframe(content_summary, use_container_width=True, hide_index=True)
 
-                if selected != "E-commerce & digital experience":
-                    total_node = costs["one_off"] + costs["monthly"] + costs["per_order"] + costs["percent"]
-                    m1, m2, m3, m4 = st.columns(4)
-                    m1.metric("One-off commitment", _money(costs["one_off"]))
-                    m2.metric("Monthly recurring", _money(costs["monthly"] / max(1, horizon)))
-                    m3.metric("Annualised variable / revenue fees", _money(costs["per_order"] + costs["percent"]))
-                    m4.metric("Total over horizon", _money(total_node))
-                    st.caption("Pricing model calculation: one-off × quantity; monthly fee × months; per-order fee × units/month × months; percentage fee × estimated revenue × months.")
-                    with st.expander("Partner due-diligence questions for this node", expanded=False):
-                        st.markdown("- What exactly is included and excluded?")
-                        st.markdown("- What are the deliverables, quantities, formats and acceptance criteria?")
-                        st.markdown("- How many revision rounds or working days are included?")
-                        st.markdown("- Who owns the IP, source files, accounts, data and usage rights?")
-                        st.markdown("- What are the payment milestones, cancellation terms and extra charges?")
-                        st.markdown("- What evidence will prove delivery and quality?")
-                        st.text_area("Discussion notes / negotiation points", key=f"vc_notes_{selected}", height=100)
-
     with right_panel:
         st.markdown("### Value chain cost & profitability cockpit")
             # Roll-up uses the currently entered values across all business nodes, including nodes not opened in this run.
@@ -673,6 +709,10 @@ def render_independent_value_chain_dashboard():
                     if node not in store:
                         store[node] = _default_rows(node).to_dict("records")
                     node_frame = pd.DataFrame(store[node])
+                    if not node_frame.empty and "Actual fee (AED)" in node_frame.columns:
+                        forecast_fee = pd.to_numeric(node_frame["Fee (AED)"], errors="coerce").fillna(0)
+                        actual_fee = pd.to_numeric(node_frame["Actual fee (AED)"], errors="coerce").fillna(0)
+                        node_frame["Fee (AED)"] = actual_fee.where(actual_fee > 0, forecast_fee)
                     if node == "E-commerce & digital experience" and not node_frame.empty:
                         node_frame.loc[node_frame["Pricing model"] == "Monthly", "Months"] = horizon_months
                         store[node] = node_frame.to_dict("records")
