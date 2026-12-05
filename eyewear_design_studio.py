@@ -1,0 +1,249 @@
+"""GLORA Design Studio — dedicated product and art-direction workspace."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import streamlit as st
+
+DATA_DIR = Path("data")
+STATE_FILE = DATA_DIR / "glora_design_studio.json"
+IMAGE_DIR = DATA_DIR / "glora_design_images"
+
+MODELS = [
+    {
+        "id": "01",
+        "name": "Retro Rectangular",
+        "family": "THE CITY EDIT",
+        "subtitle": "A confident everyday icon",
+        "universe": "Urban, clean and quietly confident. A compact rectangular silhouette with a retro reference, designed to work with everyday outfits without looking overly formal.",
+        "customer": "Style-conscious women and men, roughly 20–35, looking for an easy daily statement.",
+        "design_dna": "Defined horizontal lines · compact proportions · polished acetate look · understated attitude",
+        "palette": "Gloss black / dark espresso / translucent smoke / warm tortoise",
+        "materials": "Acetate-look frame to validate; compare acetate against premium injected alternatives. Check hinge feel and temple comfort.",
+        "lenses": "Smoke, warm brown and optional fashion tint. UV protection and lens category must be documented and verified.",
+        "price": "349–399",
+        "story": "The everyday frame with a little edge.",
+        "supplier_questions": "Which exact SKU is shown? What is the frame material and thickness? Can we compare black, espresso and tortoise? What lens category and UV test documentation are available?",
+        "status": "Reference selected",
+        "image": "glora_model_01.jpg",
+    },
+    {
+        "id": "02",
+        "name": "Oval",
+        "family": "THE SOFT STATEMENT",
+        "subtitle": "A softer fashion silhouette",
+        "universe": "A refined oval shape with a distinctly fashion-led feel. The mood is feminine, expressive and contemporary, while remaining wearable rather than costume-like.",
+        "customer": "Fashion-forward customers who want a more distinctive silhouette for weekends and city looks.",
+        "design_dna": "Soft oval geometry · slim-to-medium rim · balanced bridge · discreet detailing",
+        "palette": "Deep burgundy / black cherry / dark chocolate / translucent plum",
+        "materials": "Compare polished acetate and high-quality acetate alternatives; inspect edge finishing, nose fit and hinge construction.",
+        "lenses": "Smoke, plum-grey or brown tint. Confirm UV protection, visible light transmission and category.",
+        "price": "349–399",
+        "story": "A softer shape, with a stronger point of view.",
+        "supplier_questions": "Is the lens shape available in several colours? Can the frame be produced without visible temple branding? What are the exact dimensions and fit range?",
+        "status": "Reference selected",
+        "image": "glora_model_02.jpg",
+    },
+    {
+        "id": "03",
+        "name": "Tortoise Square",
+        "family": "THE MODERN CLASSIC",
+        "subtitle": "A warm everyday statement",
+        "universe": "A familiar square silhouette softened by rounded corners and rich tortoise patterning. It should feel versatile, warm and premium without relying on a visible logo.",
+        "customer": "Customers seeking one dependable pair that feels more considered than a basic black frame.",
+        "design_dna": "Soft-square shape · warm tortoise pattern · medium visual weight · timeless proportions",
+        "palette": "Classic havana / honey tortoise / dark amber / black",
+        "materials": "Prioritise a convincing tortoise finish, consistent pattern placement, smooth edges and robust hinges.",
+        "lenses": "Warm brown or neutral smoke. Verify UV performance and optical quality for each lens option.",
+        "price": "349–399",
+        "story": "The familiar shape, made more interesting.",
+        "supplier_questions": "Can you show the actual tortoise pattern in daylight? Is the pattern consistent between units? Please provide material specification, dimensions and close-up hinge photos.",
+        "status": "Reference selected",
+        "image": "glora_model_03.jpg",
+    },
+    {
+        "id": "04",
+        "name": "Bold Tortoise",
+        "family": "THE OBJECT",
+        "subtitle": "Sculptural and expressive",
+        "universe": "A bolder, more enveloping tortoise frame with sculptural volume. This is the collection's visual hero: expressive, tactile and instantly recognisable by shape rather than branding.",
+        "customer": "Customers who treat eyewear as a key styling accessory and are comfortable with a stronger frame.",
+        "design_dna": "Sculptural volume · curved lines · rich tortoise depth · confident proportions",
+        "palette": "Dark havana / amber tortoise / espresso / translucent caramel",
+        "materials": "Material quality is especially important here: inspect weight, thickness, polish, hinge reinforcement and comfort over longer wear.",
+        "lenses": "Warm brown gradient or neutral smoke. Verify UV protection and lens category; avoid treating tint as proof of protection.",
+        "price": "499–599",
+        "story": "A statement made through shape, not a logo.",
+        "supplier_questions": "What is the weight per frame? How are the thick temples reinforced? Can you supply macro photos of the finish, hinges and lens seating? What is the MOQ by colour?",
+        "status": "Reference selected",
+        "image": "glora_model_04.jpg",
+    },
+    {
+        "id": "05",
+        "name": "Soft Sport",
+        "family": "THE OFF-DUTY EDIT",
+        "subtitle": "Sport influence, everyday attitude",
+        "universe": "A wrap-inspired silhouette translated into a lifestyle frame. It should feel active and contemporary, but not like specialist performance eyewear.",
+        "customer": "Customers with an active urban lifestyle who want a practical, modern look for driving, travel and weekends.",
+        "design_dna": "Wrap influence · curved lens line · secure fit · soft-sport styling",
+        "palette": "Black / warm brown / smoke crystal / muted olive",
+        "materials": "Check frame flexibility, fit stability, temple comfort, lens retention and durability. Avoid unsupported performance claims.",
+        "lenses": "Neutral smoke or brown. Confirm UV protection, lens category and whether polarised options are available.",
+        "price": "349–399",
+        "story": "Ready for movement, designed for everyday life.",
+        "supplier_questions": "Is this designed as fashion eyewear or certified sports eyewear? What are the lens specifications? How does it fit different face widths? Can you provide side-profile and on-face videos?",
+        "status": "Reference selected",
+        "image": "glora_model_05.jpg",
+    },
+]
+
+FIELDS = [
+    ("universe", "Design universe", "textarea"),
+    ("customer", "Target customer", "textarea"),
+    ("design_dna", "Design DNA", "textarea"),
+    ("palette", "Colour palette", "text"),
+    ("materials", "Materials & construction", "textarea"),
+    ("lenses", "Lens direction & validation", "textarea"),
+    ("price", "Target retail price (AED)", "text"),
+    ("story", "Product story / key message", "text"),
+    ("supplier_questions", "Questions for D Marjan", "textarea"),
+    ("status", "Development status", "text"),
+]
+
+def _load_state():
+    DATA_DIR.mkdir(exist_ok=True)
+    if STATE_FILE.exists():
+        try:
+            raw = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            saved = raw.get("models", {})
+            result = {}
+            for model in MODELS:
+                item = dict(model)
+                item.update(saved.get(model["id"], {}))
+                result[model["id"]] = item
+            return result
+        except Exception:
+            pass
+    return {m["id"]: dict(m) for m in MODELS}
+
+def _save_state(data):
+    DATA_DIR.mkdir(exist_ok=True)
+    STATE_FILE.write_text(
+        json.dumps({"brand": "GLORA", "models": data}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+def render_glora_design_studio():
+    st.markdown("""
+    <style>
+    .glora-hero {background:linear-gradient(120deg,#f6eee7 0%,#e9eee9 52%,#eee9f2 100%);
+      padding:26px 30px;border-radius:18px;margin:4px 0 18px 0;}
+    .glora-kicker {font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:#766b62;font-weight:700;}
+    .glora-title {font-family:Georgia,serif;font-size:36px;line-height:1.12;color:#252321;margin:8px 0;}
+    .glora-sub {font-size:14px;color:#625d57;max-width:760px;}
+    .glora-chip {display:inline-block;background:#ffffffb8;border:1px solid #ddd4ca;border-radius:30px;
+      padding:5px 11px;margin:5px 5px 0 0;font-size:11px;color:#514b45;}
+    .glora-card {background:#faf8f5;border:1px solid #e8e1d8;border-radius:14px;padding:14px 16px;margin-bottom:8px;}
+    .glora-number {font-size:11px;letter-spacing:2px;color:#897c70;font-weight:700;}
+    .glora-model {font-family:Georgia,serif;font-size:23px;color:#272522;margin:2px 0;}
+    .glora-muted {font-size:12px;color:#77716b;}
+    </style>
+    """, unsafe_allow_html=True)
+
+    state = _load_state()
+    st.markdown("""
+    <div class="glora-hero">
+      <div class="glora-kicker">GLORA · Product & Creative Direction</div>
+      <div class="glora-title">The Design Studio</div>
+      <div class="glora-sub">Five product territories. Five distinct design universes. One coherent brand language:
+      contemporary fashion eyewear, understated branding and a product-led identity.</div>
+      <span class="glora-chip">UAE first</span><span class="glora-chip">Contemporary fashion</span>
+      <span class="glora-chip">Discreet branding</span><span class="glora-chip">Product-first launch</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.subheader("Collection overview")
+    cols = st.columns(5)
+    for col, model in zip(cols, MODELS):
+        col.metric(f"MODEL {model['id']}", state[model["id"]]["name"])
+        col.caption(model["family"])
+    st.caption("The proposed prices are working hypotheses, not confirmed market prices or supplier quotations. They can be edited model by model.")
+
+    st.markdown("---")
+    st.subheader("Explore each design universe")
+    st.caption("Open a model to refine its creative direction, record D Marjan feedback, attach the real reference image and track development.")
+
+    for model in MODELS:
+        mid = model["id"]
+        item = state[mid]
+        image_path = IMAGE_DIR / item.get("image", model["image"])
+        with st.expander(f"MODEL {mid}  ·  {item['name']}  —  {item.get('subtitle','')}", expanded=(mid == "01")):
+            left, right = st.columns([1, 1.65], gap="large")
+            with left:
+                if image_path.exists():
+                    st.image(str(image_path), use_container_width=True)
+                else:
+                    st.markdown(f"""
+                    <div class="glora-card" style="min-height:210px;display:flex;flex-direction:column;justify-content:center;text-align:center;">
+                      <div class="glora-number">REFERENCE {mid}</div>
+                      <div class="glora-model">{item['name']}</div>
+                      <div class="glora-muted">Add the reference photo below</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                uploaded = st.file_uploader(
+                    f"Reference image · Model {mid}", type=["jpg","jpeg","png","webp"],
+                    key=f"glora_image_{mid}"
+                )
+                if uploaded is not None:
+                    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+                    suffix = Path(uploaded.name).suffix.lower() or ".jpg"
+                    target = IMAGE_DIR / f"model_{mid}{suffix}"
+                    target.write_bytes(uploaded.getvalue())
+                    item["image"] = target.name
+                    st.image(uploaded.getvalue(), caption="New reference preview", use_container_width=True)
+            with right:
+                st.markdown(f"<div class='glora-number'>{item['family']}</div><div class='glora-model'>{item['name']}</div><div class='glora-muted'>{item['subtitle']}</div>", unsafe_allow_html=True)
+                st.markdown("**Creative direction**")
+                st.write(item["universe"])
+                st.markdown("**Design DNA**")
+                st.write(item["design_dna"])
+                st.markdown("**Suggested product story**")
+                st.write(item["story"])
+                st.markdown("**Working price corridor**")
+                st.write(f"AED {item['price']}")
+            st.markdown("---")
+            edit_cols = st.columns(2)
+            for index, (field, label, kind) in enumerate(FIELDS):
+                with edit_cols[index % 2]:
+                    if kind == "textarea":
+                        item[field] = st.text_area(label, value=str(item.get(field, "")), key=f"glora_{mid}_{field}", height=100)
+                    else:
+                        item[field] = st.text_input(label, value=str(item.get(field, "")), key=f"glora_{mid}_{field}")
+            if st.button(f"Save Model {mid}", key=f"glora_save_{mid}", type="primary"):
+                state[mid] = item
+                _save_state(state)
+                st.success(f"Model {mid} saved to the design studio.")
+            state[mid] = item
+
+    st.markdown("---")
+    st.subheader("Brand-wide design rules")
+    st.markdown("""
+    - **No visible logo requirement:** the frame should be desirable through its shape, colour, material and finish. GLORA identity lives primarily in the case, box, cloth, website and visual language.
+    - **Cohesive collection:** every model should feel like part of the same contemporary fashion brand, even when silhouettes differ.
+    - **Quality before decoration:** validate fit, hinges, finish, weight and lens documentation before committing to stock.
+    - **Small first selection:** shortlist five real D Marjan SKUs, sample them, then choose the strongest two or three for a controlled first test.
+    """)
+    st.info("The images shared in this conversation are not yet stored in the deployed repository. Upload each original reference in its matching model panel once this page is available; the studio will preview and save it in the app's data folder. Hosting rebuilds may reset local files, so use the export below as a backup.")
+
+    if st.button("Save all design changes", type="primary", use_container_width=True):
+        _save_state(state)
+        st.success("All five design briefs saved.")
+
+    st.download_button(
+        "Export GLORA design briefs (JSON)",
+        data=json.dumps({"brand": "GLORA", "models": state}, ensure_ascii=False, indent=2),
+        file_name="glora_design_briefs.json",
+        mime="application/json",
+        use_container_width=True,
+    )
