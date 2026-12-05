@@ -15,38 +15,44 @@ DATA_FILE = os.path.join("data", "eyewear_value_chain_scenarios.json")
 CURRENCY = "AED"
 
 STAGES = {
-    "1. Strategy & demand": [
+    "1. Business setup & administration": [
+        ("Business setup & administration", "UAE jurisdiction and legal form, trade licence, permitted activities, registered address, banking readiness, corporate records and annual renewals"),
+    ],
+    "2. Market validation & business strategy": [
         ("Market intelligence", "Research, customer interviews, competitor mapping, surveys, landing-page tests"),
         ("Brand strategy & IP", "Naming, positioning, trademark search, brand platform, identity, guidelines, IP rights"),
     ],
-    "2. Brand, product & creative": [
+    "3. Product strategy, design & development": [
         ("Product portfolio", "Collection architecture, models, colours, SKU plan, pricing architecture"),
         ("Product design & development", "Design, CAD, technical pack, prototypes, materials, fit and sample rounds"),
         ("Brand identity & packaging", "Logo system, visual identity, packaging design, stationery, source files"),
-        ("Content & social media", "Photography, video, Reels, Stories, carousels, copywriting, publishing and community"),
     ],
-    "3. Supply, quality & compliance": [
+    "4. Supplier sourcing, compliance & manufacturing": [
         ("Supplier sourcing & contracting", "Factory search, negotiation, MOQ, contract, payment terms, tooling and IP"),
         ("Testing & compliance", "UV/optical testing, lab reports, conformity route, labels, technical file"),
         ("Manufacturing & quality control", "Production, golden sample, inspections, AQL, rework and batch traceability"),
+    ],
+    "5. Import & inbound logistics": [
         ("Import & inbound logistics", "Freight, insurance, customs, duty, clearance, importer of record, receiving"),
     ],
-    "4. Digital commerce & acquisition": [
+    "6. Digital commerce & acquisition": [
         ("E-commerce & digital experience", "Shopify build, theme, UX, product pages, payment, analytics, CRO and maintenance"),
+        ("Content & social media", "Photography, video, Reels, Stories, carousels, copywriting, publishing and community"),
         ("Paid marketing & acquisition", "Meta/TikTok ads, Google, creators, affiliates, agency management and reporting"),
     ],
-    "5. Fulfilment & customer experience": [
+    "7. Fulfilment & customer experience": [
         ("Inventory & warehousing", "Storage, stock control, inventory reporting, cycle counts, reorder planning"),
         ("Order fulfilment & delivery", "Pick-pack, packaging, last-mile delivery, tracking, failed delivery and returns transport"),
         ("Customer service & warranty", "Support channels, returns, exchanges, refunds, warranty, replacements and reviews"),
     ],
-    "6. Finance, governance & expansion": [
+    "8. Finance, performance & expansion": [
         ("Finance, pricing & performance", "Accounting, bookkeeping, VAT, tax advice, reporting, cash management and FX"),
         ("Retention & international expansion", "CRM, email, loyalty, referrals, GCC expansion, localisation and country setup"),
     ],
 }
 
 NODE_DESCRIPTIONS = {
+    "Business setup & administration": "Establish the UAE operating entity and make it ready to trade: select the jurisdiction and legal form, confirm licensed activities, secure the trade licence and registered address, prepare corporate records and banking documentation, and plan renewals. Exact costs depend on the selected free zone or mainland route and visa requirements.",
     "Market intelligence": "Understand who will buy, why, at what price and how much demand can be validated before committing stock.",
     "Brand strategy & IP": "Define the brand platform and protect the name, identity and commercial rights.",
     "Product portfolio": "Choose the models, colours and quantities that balance customer choice with inventory risk.",
@@ -69,6 +75,11 @@ NODE_DESCRIPTIONS = {
 # Planning baseline for a lean UAE-first online launch. All amounts are illustrative AED estimates,
 # not supplier quotations. Fees are scoped to avoid duplicating per-pair / per-order assumptions below.
 DEFAULT_SERVICES = {
+    "Business setup & administration": [
+        ["UAE company formation and trade licence", "UAE free-zone or mainland authority / formation adviser", "Illustrative launch allowance for entity formation, trade licence and initial authority charges. Confirm jurisdiction, permitted activities, flexi-desk or office requirement, establishment card and visa eligibility before commitment; visa costs and add-on activities may be extra.", "One-off", 12000, 10000, 1, 1, 1, "Example"],
+        ["Corporate documents and bank-account preparation", "Company formation adviser / UAE bank", "Prepare incorporation documents, shareholder and director records, KYC pack and bank-account application support. Bank approval is not guaranteed and minimum-balance requirements are excluded.", "One-off", 1500, 1000, 1, 1, 1, "Example"],
+        ["Licence renewal and registered-address allowance", "UAE authority / registered-address provider", "Annual licence renewal and basic registered-address allowance, shown as a monthly equivalent for planning. Actual renewal package and office requirement depend on jurisdiction.", "Monthly", 900, 750, 1, 12, 1, "Example"],
+    ],
     "Market intelligence": [
         ["Market research and demand validation", "UAE market research freelancer / boutique agency", "One-off launch study: 10-15 competitor benchmark, target-customer interviews or survey, price positioning, channel assessment and demand-validation recommendations. Includes a concise findings report; paid media, website build and respondent incentives excluded.", "One-off", 2500, 2000, 1, 1, 1, "Example"],
         ["Market and competitor monitoring", "Market research freelancer / analyst", "Monthly operating service: monitor key UAE eyewear competitors, retail prices, promotions, customer reviews and relevant category trends; provide one short monthly insight report and recommended actions. Large custom studies excluded.", "Monthly", 750, 500, 1, 12, 1, "Example"],
@@ -151,7 +162,6 @@ DEFAULT_SERVICES = {
     "Finance, pricing & performance": [
         ["Bookkeeping and monthly reporting", "UAE accounting firm", "Monthly bookkeeping, reconciliations and management summary", "Monthly", 650, 500, 1, 12, 1, "Example"],
         ["VAT and corporate tax support", "UAE tax adviser", "Periodic VAT support and corporate tax compliance allowance; scope depends on entity", "Monthly", 450, 350, 1, 12, 1, "Example"],
-        ["Company setup / annual licence allowance", "UAE free-zone / mainland authority and adviser", "Planning allowance for setup / renewal and basic administration; obtain jurisdiction-specific quote", "One-off", 6500, 5500, 1, 1, 1, "Example"],
     ],
     "Retention & international expansion": [
         ["Email / CRM platform", "CRM software provider", "Email platform and basic automation allowance", "Monthly", 180, 120, 1, 12, 1, "Example"],
@@ -271,7 +281,7 @@ def _node_costs(df: pd.DataFrame, monthly_orders: float, monthly_revenue: float)
 def render_independent_value_chain_dashboard():
     _load_state()
     st.title("🧩 Eyewear Value Chain Decision Simulator")
-    st.caption("Independent partner-proposal, service-scope and cost-to-serve simulator · UAE launch")
+    st.caption("Business build sequence, theoretical cost baseline and actual-versus-forecast control · UAE launch")
 
     # Executive revenue-versus-marketing balance, shown before the quotation guidance.
     # Uses the current shared assumptions and saved/default service rows, and refreshes on rerun.
@@ -332,7 +342,7 @@ def render_independent_value_chain_dashboard():
     # Reserve the first screen position for the cockpit; populate it after editors are processed.
     cockpit_placeholder = st.container()
 
-    # Six major stages are the navigation; every node has its own editable proposal register.
+    # Eight numbered business phases follow the recommended build sequence from legal setup to expansion.
     stage_names = list(STAGES.keys())
     stage_tabs = st.tabs(stage_names)
     all_costs = {}
@@ -653,7 +663,7 @@ def render_independent_value_chain_dashboard():
                     st.text_area("Discussion notes / negotiation points", key=f"vc_notes_{selected}", height=100)
 
     with st.expander("Portfolio-wide value chain cockpit (all stages)", expanded=False):
-        # Roll-up uses the currently entered values across all 16 nodes, including nodes not opened in this run.
+        # Roll-up uses the currently entered values across all business nodes, including nodes not opened in this run.
         store = st.session_state["vc_scenario_data"]
         horizon_months = float(horizon)
         node_totals = {}
