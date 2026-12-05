@@ -371,7 +371,12 @@ def render_independent_value_chain_dashboard():
                 required_cols = list(_default_rows(selected).columns)
                 for col in required_cols:
                     if col not in df.columns:
-                        df[col] = _default_rows(selected)[col]
+                        if col == "Actual fee (AED)":
+                            df[col] = 0.0
+                        elif col == "Actual provider":
+                            df[col] = ""
+                        else:
+                            df[col] = _default_rows(selected)[col]
                 df = df[required_cols]
 
                 if selected == "E-commerce & digital experience":
