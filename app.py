@@ -139,6 +139,11 @@ try:
 except Exception as eyewear_value_chain_error:
     render_independent_value_chain_dashboard = None
 
+try:
+    from eyewear_design_studio import render_glora_design_studio
+except Exception as eyewear_design_error:
+    render_glora_design_studio = None
+
 # -------------------------------------------------------------------
 # FILE PATHS AND DATA DIRECTORIES
 # -------------------------------------------------------------------
@@ -837,7 +842,7 @@ def generate_summary(asset_df: pd.DataFrame, asset_name: str) -> str:
 # -------------------------------------------------------------------
 menu = st.sidebar.radio(
     "📊 Navigation principale",
-    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Eyewear Business Simulator", "Eyewear Value Chain Simulator", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
+    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Eyewear Business Simulator", "Eyewear Value Chain Simulator", "GLORA Design Studio", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
     index=0
 )
 
@@ -872,6 +877,12 @@ elif menu == "Eyewear Value Chain Simulator":
         render_independent_value_chain_dashboard()
     else:
         st.error("Eyewear Value Chain Simulator could not be loaded. Check eyewear_value_chain_simulator.py.")
+
+elif menu == "GLORA Design Studio":
+    if render_glora_design_studio is not None:
+        render_glora_design_studio()
+    else:
+        st.error("GLORA Design Studio could not be loaded. Check eyewear_design_studio.py.")
 
 
 # -------------------------------------------------------------------
