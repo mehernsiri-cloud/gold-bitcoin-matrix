@@ -292,36 +292,95 @@ def render_independent_value_chain_dashboard():
     st.title("🧩 Eyewear Value Chain Decision Simulator")
     st.caption("Business build sequence, theoretical cost baseline and actual-versus-forecast control · UAE launch")
 
-    # Executive revenue-versus-marketing balance, shown before the quotation guidance.
-    # Uses the current shared assumptions and saved/default service rows, and refreshes on rerun.
+    # Global business financial snapshot: all value-chain nodes, not only digital and marketing.
     _top_store = st.session_state.get("vc_scenario_data", {})
     _top_price = float(st.session_state.get("vc_price", 249))
     _top_vat = float(st.session_state.get("vc_vat", 5))
-    _top_pairs = float(st.session_state.get("vc_pairs", 540))
-    _top_orders = float(st.session_state.get("vc_orders", 45))
+    _top_pairs_year = float(st.session_state.get("vc_pairs", 540))
+    _top_orders_month = float(st.session_state.get("vc_orders", 45))
+    _top_factory = float(st.session_state.get("vc_factory", 55))
+    _top_inbound = float(st.session_state.get("vc_inbound", 18))
+    _top_pack = float(st.session_state.get("vc_pack", 8))
+    _top_delivery = float(st.session_state.get("vc_fulfil", 17))
+    _top_returns = float(st.session_state.get("vc_returns", 8))
+    _top_horizon = float(st.session_state.get("vc_horizon", 12))
+    _top_pairs = max(1.0, _top_pairs_year * _top_horizon / 12)
     _top_net_price = _top_price / (1 + _top_vat / 100) if _top_vat else _top_price
-    _top_annual_net_revenue = _top_net_price * _top_pairs
-    _top_monthly_revenue = _top_annual_net_revenue / 12
-    _top_horizon = 12
-    _top_monthly_operating = 0.0
-    for _top_node in ["E-commerce & digital experience", "Content & social media", "Paid marketing & acquisition"]:
-        _top_rows = _top_store.get(_top_node)
-        _top_df = pd.DataFrame(_top_rows) if _top_rows else _default_rows(_top_node)
-        _top_cost = _node_costs(_top_df, _top_orders, _top_monthly_revenue)
-        _top_monthly_operating += _top_cost["monthly"] / max(1, float(_top_horizon))
-        _top_monthly_operating += _top_cost["per_order"] / max(1, float(_top_horizon))
-    _top_annual_marketing_cost = _top_monthly_operating * 12
-    _top_monthly_balance = _top_monthly_revenue - _top_monthly_operating
-    _top_annual_balance = _top_annual_net_revenue - _top_annual_marketing_cost
+    _top_net_revenue = _top_net_price * _top_pairs * (1 - _top_returns / 100)
+    _top_gross_sales = _top_price * _top_pairs
+    _top_orders_year = _top_orders_month * 12
+    _top_pairs_per_order = _top_pairs_year / max(1.0, _top_orders_year)
+    _top_base_cost_per_pair = _top_factory + _top_inbound + _top_pack + _top_delivery / max(1.0, _top_pairs_per_order)
+    _top_product_and_selling_cost = _top_base_cost_per_pair * _top_pairs
+    _top_monthly_revenue = (_top_net_price * _top_pairs_year / 12)
+    _top_oneoff = 0.0
+    _top_recurring = 0.0
+    _top_chain_variable = 0.0
 
-    st.markdown("### Revenue vs digital & marketing operating balance")
-    st.caption("12-month view · excludes one-off setup, product costs, fulfilment, storage, finance, returns, affiliate commission and payment-processing fees.")
-    _bal1, _bal2, _bal3, _bal4 = st.columns(4)
-    _bal1.metric("Annual net revenue", _money(_top_annual_net_revenue))
-    _bal2.metric("Monthly digital & marketing run rate", _money(_top_monthly_operating))
-    _bal3.metric("Annual digital & marketing cost", _money(_top_annual_marketing_cost))
-    _bal4.metric("Annual balance", _money(_top_annual_balance), delta=_money(_top_annual_balance), delta_color="normal" if _top_annual_balance >= 0 else "inverse")
-    st.caption(f"Monthly balance: {_money(_top_monthly_balance)} · Formula: annual net revenue − (monthly digital & marketing run rate × 12).")
+    for _top_stage, _top_nodes in STAGES.items():
+        for _top_node, _ in _top_nodes:
+            _top_rows = _top_store.get(_top_node)
+            _top_frame = pd.DataFrame(_top_rows) if _top_rows else _default_rows(_top_node)
+            _top_cost_frame = _top_frame.copy()
+            if not _top_cost_frame.empty and "Actual fee (AED)" in _top_cost_frame.columns:
+                _top_forecast = pd.to_numeric(_top_cost_frame["Fee (AED)"], errors="coerce").fillna(0)
+                _top_actual = pd.to_numeric(_top_cost_frame["Actual fee (AED)"], errors="coerce").fillna(0)
+                _top_cost_frame["Fee (AED)"] = _top_actual.where(_top_actual > 0, _top_forecast)
+            if _top_node == "E-commerce & digital experience" and not _top_cost_frame.empty:
+                _top_monthly_rows = _top_cost_frame["Pricing model"] == "Monthly"
+                _top_cost_frame.loc[_top_monthly_rows, "Months"] = _top_horizon
+                if "Service / cost item" in _top_cost_frame.columns:
+                    _top_fixed_psp = _top_cost_frame["Service / cost item"] == "Payment processing fixed fee"
+                    _top_cost_frame.loc[_top_fixed_psp, "Units / month"] = _top_orders_month
+            if _top_node == "Order fulfilment & delivery" and not _top_cost_frame.empty and "Service / cost item" in _top_cost_frame.columns:
+                _top_return_rows = _top_cost_frame["Service / cost item"] == "Returns handling"
+                _top_cost_frame.loc[_top_return_rows, "Units / month"] = _top_orders_month * _top_returns / 100
+                _top_cost_frame.loc[_top_return_rows, "Months"] = _top_horizon
+            _top_cost = _node_costs(_top_cost_frame, _top_orders_month, _top_monthly_revenue)
+            _top_oneoff += _top_cost["one_off"]
+            _top_recurring += _top_cost["monthly"]
+            _top_chain_variable += _top_cost["per_order"] + _top_cost["percent"]
+
+    _top_fixed_costs = _top_oneoff + _top_recurring
+    _top_variable_costs = _top_product_and_selling_cost + _top_chain_variable
+    _top_total_costs = _top_fixed_costs + _top_variable_costs
+    _top_operating_result = _top_net_revenue - _top_total_costs
+    _top_operating_margin = (_top_operating_result / _top_net_revenue * 100) if _top_net_revenue else 0.0
+    _top_monthly_fixed_run_rate = _top_recurring / max(1.0, _top_horizon)
+    _top_variable_cost_per_pair = _top_variable_costs / max(1.0, _top_pairs)
+    _top_unit_contribution = _top_net_price * (1 - _top_returns / 100) - _top_variable_cost_per_pair
+    _top_break_even_pairs = (_top_fixed_costs / _top_unit_contribution) if _top_unit_contribution > 0 else np.inf
+
+    st.markdown("### Global business financial dashboard")
+    st.caption(
+        f"Full-business projection · {_top_horizon:.0f}-month horizon · all 16 value-chain nodes · "
+        "AED · includes product, logistics, fulfilment, digital, marketing, administration and finance"
+    )
+    _top_cards = [
+        ("Gross sales", _money(_top_gross_sales), "Incl. VAT · before refunds", "#DCEBFF", "#2864A5"),
+        ("Net revenue", _money(_top_net_revenue), "Excl. VAT · after refund allowance", "#DDF5EA", "#18794E"),
+        ("Fixed costs", _money(_top_fixed_costs), "One-off + recurring over horizon", "#F0E7FF", "#7042A6"),
+        ("Variable costs", _money(_top_variable_costs), "Product + selling + variable chain", "#FFF0D9", "#A45B08"),
+        ("Total costs", _money(_top_total_costs), "Fixed + variable costs", "#FFE4E6", "#B42336"),
+        ("Projected P&L", _money(_top_operating_result), "Net revenue − all costs, incl. setup", "#DDF5EA" if _top_operating_result >= 0 else "#FFE4E6", "#18794E" if _top_operating_result >= 0 else "#B42336"),
+        ("P&L margin", f"{_top_operating_margin:.1f}%", "Projected result / net revenue", "#E5ECFF", "#4056A1"),
+        ("Monthly fixed run rate", _money(_top_monthly_fixed_run_rate), "Recurring fixed costs / month", "#E4F4F7", "#176B78"),
+        ("Variable cost / pair", _money(_top_variable_cost_per_pair), "Product + variable operations", "#FFF4D6", "#8A6410"),
+        ("Break-even volume", f"{_top_break_even_pairs:,.0f} pairs" if np.isfinite(_top_break_even_pairs) else "Not reached", "Pairs needed to cover fixed costs", "#F1E8F7", "#74458B"),
+    ]
+    for _top_row_start in (0, 5):
+        _top_columns = st.columns(5, gap="small")
+        for _top_col, (_top_title, _top_value, _top_note, _top_bg, _top_accent) in zip(_top_columns, _top_cards[_top_row_start:_top_row_start + 5]):
+            with _top_col:
+                st.markdown(
+                    f"""<div style="background:{_top_bg};border-left:4px solid {_top_accent};border-radius:10px;padding:12px 12px 10px;min-height:108px;">
+                    <div style="font-size:0.72rem;font-weight:650;color:#526174;line-height:1.2;min-height:28px;">{_top_title}</div>
+                    <div style="font-size:1.12rem;font-weight:750;color:#182230;line-height:1.25;margin:3px 0 5px;overflow-wrap:anywhere;">{_top_value}</div>
+                    <div style="font-size:0.65rem;color:#596579;line-height:1.25;">{_top_note}</div>
+                    </div>""",
+                    unsafe_allow_html=True,
+                )
+    st.caption("Forecast values are used until an Actual fee is entered; Actual values then feed the global cost projection without overwriting Forecast. Baseline figures remain illustrative until replaced by confirmed quotations.")
     st.info("Enter real quotations and measured costs as they arrive. Default rows are examples only. Keep quote status accurate: an indicative proposal is not a confirmed commitment.")
 
     left_panel, right_panel = st.columns([2.15, 1.25], gap="large")
