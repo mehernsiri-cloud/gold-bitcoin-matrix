@@ -350,13 +350,24 @@ def render_independent_value_chain_dashboard():
 
         # Eight numbered business phases follow the recommended build sequence from legal setup to expansion.
         stage_names = list(STAGES.keys())
-        stage_tabs = st.tabs(stage_names)
+        phase_labels = [
+            f"PHASE {index:02d}  ·  {stage.split('. ', 1)[1]}"
+            for index, stage in enumerate(stage_names, start=1)
+        ]
+        selected_phase_label = st.selectbox(
+            "BUSINESS PHASE NAVIGATION",
+            phase_labels,
+            index=0,
+            key="vc_phase_navigation",
+            help="Choose any numbered phase directly. The dropdown replaces the long horizontal tab strip so the first and last phases remain easy to reach."
+        )
+        selected_stage = stage_names[phase_labels.index(selected_phase_label)]
         all_costs = {}
         content_summary = None
 
         for stage_index, (stage, nodes) in enumerate(STAGES.items()):
-            with stage_tabs[stage_index]:
-                st.subheader(stage)
+            if stage == selected_stage:
+                st.subheader(f"PHASE {stage_index + 1:02d}  ·  {stage.split('. ', 1)[1]}")
                 st.caption("Select a value-chain node, enter the supplier proposal line by line, then review the calculated cost and business impact.")
                 node_names = [x[0] for x in nodes]
                 selected = st.selectbox("Value-chain node", node_names, key=f"vc_node_select_{stage_index}")
