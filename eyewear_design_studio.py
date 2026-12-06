@@ -172,7 +172,7 @@ def render_glora_design_studio():
 
     st.markdown("---")
     st.subheader("Explore each design universe")
-    st.caption("Open a model to refine its creative direction, record D Marjan feedback, attach the real reference image and track development.")
+    st.caption("Open a model to refine its creative direction, record D Marjan feedback, build a multi-photo reference gallery and track development.")
 
     for model in MODELS:
         mid = model["id"]
@@ -181,27 +181,60 @@ def render_glora_design_studio():
         with st.expander(f"MODEL {mid}  ·  {item['name']}  —  {item.get('subtitle','')}", expanded=(mid == "01")):
             left, right = st.columns([1, 1.65], gap="large")
             with left:
-                if image_path.exists():
-                    st.image(str(image_path), use_container_width=True)
+                model_image_dir = IMAGE_DIR / f"model_{mid}_{item['name'].lower().replace(' ', '_')}"
+                model_image_dir.mkdir(parents=True, exist_ok=True)
+                uploaded_files = st.file_uploader(
+                    f"Add photos · Model {mid}", type=["jpg", "jpeg", "png", "webp"],
+                    accept_multiple_files=True, key=f"glora_images_{mid}",
+                    help="Select several angles or lifestyle photos for this model."
+                )
+                if uploaded_files:
+                    for uploaded in uploaded_files:
+                        safe_name = Path(uploaded.name).name
+                        target = model_image_dir / safe_name
+                        image_bytes = uploaded.getvalue()
+                        if not target.exists() or target.read_bytes() != image_bytes:
+                            target.write_bytes(image_bytes)
+                    st.success(f"{len(uploaded_files)} photo(s) received for Model {mid}.")
+                gallery_files = sorted(
+                    [p for p in model_image_dir.iterdir() if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}],
+                    key=lambda p: p.name.lower()
+                )
+                # Keep compatibility with images uploaded through the previous single-image field.
+                legacy_image = IMAGE_DIR / item.get("image", model["image"])
+                if not gallery_files and legacy_image.exists():
+                    gallery_files = [legacy_image]
+                selected_key = f"glora_selected_image_{mid}"
+                available_names = [p.name for p in gallery_files]
+                if gallery_files:
+                    current_name = st.session_state.get(selected_key, available_names[0])
+                    if current_name not in available_names:
+                        current_name = available_names[0]
+                    selected_path = next(p for p in gallery_files if p.name == current_name)
+                    st.image(str(selected_path), use_container_width=True)
+                    st.caption(f"{gallery_files.index(selected_path) + 1} / {len(gallery_files)} · {selected_path.name}")
+                    if len(gallery_files) > 1:
+                        st.caption("Select a thumbnail to change the main image")
+                        thumb_cols = st.columns(min(len(gallery_files), 4))
+                        for idx, photo in enumerate(gallery_files):
+                            with thumb_cols[idx % len(thumb_cols)]:
+                                st.image(str(photo), use_container_width=True)
+                                if st.button(
+                                    f"View {idx + 1}", key=f"glora_thumb_{mid}_{idx}",
+                                    type="primary" if photo.name == current_name else "secondary",
+                                    use_container_width=True
+                                ):
+                                    st.session_state[selected_key] = photo.name
+                                    st.rerun()
                 else:
                     st.markdown(f"""
                     <div class="glora-card" style="min-height:210px;display:flex;flex-direction:column;justify-content:center;text-align:center;">
                       <div class="glora-number">REFERENCE {mid}</div>
                       <div class="glora-model">{item['name']}</div>
-                      <div class="glora-muted">Add the reference photo below</div>
+                      <div class="glora-muted">Add the original reference photos above</div>
                     </div>
                     """, unsafe_allow_html=True)
-                uploaded = st.file_uploader(
-                    f"Reference image · Model {mid}", type=["jpg","jpeg","png","webp"],
-                    key=f"glora_image_{mid}"
-                )
-                if uploaded is not None:
-                    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-                    suffix = Path(uploaded.name).suffix.lower() or ".jpg"
-                    target = IMAGE_DIR / f"model_{mid}{suffix}"
-                    target.write_bytes(uploaded.getvalue())
-                    item["image"] = target.name
-                    st.image(uploaded.getvalue(), caption="New reference preview", use_container_width=True)
+                st.caption(f"Gallery folder: data/glora_design_images/model_{mid}_{item['name'].lower().replace(' ', '_')}/")
             with right:
                 st.markdown(f"<div class='glora-number'>{item['family']}</div><div class='glora-model'>{item['name']}</div><div class='glora-muted'>{item['subtitle']}</div>", unsafe_allow_html=True)
                 st.markdown("**Creative direction**")
@@ -234,7 +267,7 @@ def render_glora_design_studio():
     - **Quality before decoration:** validate fit, hinges, finish, weight and lens documentation before committing to stock.
     - **Small first selection:** shortlist five real D Marjan SKUs, sample them, then choose the strongest two or three for a controlled first test.
     """)
-    st.info("The images shared in this conversation are not yet stored in the deployed repository. Upload each original reference in its matching model panel once this page is available; the studio will preview and save it in the app's data folder. Hosting rebuilds may reset local files, so use the export below as a backup.")
+    st.info("Each model now supports a multi-photo gallery. Upload several original photos in the matching model panel; they are stored in that model’s own folder and displayed as a large main image with selectable thumbnails. Hosting rebuilds may reset local files, so keep a local backup of your originals.")
 
     if st.button("Save all design changes", type="primary", use_container_width=True):
         _save_state(state)
