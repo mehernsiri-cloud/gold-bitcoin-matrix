@@ -173,8 +173,9 @@ def _default_rows(node: str) -> pd.DataFrame:
         "Service / cost item", "Provider", "Deliverable / scope", "Pricing model",
         "Fee (AED)", "Target fee (AED)", "Units / month", "Months", "Quantity", "Quote status"
     ])
-    frame["Actual fee (AED)"] = 0.0
-    frame["Actual provider"] = ""
+    # Seed provisional comparison values at 20% of forecast; these are not real invoices.
+    frame["Actual fee (AED)"] = pd.to_numeric(frame["Fee (AED)"], errors="coerce").fillna(0) * 0.20
+    frame["Actual provider"] = "Provisional assumption (20% of forecast)"
     return frame
 
 def _load_state():
@@ -242,6 +243,21 @@ def _load_state():
             )
             if is_legacy_placeholder:
                 store[node] = _default_rows(node).to_dict("records")
+                continue
+
+            # One-time migration: populate blank Actual values from 20% of the
+            # corresponding Forecast. Preserve any non-zero user-entered Actual.
+            if "Actual fee (AED)" not in frame.columns:
+                frame["Actual fee (AED)"] = 0.0
+            actual_values = pd.to_numeric(frame["Actual fee (AED)"], errors="coerce").fillna(0)
+            missing_actual = actual_values <= 0
+            frame.loc[missing_actual, "Actual fee (AED)"] = fee_values.loc[missing_actual] * 0.20
+            if "Actual provider" not in frame.columns:
+                frame["Actual provider"] = ""
+            provider_values = frame["Actual provider"].fillna("").astype(str)
+            provider_values.loc[missing_actual] = "Provisional assumption (20% of forecast)"
+            frame["Actual provider"] = provider_values
+            store[node] = frame.to_dict("records")
     st.session_state["vc_scenario_data"] = store
 
 def _save_state():
@@ -468,7 +484,7 @@ def render_independent_value_chain_dashboard():
 
                 if selected in node_names:
                     st.markdown("### Business activity baseline")
-                    st.caption("One simplified theoretical baseline per activity. Enter forecast and actual figures, then track variance and progress. No provider comparison or duplicate cost entry.")
+                    st.caption("One simplified theoretical baseline per activity. Actual fields are prefilled at 20% of Forecast as provisional planning assumptions (not paid invoices or confirmed quotes). Replace them with real figures when available. No provider comparison or duplicate cost entry.")
 
                     forecast_rows = []
                     actual_rows = []
@@ -485,7 +501,7 @@ def render_independent_value_chain_dashboard():
                                     key=f"vc_forecast_fee_{selected}_{idx}")
                             with actual_col:
                                 actual_fee = st.number_input(
-                                    "Actual fee / rate (0 = not entered)",
+                                    "Actual / provisional fee / rate (0 = not entered)",
                                     min_value=0.0, step=50.0,
                                     value=float(df.loc[idx, "Actual fee (AED)"]),
                                     key=f"vc_actual_fee_{selected}_{idx}")
