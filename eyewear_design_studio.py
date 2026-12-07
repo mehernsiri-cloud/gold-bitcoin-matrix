@@ -211,14 +211,14 @@ def render_glora_design_studio():
                     if current_name not in available_names:
                         current_name = available_names[0]
                     selected_path = next(p for p in gallery_files if p.name == current_name)
-                    st.image(str(selected_path), use_container_width=True)
+                    st.image(str(selected_path), width=520)
                     st.caption(f"{gallery_files.index(selected_path) + 1} / {len(gallery_files)} · {selected_path.name}")
                     if len(gallery_files) > 1:
                         st.caption("Select a thumbnail to change the main image")
                         thumb_cols = st.columns(min(len(gallery_files), 4))
                         for idx, photo in enumerate(gallery_files):
                             with thumb_cols[idx % len(thumb_cols)]:
-                                st.image(str(photo), use_container_width=True)
+                                st.image(str(photo), width=120)
                                 if st.button(
                                     f"View {idx + 1}", key=f"glora_thumb_{mid}_{idx}",
                                     type="primary" if photo.name == current_name else "secondary",
