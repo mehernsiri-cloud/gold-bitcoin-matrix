@@ -80,7 +80,15 @@ def require_dashboard_password():
     st.stop()
 
 
-require_dashboard_password()
+# -------------------------------------------------------------------
+# DASHBOARD PASSWORD GATE
+# Temporarily disabled. Set ENABLE_DASHBOARD_PASSWORD = True to reactivate
+# the existing password protection without rebuilding the login mechanism.
+# -------------------------------------------------------------------
+ENABLE_DASHBOARD_PASSWORD = False
+
+if ENABLE_DASHBOARD_PASSWORD:
+    require_dashboard_password()
 
 # --- Optional Auto Refresh Setup ---
 try:
