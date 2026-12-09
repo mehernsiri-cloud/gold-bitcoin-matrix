@@ -186,6 +186,39 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
             st.warning("Marge contributive inférieure à 25% : marge de sécurité limitée.")
         else:
             st.success("Contribution unitaire positive. Valider les hypothèses avec les devis et ventes réelles.")
+        with st.expander("✏️ Modifier les coûts, le prix ou le statut de ce modèle"):
+            with st.form("glora_edit_product_model_form"):
+                c1,c2,c3 = st.columns(3)
+                edit_name = c1.text_input("Nom du modèle", value=p.get("model_name") or "")
+                edit_sku = c2.text_input("SKU", value=p.get("sku") or "")
+                edit_status = c3.selectbox("Statut", ["draft","sampling","approved","production","active","discontinued"], index=["draft","sampling","approved","production","active","discontinued"].index(p.get("status","draft")) if p.get("status","draft") in ["draft","sampling","approved","production","active","discontinued"] else 0)
+                c1,c2,c3,c4 = st.columns(4)
+                edit_factory = c1.number_input("Factory / paire", min_value=0.0, value=float(p.get("factory_unit_cost") or 0), step=1.0)
+                edit_inbound = c2.number_input("Transport & import / paire", min_value=0.0, value=float(p.get("inbound_unit_cost") or 0), step=1.0)
+                edit_packaging = c3.number_input("Packaging / paire", min_value=0.0, value=float(p.get("packaging_unit_cost") or 0), step=1.0)
+                edit_other = c4.number_input("Autres coûts / paire", min_value=0.0, value=float(p.get("other_unit_cost") or 0), step=1.0)
+                c1,c2,c3,c4 = st.columns(4)
+                edit_retail = c1.number_input("Prix public TTC", min_value=0.0, value=float(p.get("retail_price") or 0), step=5.0)
+                edit_moq = c2.number_input("MOQ", min_value=0, value=int(p.get("moq") or 0), step=50)
+                edit_units = c3.number_input("Ventes cibles / mois", min_value=0, value=int(p.get("target_units_month") or 0), step=10)
+                edit_vat = c4.number_input("TVA (%)", min_value=0.0, max_value=30.0, value=float(p.get("vat_rate") or 0), step=.5)
+                c1,c2,c3,c4 = st.columns(4)
+                edit_returns = c1.number_input("Retours (%)", min_value=0.0, max_value=100.0, value=float(p.get("returns_rate") or 0), step=.5)
+                edit_payment = c2.number_input("Frais paiement (%)", min_value=0.0, max_value=30.0, value=float(p.get("payment_fee_pct") or 0), step=.25)
+                edit_platform = c3.number_input("Frais plateforme (%)", min_value=0.0, max_value=30.0, value=float(p.get("platform_fee_pct") or 0), step=.25)
+                edit_cac = c4.number_input("CAC / commande", min_value=0.0, value=float(p.get("marketing_cac") or 0), step=1.0)
+                edit_notes = st.text_area("Notes", value=p.get("notes") or "")
+                if st.form_submit_button("💾 Mettre à jour ce modèle", use_container_width=True):
+                    client.table("product_models").update({
+                        "model_name":edit_name.strip(),"sku":edit_sku,"status":edit_status,
+                        "factory_unit_cost":edit_factory,"inbound_unit_cost":edit_inbound,
+                        "packaging_unit_cost":edit_packaging,"other_unit_cost":edit_other,
+                        "retail_price":edit_retail,"moq":int(edit_moq),"target_units_month":int(edit_units),
+                        "vat_rate":edit_vat,"returns_rate":edit_returns,"payment_fee_pct":edit_payment,
+                        "platform_fee_pct":edit_platform,"marketing_cac":edit_cac,"notes":edit_notes,
+                    }).eq("id",p["id"]).execute()
+                    st.success("Modèle mis à jour dans Supabase.")
+                    st.rerun()
     else:
         st.info("Ajoute tes premiers modèles et prix usine pour commencer la comparaison de rentabilité.")
 
