@@ -85,7 +85,7 @@ def require_dashboard_password():
 # Temporarily disabled. Set ENABLE_DASHBOARD_PASSWORD = True to reactivate
 # the existing password protection without rebuilding the login mechanism.
 # -------------------------------------------------------------------
-ENABLE_DASHBOARD_PASSWORD = False
+ENABLE_DASHBOARD_PASSWORD = True
 
 if ENABLE_DASHBOARD_PASSWORD:
     require_dashboard_password()
