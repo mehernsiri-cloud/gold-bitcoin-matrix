@@ -53,7 +53,7 @@ def _money(value: Any, currency: str = "AED") -> str:
 def _inject_style():
     st.markdown("""
     <style>
-    .block-container{padding-top:1.35rem;padding-bottom:2rem;max-width:1500px}
+    .block-container{width:100%;max-width:none;padding-top:1.35rem;padding-bottom:2rem;padding-left:clamp(1rem,2.2vw,2.25rem);padding-right:clamp(1rem,2.2vw,2.25rem)}
     [data-testid="stMetric"]{background:linear-gradient(135deg,#fff 0%,#f4f7ff 100%);border:1px solid #e8eaf5;padding:13px 15px;border-radius:15px;box-shadow:0 3px 12px rgba(37,45,90,.045)}
     [data-testid="stMetricLabel"]{font-size:.78rem;color:#69728a}
     [data-testid="stMetricValue"]{font-size:1.45rem;font-weight:750;color:#202744}
