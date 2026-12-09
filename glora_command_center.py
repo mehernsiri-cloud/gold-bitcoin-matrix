@@ -178,7 +178,18 @@ def render_glora_command_center():
                 b.metric("Progression", f"{pct:.0f}%")
                 st.progress(int(pct))
                 if phase_tasks:
-                    st.caption(" · ".join([f"{STATUS_LABELS.get(t.get('status'),t.get('status'))}: {t.get('title')}" for t in phase_tasks[:5]]))
+                    detail_rows = [{
+                        "Tâche": t.get("title"),
+                        "Catégorie": t.get("task_category") or "—",
+                        "Objectif": t.get("objective") or t.get("description") or "—",
+                        "Livrable attendu": t.get("deliverable") or "—",
+                        "Critère de validation": t.get("acceptance_criteria") or "—",
+                        "Priorité": t.get("priority"),
+                        "Statut": STATUS_LABELS.get(t.get("status"), t.get("status")),
+                        "Temps estimé (h)": t.get("estimated_hours"),
+                        "Échéance": t.get("due_date") or "—",
+                    } for t in phase_tasks]
+                    st.dataframe(pd.DataFrame(detail_rows), use_container_width=True, hide_index=True)
                 with st.expander("Modifier la phase"):
                     with st.form(f"phase_{phase['id']}"):
                         phase_status = st.selectbox("Statut", ["not_started","in_progress","completed","blocked"], index=["not_started","in_progress","completed","blocked"].index(phase.get("status","not_started")))
