@@ -233,9 +233,9 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
         c1,c2,c3 = st.columns(3)
         price = c1.number_input("Prix moyen TTC", min_value=0.0, value=float(assumptions.get("average_retail_price",0)), step=5.0)
         landed = c2.number_input("Coût rendu moyen / paire", min_value=0.0, value=float(assumptions.get("average_landed_cost",0)), step=1.0)
-        fixed = c3.number_input("Charges fixes mensuelles", min_value=0.0, value=float(assumptions.get("monthly_fixed_costs",0)), step=50.0)
+        fixed = c3.number_input("Autres charges fixes / mois (hors abonnements)", min_value=0.0, value=float(assumptions.get("monthly_fixed_costs",0)), step=50.0)
         c1,c2,c3 = st.columns(3)
-        launch_costs = c1.number_input("Coûts de lancement ponctuels", min_value=0.0, value=float(assumptions.get("launch_setup_costs",0)), step=100.0)
+        launch_costs = c1.number_input("Autres coûts de lancement (hors dépenses saisies)", min_value=0.0, value=float(assumptions.get("launch_setup_costs",0)), step=100.0)
         opening_cash = c2.number_input("Trésorerie initiale disponible", min_value=0.0, value=float(assumptions.get("opening_cash",20000)), step=500.0)
         vat = c3.number_input("TVA moyenne (%)", min_value=0.0, max_value=30.0, value=float(assumptions.get("vat_rate",5)), step=.5)
         c1,c2,c3,c4 = st.columns(4)
@@ -267,19 +267,29 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
         variable = landed + net*(float(a.get("payment_fee_pct") or 0)+float(a.get("platform_fee_pct") or 0))/100 + float(a.get("marketing_cac") or 0)
         net_revenue_per_unit = net*(1-returns/100)
         contribution = net_revenue_per_unit-variable
-        fixed = float(a.get("monthly_fixed_costs") or 0)
+        cur = a.get("currency","AED")
+        subscription_monthly = sum(
+            float(x.get("amount") or 0) / (12 if x.get("billing_frequency") == "yearly" else 3 if x.get("billing_frequency") == "quarterly" else 1)
+            for x in subscriptions
+            if x.get("status") == "active" and x.get("currency") == cur and x.get("billing_frequency") in ("monthly","quarterly","yearly")
+        )
+        recorded_oneoff = sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type") == "one_time" and x.get("currency") == cur)
+        fixed = float(a.get("monthly_fixed_costs") or 0) + subscription_monthly
         monthly_contribution = contribution*units
         monthly_ebitda = monthly_contribution-fixed
         break_even = fixed/contribution if contribution>0 else None
-        launch = float(a.get("launch_setup_costs") or 0)
+        launch = float(a.get("launch_setup_costs") or 0) + recorded_oneoff
         opening_cash = float(a.get("opening_cash") or 0)
         horizon = int(a.get("forecast_months") or 12)
-        cur = a.get("currency","AED")
         m1,m2,m3,m4 = st.columns(4)
         m1.metric("CA mensuel TTC", f"{price*units:,.0f} {cur}")
         m2.metric("Contribution / mois", f"{monthly_contribution:,.0f} {cur}", f"{contribution:,.2f} / paire")
         m3.metric("Résultat opérationnel mensuel", f"{monthly_ebitda:,.0f} {cur}")
         m4.metric("Break-even", f"{break_even:,.0f} paires/mois" if break_even is not None else "Non atteint")
+        s1,s2,s3 = st.columns(3)
+        s1.metric("Abonnements actifs intégrés / mois", f"{subscription_monthly:,.0f} {cur}")
+        s2.metric("Dépenses ponctuelles intégrées", f"{recorded_oneoff:,.0f} {cur}")
+        s3.metric("Charges fixes totales / mois", f"{fixed:,.0f} {cur}")
         if contribution <= 0:
             st.error("Chaque vente détruit de la valeur dans ce scénario. Ajuster le prix, les coûts ou le CAC.")
         elif monthly_ebitda < 0:
@@ -296,4 +306,4 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
         forecast=pd.DataFrame(monthly_rows)
         st.plotly_chart(px.line(forecast,x="Mois",y=["Chiffre d'affaires TTC","Résultat opérationnel","Trésorerie estimée"],markers=True,title="Projection financière mensuelle"),use_container_width=True)
         st.dataframe(forecast.style.format({"Chiffre d'affaires TTC":"{:,.0f}","Résultat opérationnel":"{:,.0f}","Trésorerie estimée":"{:,.0f}"}),use_container_width=True,hide_index=True)
-        st.caption("P&L indicatif : hors impôt sur les sociétés, frais financiers, variations de stock, délais d'encaissement, amortissements et coûts non saisis. La trésorerie suppose des encaissements et décaissements dans le même mois.")
+        st.caption("Le P&L intègre automatiquement les abonnements actifs et dépenses ponctuelles déjà enregistrés dans la même devise. Les autres charges fixes et coûts de lancement se saisissent ici. Modèle indicatif : hors impôt sur les sociétés, frais financiers, variations de stock, délais d'encaissement et amortissements.")
