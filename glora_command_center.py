@@ -1,0 +1,370 @@
+"""GLORA Command Center — persistent project cockpit powered by Supabase."""
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+from supabase import create_client
+
+PROJECT_SLUG = "glora"
+PHASE_COLORS = ["#6C63FF", "#20BFA9", "#F5A623", "#E76F8A", "#4299E1", "#8B5CF6", "#16A085"]
+STATUS_LABELS = {
+    "not_started": "À démarrer", "in_progress": "En cours", "waiting": "En attente",
+    "blocked": "Bloqué", "completed": "Terminé", "cancelled": "Annulé",
+    "received": "Reçu", "requested": "Demandé", "under_review": "À analyser",
+    "negotiating": "Négociation", "accepted": "Accepté", "rejected": "Refusé",
+    "expired": "Expiré", "active": "Actif", "paused": "En pause",
+    "to_decide": "À décider", "decided": "Décidé", "revisited": "À revoir",
+}
+
+def _client():
+    try:
+        cfg = st.secrets
+        url = cfg.get("SUPABASE_URL", "")
+        key = cfg.get("SUPABASE_SECRET_KEY", "") or cfg.get("SUPABASE_SERVICE_ROLE_KEY", "")
+        if not url or not key:
+            return None, "Configuration manquante : ajoute SUPABASE_URL et SUPABASE_SECRET_KEY dans Streamlit Secrets."
+        return create_client(str(url), str(key)), None
+    except Exception as exc:
+        return None, f"Connexion Supabase indisponible : {exc}"
+
+def _rows(client, table: str, project_id: str | None = None, order: str = "created_at"):
+    q = client.table(table).select("*")
+    if project_id:
+        q = q.eq("project_id", project_id)
+    try:
+        result = q.order(order, desc=True).execute()
+        return result.data or []
+    except Exception as exc:
+        st.warning(f"Lecture {table} : {exc}")
+        return []
+
+def _money(value: Any, currency: str = "EUR") -> str:
+    try:
+        return f"{float(value):,.0f} {currency}"
+    except (TypeError, ValueError):
+        return "—"
+
+def _inject_style():
+    st.markdown("""
+    <style>
+    .block-container{padding-top:1.35rem;padding-bottom:2rem;max-width:1500px}
+    [data-testid="stMetric"]{background:linear-gradient(135deg,#fff 0%,#f4f7ff 100%);border:1px solid #e8eaf5;padding:13px 15px;border-radius:15px;box-shadow:0 3px 12px rgba(37,45,90,.045)}
+    [data-testid="stMetricLabel"]{font-size:.78rem;color:#69728a}
+    [data-testid="stMetricValue"]{font-size:1.45rem;font-weight:750;color:#202744}
+    div[data-testid="stTabs"] button{font-weight:650}
+    .glora-hero{padding:21px 24px;border-radius:20px;background:linear-gradient(110deg,#28234f 0%,#5147a7 48%,#20a995 100%);color:white;margin-bottom:16px}
+    .glora-hero h2{color:white;margin:0;font-size:1.65rem}
+    .glora-hero p{color:#e8eaff;margin:.35rem 0 0 0}
+    .phase-card{padding:13px 15px;border-radius:14px;background:#fff;border:1px solid #e9ebf4;margin-bottom:8px}
+    .small-muted{font-size:.82rem;color:#737b90}
+    </style>
+    """, unsafe_allow_html=True)
+
+def _progress(df: pd.DataFrame) -> float:
+    if df.empty:
+        return 0.0
+    done = (df["status"] == "completed").sum()
+    return float(done / len(df) * 100)
+
+def render_glora_command_center():
+    _inject_style()
+    st.markdown('<div class="glora-hero"><h2>GLORA · Business Command Center</h2><p>One cockpit to plan, decide, track costs and protect your founder time.</p></div>', unsafe_allow_html=True)
+    client, error = _client()
+    if error:
+        st.error(error)
+        st.info("Ajoute les secrets dans Streamlit Cloud → Manage app → Settings → Secrets. La clé secrète reste côté serveur, jamais dans GitHub.")
+        st.code('SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"\nSUPABASE_SECRET_KEY = "sb_secret_..."', language="toml")
+        return
+
+    projects = client.table("projects").select("*").eq("slug", PROJECT_SLUG).limit(1).execute().data or []
+    if not projects:
+        st.error("Projet GLORA introuvable dans Supabase. Vérifie le seed du projet.")
+        return
+    project = projects[0]
+    pid = project["id"]
+    phases = _rows(client, "phases", pid, "position")
+    phases = sorted(phases, key=lambda x: x.get("position", 0))
+    tasks = _rows(client, "tasks", pid)
+    suppliers = _rows(client, "suppliers", pid)
+    quotes = _rows(client, "supplier_quotes", pid)
+    expenses = _rows(client, "expenses", pid, "expense_date")
+    subscriptions = _rows(client, "subscriptions", pid)
+    time_entries = _rows(client, "time_entries", pid, "entry_date")
+    decisions = _rows(client, "decisions", pid)
+    ideas = _rows(client, "ideas", pid)
+
+    task_df = pd.DataFrame(tasks)
+    quote_df = pd.DataFrame(quotes)
+    expense_df = pd.DataFrame(expenses)
+    time_df = pd.DataFrame(time_entries)
+    subscription_df = pd.DataFrame(subscriptions)
+    phase_df = pd.DataFrame(phases)
+
+    total_tasks = len(tasks)
+    completed = sum(1 for t in tasks if t.get("status") == "completed")
+    overdue = sum(1 for t in tasks if t.get("due_date") and t.get("due_date") < date.today().isoformat() and t.get("status") not in ("completed", "cancelled"))
+    hours = sum(float(x.get("duration_minutes") or 0) for x in time_entries) / 60
+    oneoff = sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type") == "one_time" and x.get("currency") == "EUR")
+    monthly_subs = sum(float(x.get("amount") or 0) * (12 if x.get("billing_frequency") == "yearly" else 4 if x.get("billing_frequency") == "quarterly" else 1 if x.get("billing_frequency") == "monthly" else 0) for x in subscriptions if x.get("status") == "active" and x.get("currency") == "EUR")
+    quote_received = sum(1 for x in quotes if x.get("status") in ("received", "under_review", "negotiating", "accepted"))
+    progress = _progress(task_df)
+
+    st.caption(f"Workspace · {project.get('name','GLORA')} · {len(phases)} phases · Supabase connected")
+    k = st.columns(5)
+    k[0].metric("Roadmap progress", f"{progress:.0f}%", f"{completed}/{total_tasks} tâches")
+    k[1].metric("Prestataires", len(suppliers), f"{quote_received} devis reçus / suivis")
+    k[2].metric("Dépenses ponctuelles", _money(oneoff))
+    k[3].metric("Charges mensuelles", _money(monthly_subs))
+    k[4].metric("Temps investi", f"{hours:.1f} h", f"{overdue} tâche(s) en retard" if overdue else "Aucun retard détecté")
+
+    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance", "🧠 Décisions & idées"])
+
+    with tabs[0]:
+        left, right = st.columns([1.35, 1])
+        with left:
+            st.subheader("Avancement des 7 phases")
+            if phases:
+                for i, phase in enumerate(phases):
+                    phase_tasks = [t for t in tasks if t.get("phase_id") == phase["id"]]
+                    pct = _progress(pd.DataFrame(phase_tasks))
+                    color = PHASE_COLORS[i % len(PHASE_COLORS)]
+                    label = STATUS_LABELS.get(phase.get("status"), phase.get("status", "À démarrer"))
+                    st.markdown(f'<div class="phase-card"><div style="display:flex;justify-content:space-between;gap:12px"><b style="color:{color}">{i+1:02d} · {phase["name"]}</b><span class="small-muted">{label} · {pct:.0f}%</span></div></div>', unsafe_allow_html=True)
+                    st.progress(int(pct))
+            else:
+                st.info("Les phases de lancement apparaîtront ici.")
+        with right:
+            st.subheader("Répartition des tâches")
+            if tasks:
+                counts = task_df["status"].value_counts().rename_axis("Statut").reset_index(name="Nombre")
+                counts["Statut"] = counts["Statut"].map(lambda x: STATUS_LABELS.get(x, x))
+                fig = px.pie(counts, names="Statut", values="Nombre", hole=.68,
+                             color_discrete_sequence=["#20BFA9","#6C63FF","#F5A623","#E76F8A","#4299E1","#B9C1D5"])
+                fig.update_layout(height=280, margin=dict(t=10,b=10,l=5,r=5), showlegend=True)
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("Aucune tâche enregistrée. Commence par alimenter la roadmap.")
+            st.subheader("À surveiller")
+            st.metric("Décisions en attente", sum(1 for x in decisions if x.get("status") == "to_decide"))
+            st.metric("Devis à comparer", sum(1 for x in quotes if x.get("status") in ("received", "under_review", "negotiating")))
+            st.metric("Idées capturées", len(ideas))
+        st.subheader("Prochaines tâches prioritaires")
+        upcoming = [t for t in tasks if t.get("status") not in ("completed", "cancelled")]
+        upcoming.sort(key=lambda t: ({"critical":0,"high":1,"medium":2,"low":3}.get(t.get("priority"),2), t.get("due_date") or "9999"))
+        if upcoming:
+            st.dataframe(pd.DataFrame([{"Tâche":t.get("title"),"Phase":next((p["name"] for p in phases if p["id"]==t.get("phase_id")),"—"),"Priorité":t.get("priority"),"Statut":STATUS_LABELS.get(t.get("status"),t.get("status")),"Échéance":t.get("due_date") or "—"} for t in upcoming[:8]]), use_container_width=True, hide_index=True)
+        else:
+            st.info("Aucune tâche prioritaire pour le moment.")
+
+    with tabs[1]:
+        st.subheader("Roadmap de lancement · les 7 étapes")
+        st.caption("Structure initiale du lancement GLORA. Les dates, statuts et tâches seront affinés à mesure que tu reçois les offres.")
+        for i, phase in enumerate(phases):
+            phase_tasks = [t for t in tasks if t.get("phase_id") == phase["id"]]
+            pct = _progress(pd.DataFrame(phase_tasks))
+            with st.container(border=True):
+                a, b = st.columns([4,1])
+                a.markdown(f"**{i+1}. {phase['name']}**")
+                a.caption(phase.get("description") or "")
+                b.metric("Progression", f"{pct:.0f}%")
+                st.progress(int(pct))
+                if phase_tasks:
+                    st.caption(" · ".join([f"{STATUS_LABELS.get(t.get('status'),t.get('status'))}: {t.get('title')}" for t in phase_tasks[:5]]))
+                with st.expander("Modifier la phase"):
+                    with st.form(f"phase_{phase['id']}"):
+                        phase_status = st.selectbox("Statut", ["not_started","in_progress","completed","blocked"], index=["not_started","in_progress","completed","blocked"].index(phase.get("status","not_started")))
+                        start = st.date_input("Date de début", value=date.fromisoformat(phase["start_date"]) if phase.get("start_date") else None, key=f"ps_{phase['id']}")
+                        target = st.date_input("Date cible", value=date.fromisoformat(phase["target_date"]) if phase.get("target_date") else None, key=f"pt_{phase['id']}")
+                        if st.form_submit_button("Enregistrer la phase"):
+                            client.table("phases").update({"status":phase_status,"start_date":start.isoformat() if start else None,"target_date":target.isoformat() if target else None}).eq("id",phase["id"]).execute()
+                            st.success("Phase mise à jour."); st.rerun()
+
+        st.markdown("#### Ajouter une tâche à une phase")
+        with st.form("new_glora_task", clear_on_submit=True):
+            title = st.text_input("Nom de la tâche *", placeholder="Ex. Valider le prix unitaire et le MOQ de la factory")
+            phase_id = st.selectbox("Phase", options=[p["id"] for p in phases], format_func=lambda x: next(p["name"] for p in phases if p["id"]==x))
+            c1,c2,c3 = st.columns(3)
+            priority = c1.selectbox("Priorité",["low","medium","high","critical"],index=2)
+            status = c2.selectbox("Statut",["not_started","in_progress","waiting","blocked","completed"])
+            due = c3.date_input("Échéance",value=None)
+            description = st.text_area("Description / résultat attendu")
+            if st.form_submit_button("＋ Ajouter la tâche", use_container_width=True):
+                if title.strip():
+                    client.table("tasks").insert({"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":description,"priority":priority,"status":status,"due_date":due.isoformat() if due else None}).execute()
+                    st.success("Tâche ajoutée."); st.rerun()
+                else: st.error("Le nom de la tâche est obligatoire.")
+
+    with tabs[2]:
+        st.subheader("Tâches, charge de travail et temps fondateur")
+        with st.expander("＋ Nouvelle tâche", expanded=False):
+            with st.form("task_add_detail", clear_on_submit=True):
+                title = st.text_input("Intitulé *")
+                phase_id = st.selectbox("Phase associée", [p["id"] for p in phases], format_func=lambda x: next(p["name"] for p in phases if p["id"]==x))
+                c1,c2,c3 = st.columns(3)
+                priority = c1.selectbox("Priorité",["low","medium","high","critical"],index=2)
+                estimated = c2.number_input("Temps estimé (heures)",min_value=0.0,step=.5)
+                due = c3.date_input("Date cible",value=None,key="task_detail_due")
+                desc = st.text_area("Description, objectif et livrable")
+                if st.form_submit_button("Enregistrer la tâche"):
+                    if title.strip():
+                        client.table("tasks").insert({"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":desc,"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}).execute()
+                        st.success("Tâche enregistrée."); st.rerun()
+        if tasks:
+            task_view = pd.DataFrame([{"Tâche":t.get("title"),"Phase":next((p["name"] for p in phases if p["id"]==t.get("phase_id")),"—"),"Priorité":t.get("priority"),"Statut":STATUS_LABELS.get(t.get("status"),t.get("status")),"Heures prévues":t.get("estimated_hours"),"Échéance":t.get("due_date")} for t in tasks])
+            st.dataframe(task_view,use_container_width=True,hide_index=True)
+            with st.expander("Mettre à jour un statut"):
+                selected = st.selectbox("Tâche", [t["id"] for t in tasks], format_func=lambda x: next(t["title"] for t in tasks if t["id"]==x))
+                new_status = st.selectbox("Nouveau statut",["not_started","in_progress","waiting","blocked","completed","cancelled"])
+                if st.button("Mettre à jour le statut"):
+                    client.table("tasks").update({"status":new_status,"completed_at":datetime.now().isoformat() if new_status=="completed" else None}).eq("id",selected).execute()
+                    st.success("Statut actualisé."); st.rerun()
+        st.markdown("#### Saisir du temps passé")
+        with st.form("time_entry_form", clear_on_submit=True):
+            activity = st.text_input("Activité *",placeholder="Ex. Analyse du devis factory")
+            task_options = [""] + [t["id"] for t in tasks]
+            task_id = st.selectbox("Tâche liée (facultatif)",task_options,format_func=lambda x: "Aucune" if not x else next(t["title"] for t in tasks if t["id"]==x))
+            c1,c2 = st.columns(2)
+            duration = c1.number_input("Durée (minutes)",min_value=1,value=60,step=15)
+            entry_date = c2.date_input("Date",value=date.today())
+            if st.form_submit_button("＋ Enregistrer le temps"):
+                if activity.strip():
+                    client.table("time_entries").insert({"project_id":pid,"task_id":task_id or None,"activity":activity.strip(),"duration_minutes":int(duration),"entry_date":entry_date.isoformat()}).execute()
+                    st.success("Temps enregistré."); st.rerun()
+        if time_entries:
+            td = pd.DataFrame(time_entries)
+            td["entry_date"] = pd.to_datetime(td["entry_date"],errors="coerce")
+            td["heures"] = td["duration_minutes"].astype(float)/60
+            chart = td.groupby(td["entry_date"].dt.to_period("W").astype(str),as_index=False)["heures"].sum()
+            fig=px.bar(chart,x="entry_date",y="heures",title="Temps investi par semaine",color="heures",color_continuous_scale=["#B8B4FF","#6C63FF"])
+            fig.update_layout(height=280,showlegend=False)
+            st.plotly_chart(fig,use_container_width=True)
+
+    with tabs[3]:
+        st.subheader("Factory, marketing agencies & providers")
+        st.caption("Centralise les offres reçues. Distingue les coûts ponctuels, récurrents, unitaires et les commissions.")
+        with st.expander("＋ Ajouter un prestataire",expanded=False):
+            with st.form("supplier_form",clear_on_submit=True):
+                name=st.text_input("Nom du prestataire / factory *")
+                c1,c2=st.columns(2)
+                category=c1.selectbox("Catégorie",["Factory / fabricant","Marketing & contenu","Branding / design","Logistique / 3PL","E-commerce / Shopify","Juridique / comptabilité","Partenaire UAE","Autre"])
+                country=c2.text_input("Pays",value="China")
+                contact=st.text_input("Contact / interlocuteur")
+                email=st.text_input("Email")
+                website=st.text_input("Site web")
+                notes=st.text_area("Notes")
+                if st.form_submit_button("Enregistrer le prestataire"):
+                    if name.strip():
+                        client.table("suppliers").insert({"project_id":pid,"name":name.strip(),"service_category":category,"country":country,"contact_name":contact,"email":email,"website":website,"notes":notes}).execute()
+                        st.success("Prestataire ajouté."); st.rerun()
+                    else: st.error("Indique un nom.")
+        with st.expander("＋ Enregistrer un devis / pricing",expanded=True):
+            with st.form("quote_form",clear_on_submit=True):
+                title=st.text_input("Intitulé du devis *",placeholder="Ex. DM-027 · 500 pcs · personnalisation")
+                supplier_options=[""]+[s["id"] for s in suppliers]
+                supplier_id=st.selectbox("Prestataire",supplier_options,format_func=lambda x:"Sélectionner…" if not x else next(s["name"] for s in suppliers if s["id"]==x))
+                c1,c2,c3=st.columns(3)
+                amount=c1.number_input("Montant",min_value=0.0,step=50.0)
+                currency=c2.selectbox("Devise",["AED","USD","EUR","CNY"])
+                quote_type=c3.selectbox("Nature",["one_time","recurring","unit_price","commission","other"])
+                c4,c5=st.columns(2)
+                frequency=c4.selectbox("Facturation",["one_time","monthly","quarterly","yearly","per_order","per_unit","other"])
+                quote_status=c5.selectbox("Statut",["received","under_review","negotiating","accepted","rejected"])
+                scope=st.text_area("Périmètre inclus / quantité / MOQ")
+                notes=st.text_area("Conditions, délais, exclusions et remarques")
+                if st.form_submit_button("＋ Enregistrer le devis",use_container_width=True):
+                    if title.strip():
+                        client.table("supplier_quotes").insert({"project_id":pid,"supplier_id":supplier_id or None,"title":title.strip(),"amount":amount,"currency":currency,"quote_type":quote_type,"billing_frequency":frequency,"status":quote_status,"scope":scope,"notes":notes,"received_date":date.today().isoformat()}).execute()
+                        st.success("Devis enregistré."); st.rerun()
+                    else: st.error("L'intitulé du devis est obligatoire.")
+        if quotes:
+            qrows=[]
+            for q in quotes:
+                sup=next((s["name"] for s in suppliers if s["id"]==q.get("supplier_id")),"—")
+                qrows.append({"Offre":q.get("title"),"Prestataire":sup,"Type":q.get("quote_type"),"Montant":q.get("amount"),"Devise":q.get("currency"),"Statut":STATUS_LABELS.get(q.get("status"),q.get("status")),"Reçu le":q.get("received_date")})
+            st.dataframe(pd.DataFrame(qrows),use_container_width=True,hide_index=True)
+            numeric=[q for q in quotes if q.get("amount") is not None]
+            if numeric:
+                chart=pd.DataFrame([{"Devis":q["title"],"Montant":float(q["amount"]),"Devise":q["currency"]} for q in numeric])
+                chart["Libellé"]=chart["Devis"]+" · "+chart["Devise"]
+                fig=px.bar(chart,x="Montant",y="Libellé",orientation="h",color="Devise",title="Comparaison des montants (à comparer par devise et périmètre)")
+                fig.update_layout(height=max(260,45*len(chart)))
+                st.plotly_chart(fig,use_container_width=True)
+        else:
+            st.info("Aucun devis enregistré. Tu pourras saisir ici les premiers tarifs reçus de la factory et des agences marketing.")
+
+    with tabs[4]:
+        st.subheader("Budget, dépenses et abonnements")
+        budget=float(project.get("initial_budget") or 0)
+        spent=sum(float(x.get("amount") or 0) for x in expenses if x.get("currency")=="EUR")
+        recurring=sum(float(x.get("amount") or 0) for x in subscriptions if x.get("currency")=="EUR" and x.get("status")=="active")
+        a,b,c=st.columns(3)
+        a.metric("Budget initial",_money(budget))
+        b.metric("Dépenses enregistrées",_money(spent),f"{spent/budget*100:.0f}% consommé" if budget else None)
+        c.metric("Solde indicatif",_money(budget-spent))
+        if budget:
+            fig=go.Figure(go.Indicator(mode="gauge+number",value=min(100,spent/budget*100),title={"text":"Consommation du budget"},gauge={"axis":{"range":[0,100]},"bar":{"color":"#6C63FF"},"steps":[{"range":[0,60],"color":"#D9F5ED"},{"range":[60,85],"color":"#FFF0CC"},{"range":[85,100],"color":"#FFE0E7"}]}))
+            fig.update_layout(height=230,margin=dict(t=35,b=10,l=20,r=20))
+            st.plotly_chart(fig,use_container_width=True)
+        with st.expander("＋ Ajouter une dépense",expanded=False):
+            with st.form("expense_form",clear_on_submit=True):
+                title=st.text_input("Dépense *")
+                c1,c2,c3=st.columns(3)
+                amount=c1.number_input("Montant",min_value=0.0,step=25.0)
+                currency=c2.selectbox("Devise",["EUR","AED","USD","CNY"])
+                typ=c3.selectbox("Type",["one_time","recurring","variable"])
+                category=st.text_input("Catégorie",placeholder="Échantillons, branding, juridique…")
+                exp_date=st.date_input("Date",value=date.today())
+                notes=st.text_area("Notes")
+                if st.form_submit_button("Enregistrer la dépense"):
+                    if title.strip():
+                        client.table("expenses").insert({"project_id":pid,"title":title.strip(),"amount":amount,"currency":currency,"expense_type":typ,"category":category,"expense_date":exp_date.isoformat(),"notes":notes}).execute()
+                        st.success("Dépense ajoutée."); st.rerun()
+        with st.expander("＋ Ajouter un abonnement / coût récurrent",expanded=False):
+            with st.form("subscription_form",clear_on_submit=True):
+                name=st.text_input("Service *")
+                c1,c2,c3=st.columns(3)
+                amount=c1.number_input("Montant",min_value=0.0,step=10.0,key="sub_amount")
+                currency=c2.selectbox("Devise",["EUR","AED","USD"])
+                frequency=c3.selectbox("Fréquence",["monthly","quarterly","yearly"])
+                if st.form_submit_button("Enregistrer l'abonnement"):
+                    if name.strip():
+                        client.table("subscriptions").insert({"project_id":pid,"service_name":name.strip(),"amount":amount,"currency":currency,"billing_frequency":frequency}).execute()
+                        st.success("Abonnement ajouté."); st.rerun()
+        if expenses:
+            st.markdown("#### Dépenses enregistrées")
+            st.dataframe(pd.DataFrame([{"Dépense":x.get("title"),"Catégorie":x.get("category"),"Type":x.get("expense_type"),"Montant":x.get("amount"),"Devise":x.get("currency"),"Date":x.get("expense_date")} for x in expenses]),use_container_width=True,hide_index=True)
+        if subscriptions:
+            st.markdown("#### Charges récurrentes")
+            st.dataframe(pd.DataFrame([{"Service":x.get("service_name"),"Montant":x.get("amount"),"Devise":x.get("currency"),"Fréquence":x.get("billing_frequency"),"Statut":x.get("status")} for x in subscriptions]),use_container_width=True,hide_index=True)
+
+    with tabs[5]:
+        st.subheader("Décisions structurantes & idées")
+        with st.expander("＋ Ajouter une décision",expanded=False):
+            with st.form("decision_form",clear_on_submit=True):
+                title=st.text_input("Décision à prendre *")
+                context=st.text_area("Contexte / options")
+                rationale=st.text_area("Critères de décision")
+                if st.form_submit_button("Enregistrer la décision") and title.strip():
+                    client.table("decisions").insert({"project_id":pid,"title":title.strip(),"context":context,"rationale":rationale}).execute()
+                    st.success("Décision ajoutée."); st.rerun()
+        with st.expander("＋ Capturer une idée",expanded=False):
+            with st.form("idea_form",clear_on_submit=True):
+                title=st.text_input("Idée *",key="idea_title")
+                category=st.selectbox("Catégorie",["Produit","Marketing","Opérations","Automatisation","Expansion","Autre"])
+                description=st.text_area("Description",key="idea_description")
+                if st.form_submit_button("Capturer l'idée") and title.strip():
+                    client.table("ideas").insert({"project_id":pid,"title":title.strip(),"category":category,"description":description}).execute()
+                    st.success("Idée capturée."); st.rerun()
+        if decisions:
+            st.markdown("#### Décisions")
+            st.dataframe(pd.DataFrame([{"Sujet":x.get("title"),"Statut":STATUS_LABELS.get(x.get("status"),x.get("status")),"Décision":x.get("decision") or "À compléter"} for x in decisions]),use_container_width=True,hide_index=True)
+        if ideas:
+            st.markdown("#### Backlog d'idées")
+            st.dataframe(pd.DataFrame([{"Idée":x.get("title"),"Catégorie":x.get("category"),"Statut":x.get("status")} for x in ideas]),use_container_width=True,hide_index=True)
+
+    st.caption("GLORA OS · Les montants sont conservés dans leur devise d'origine. Les totaux EUR affichés excluent les devises non converties : aucune conversion implicite n'est appliquée.")
