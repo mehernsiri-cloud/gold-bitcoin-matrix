@@ -152,6 +152,11 @@ try:
 except Exception as eyewear_design_error:
     render_glora_design_studio = None
 
+try:
+    from glora_command_center import render_glora_command_center
+except Exception as glora_command_error:
+    render_glora_command_center = None
+
 # -------------------------------------------------------------------
 # FILE PATHS AND DATA DIRECTORIES
 # -------------------------------------------------------------------
@@ -850,7 +855,7 @@ def generate_summary(asset_df: pd.DataFrame, asset_name: str) -> str:
 # -------------------------------------------------------------------
 menu = st.sidebar.radio(
     "📊 Navigation principale",
-    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "Eyewear Business Simulator", "Eyewear Value Chain Simulator", "GLORA Design Studio", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
+    ["🚨 Critical Alerts", "Financial Intelligence", "Gold & Bitcoin & Devises", "GLORA Command Center", "Eyewear Business Simulator", "Eyewear Value Chain Simulator", "GLORA Design Studio", "Jobs", "Real Estate Bot", "Cars", "Newsletter"],
     index=0
 )
 
@@ -873,6 +878,12 @@ elif menu == "Financial Intelligence":
 
 elif menu == "Gold & Bitcoin & Devises":
     render_market_forecast_dashboard()
+
+elif menu == "GLORA Command Center":
+    if render_glora_command_center is not None:
+        render_glora_command_center()
+    else:
+        st.error("GLORA Command Center could not be loaded. Check glora_command_center.py and its dependencies.")
 
 elif menu == "Eyewear Business Simulator":
     if render_eyewear_business_dashboard is not None:
