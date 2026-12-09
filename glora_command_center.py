@@ -9,6 +9,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from supabase import create_client
+from glora_business_modules import ensure_seed_tasks, render_product_finance
 
 PROJECT_SLUG = "glora"
 PHASE_COLORS = ["#6C63FF", "#20BFA9", "#F5A623", "#E76F8A", "#4299E1", "#8B5CF6", "#16A085"]
@@ -89,6 +90,9 @@ def render_glora_command_center():
     pid = project["id"]
     phases = _rows(client, "phases", pid, "position")
     phases = sorted(phases, key=lambda x: x.get("position", 0))
+    seeded_tasks = ensure_seed_tasks(client, pid, phases)
+    if seeded_tasks:
+        st.success(f"Catalogue GLORA initialisé : {seeded_tasks} tâches prédéfinies ajoutées à la base de données.")
     tasks = _rows(client, "tasks", pid)
     suppliers = _rows(client, "suppliers", pid)
     quotes = _rows(client, "supplier_quotes", pid)
@@ -122,7 +126,7 @@ def render_glora_command_center():
     k[3].metric("Charges mensuelles", _money(monthly_subs))
     k[4].metric("Temps investi", f"{hours:.1f} h", f"{overdue} tâche(s) en retard" if overdue else "Aucun retard détecté")
 
-    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance", "🧠 Décisions & idées"])
+    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance", "🧠 Décisions & idées", "🕶️ Product & P&L"])
 
     with tabs[0]:
         left, right = st.columns([1.35, 1])
@@ -366,5 +370,8 @@ def render_glora_command_center():
         if ideas:
             st.markdown("#### Backlog d'idées")
             st.dataframe(pd.DataFrame([{"Idée":x.get("title"),"Catégorie":x.get("category"),"Statut":x.get("status")} for x in ideas]),use_container_width=True,hide_index=True)
+
+    with tabs[6]:
+        render_product_finance(client, pid, suppliers, expenses, subscriptions)
 
     st.caption("GLORA OS · Les montants sont conservés dans leur devise d'origine. Les totaux EUR affichés excluent les devises non converties : aucune conversion implicite n'est appliquée.")
