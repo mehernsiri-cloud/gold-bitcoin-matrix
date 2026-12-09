@@ -113,8 +113,8 @@ def render_glora_command_center():
     completed = sum(1 for t in tasks if t.get("status") == "completed")
     overdue = sum(1 for t in tasks if t.get("due_date") and t.get("due_date") < date.today().isoformat() and t.get("status") not in ("completed", "cancelled"))
     hours = sum(float(x.get("duration_minutes") or 0) for x in time_entries) / 60
-    oneoff = sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type") == "one_time" and x.get("currency") == "EUR")
-    monthly_subs = sum(float(x.get("amount") or 0) * (12 if x.get("billing_frequency") == "yearly" else 4 if x.get("billing_frequency") == "quarterly" else 1 if x.get("billing_frequency") == "monthly" else 0) for x in subscriptions if x.get("status") == "active" and x.get("currency") == "EUR")
+    oneoff = sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type") == "one_time" and x.get("currency") == "AED")
+    monthly_subs = sum(float(x.get("amount") or 0) * (12 if x.get("billing_frequency") == "yearly" else 4 if x.get("billing_frequency") == "quarterly" else 1 if x.get("billing_frequency") == "monthly" else 0) for x in subscriptions if x.get("status") == "active" and x.get("currency") == "AED")
     quote_received = sum(1 for x in quotes if x.get("status") in ("received", "under_review", "negotiating", "accepted"))
     progress = _progress(task_df)
 
@@ -319,7 +319,7 @@ def render_glora_command_center():
                 supplier_id=st.selectbox("Prestataire",supplier_options,format_func=lambda x:"Sélectionner…" if not x else next(s["name"] for s in suppliers if s["id"]==x))
                 c1,c2,c3=st.columns(3)
                 amount=c1.number_input("Montant",min_value=0.0,step=50.0)
-                currency=c2.selectbox("Devise",["AED","USD","EUR","CNY"])
+                currency=c2.selectbox("Devise",["AED"])
                 quote_type=c3.selectbox("Nature",["one_time","recurring","unit_price","commission","other"])
                 c4,c5=st.columns(2)
                 frequency=c4.selectbox("Facturation",["one_time","monthly","quarterly","yearly","per_order","per_unit","other"])
@@ -335,7 +335,7 @@ def render_glora_command_center():
             qrows=[]
             for q in quotes:
                 sup=next((s["name"] for s in suppliers if s["id"]==q.get("supplier_id")),"—")
-                qrows.append({"Offre":q.get("title"),"Prestataire":sup,"Type":q.get("quote_type"),"Montant":q.get("amount"),"Devise":q.get("currency"),"Statut":STATUS_LABELS.get(q.get("status"),q.get("status")),"Reçu le":q.get("received_date")})
+                qrows.append({"Offre":q.get("title"),"Prestataire":sup,"Type":q.get("quote_type"),"Montant (AED)":q.get("amount"),"Statut":STATUS_LABELS.get(q.get("status"),q.get("status")),"Reçu le":q.get("received_date")})
             st.dataframe(pd.DataFrame(qrows),use_container_width=True,hide_index=True)
             numeric=[q for q in quotes if q.get("amount") is not None]
             if numeric:
@@ -350,8 +350,8 @@ def render_glora_command_center():
     with tabs[4]:
         st.subheader("Budget, dépenses et abonnements")
         budget=float(project.get("initial_budget") or 0)
-        spent=sum(float(x.get("amount") or 0) for x in expenses if x.get("currency")=="EUR")
-        recurring=sum(float(x.get("amount") or 0) for x in subscriptions if x.get("currency")=="EUR" and x.get("status")=="active")
+        spent=sum(float(x.get("amount") or 0) for x in expenses if x.get("currency")=="AED")
+        recurring=sum(float(x.get("amount") or 0) for x in subscriptions if x.get("currency")=="AED" and x.get("status")=="active")
         a,b,c=st.columns(3)
         a.metric("Budget initial",_money(budget))
         b.metric("Dépenses enregistrées",_money(spent),f"{spent/budget*100:.0f}% consommé" if budget else None)
@@ -365,7 +365,7 @@ def render_glora_command_center():
                 title=st.text_input("Dépense *")
                 c1,c2,c3=st.columns(3)
                 amount=c1.number_input("Montant",min_value=0.0,step=25.0)
-                currency=c2.selectbox("Devise",["EUR","AED","USD","CNY"])
+                currency=c2.selectbox("Devise",["AED"])
                 typ=c3.selectbox("Type",["one_time","recurring","variable"])
                 category=st.text_input("Catégorie",placeholder="Échantillons, branding, juridique…")
                 exp_date=st.date_input("Date",value=date.today())
@@ -379,7 +379,7 @@ def render_glora_command_center():
                 name=st.text_input("Service *")
                 c1,c2,c3=st.columns(3)
                 amount=c1.number_input("Montant",min_value=0.0,step=10.0,key="sub_amount")
-                currency=c2.selectbox("Devise",["EUR","AED","USD"])
+                currency=c2.selectbox("Devise",["AED"])
                 frequency=c3.selectbox("Fréquence",["monthly","quarterly","yearly"])
                 if st.form_submit_button("Enregistrer l'abonnement"):
                     if name.strip():
@@ -420,4 +420,4 @@ def render_glora_command_center():
     with tabs[6]:
         render_product_finance(client, pid, suppliers, expenses, subscriptions)
 
-    st.caption("GLORA OS · Les montants sont conservés dans leur devise d'origine. Les totaux EUR affichés excluent les devises non converties : aucune conversion implicite n'est appliquée.")
+    st.caption("GLORA OS · Devise de pilotage unique : AED. Les offres reçues en devise étrangère sont converties en AED avec le taux et la date documentés, tout en conservant le montant d’origine.")
