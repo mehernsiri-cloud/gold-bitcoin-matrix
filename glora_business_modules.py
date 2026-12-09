@@ -79,6 +79,28 @@ TASK_CATALOG = {
 ],
 }
 
+EXECUTION_MODE_LABELS = {
+    "founder_one_off": "À faire par moi · one-off",
+    "delegate_expert": "À déléguer · expert / agence",
+    "automate": "À automatiser · agents IA / workflows",
+    "founder_oversight": "Pilotage ponctuel · décision humaine",
+}
+
+def infer_execution_mode(title: str, category: str = "") -> str:
+    text = f"{title} {category}".lower()
+    if any(k in text for k in ["shoot", "photo", "packshot", "lifestyle", "vidéo", "video", "branding", "brand", "identité visuelle", "logo", "legal", "jurid", "tax", "fiscal", "contrat", "3pl", "fulfillment", "compliance"]):
+        return "delegate_expert"
+    if any(k in text for k in ["automatis", "notification", "reporting", "crm", "support client niveau 1", "analytics", "kpi de lancement", "contenus réseaux sociaux", "publication"]):
+        return "automate"
+    if any(k in text for k in ["suivre les kpi", "optimiser", "analyser retours", "réassort", "charge réelle", "incidents et retours"]):
+        return "founder_oversight"
+    if category in ("Brand", "Content", "Legal", "Tax", "Logistics"):
+        return "delegate_expert"
+    if category in ("Automation", "Analytics", "Support"):
+        return "automate"
+    return "founder_one_off"
+
+
 def ensure_seed_tasks(client, project_id: str, phases: list[dict]) -> int:
     existing = client.table("tasks").select("template_code").eq("project_id", project_id).execute().data or []
     existing_codes = {r.get("template_code") for r in existing if r.get("template_code")}
@@ -99,6 +121,7 @@ def ensure_seed_tasks(client, project_id: str, phases: list[dict]) -> int:
                 "objective": description, "deliverable": deliverable,
                 "acceptance_criteria": f"Livrable disponible et validé : {deliverable}.",
                 "estimated_hours": hours, "priority": priority, "status": "not_started",
+                "execution_mode": infer_execution_mode(title, category),
             })
     if rows:
         client.table("tasks").insert(rows).execute()
