@@ -526,7 +526,10 @@ def render_glora_command_center():
             st.dataframe(pd.DataFrame([{"Dépense":x.get("title"),"Catégorie":x.get("category"),"Type":x.get("expense_type"),"Montant":x.get("amount"),"Devise":x.get("currency"),"Date":x.get("expense_date")} for x in expenses]),use_container_width=True,hide_index=True)
         if subscriptions:
             st.markdown("#### Charges récurrentes")
-            st.dataframe(pd.DataFrame([{"Service":x.get("service_name"),"Montant":x.get("amount"),"Devise":x.get("currency"),"Fréquence":x.get("billing_frequency"),"Statut":x.get("status")} for x in subscriptions]),use_container_width=True,hide_index=True)
+            st.dataframe(pd.DataFrame([{"Service":x.get("service_name"),"Catégorie":x.get("category") or "—","Montant":x.get("amount"),"Devise":x.get("currency"),"Fréquence":x.get("billing_frequency"),"Statut":x.get("status")} for x in subscriptions]),use_container_width=True,hide_index=True)
+
+        st.divider()
+        render_product_finance(client, pid, suppliers, expenses, subscriptions)
 
     with tabs[5]:
         st.subheader("Décisions structurantes & idées")
