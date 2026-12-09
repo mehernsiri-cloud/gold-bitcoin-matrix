@@ -9,7 +9,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from supabase import create_client
-from glora_business_modules import ensure_seed_tasks, render_product_finance
+from glora_business_modules import TASK_CATALOG, ensure_seed_tasks, render_product_finance
 
 PROJECT_SLUG = "glora"
 PHASE_COLORS = ["#6C63FF", "#20BFA9", "#F5A623", "#E76F8A", "#4299E1", "#8B5CF6", "#16A085"]
@@ -200,35 +200,58 @@ def render_glora_command_center():
                             st.success("Phase mise à jour."); st.rerun()
 
         st.markdown("#### Ajouter une tâche à une phase")
+        phase_id = st.selectbox("Phase", options=[p["id"] for p in phases], format_func=lambda x: next(p["name"] for p in phases if p["id"]==x), key="roadmap_new_task_phase")
+        phase_code = next((p.get("code") for p in phases if p["id"] == phase_id), None)
+        templates = TASK_CATALOG.get(phase_code, [])
+        template_labels = ["— Choisir une tâche prédéfinie —"] + [item[0] for item in templates] + ["＋ Autre tâche personnalisée"]
+        selected_template = st.selectbox("Tâche proposée pour cette phase", template_labels, key="roadmap_new_task_template")
+        template = next((item for item in templates if item[0] == selected_template), None)
+        custom_task = selected_template == "＋ Autre tâche personnalisée"
         with st.form("new_glora_task", clear_on_submit=True):
-            title = st.text_input("Nom de la tâche *", placeholder="Ex. Valider le prix unitaire et le MOQ de la factory")
-            phase_id = st.selectbox("Phase", options=[p["id"] for p in phases], format_func=lambda x: next(p["name"] for p in phases if p["id"]==x))
+            title = st.text_input("Intitulé personnalisé *", placeholder="Saisir une tâche complémentaire") if custom_task else selected_template if template else ""
             c1,c2,c3 = st.columns(3)
-            priority = c1.selectbox("Priorité",["low","medium","high","critical"],index=2)
+            priority = c1.selectbox("Priorité",["low","medium","high","critical"],index=["low","medium","high","critical"].index(template[4]) if template else 2)
             status = c2.selectbox("Statut",["not_started","in_progress","waiting","blocked","completed"])
             due = c3.date_input("Échéance",value=None)
-            description = st.text_area("Description / résultat attendu")
+            description = st.text_area("Description / résultat attendu", value=template[1] if template else "")
+            estimated = st.number_input("Temps estimé (heures)", min_value=0.0, value=float(template[3]) if template else 0.0, step=.5)
             if st.form_submit_button("＋ Ajouter la tâche", use_container_width=True):
                 if title.strip():
-                    client.table("tasks").insert({"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":description,"priority":priority,"status":status,"due_date":due.isoformat() if due else None}).execute()
+                    payload = {"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":description,"priority":priority,"status":status,"due_date":due.isoformat() if due else None,"estimated_hours":estimated}
+                    if template:
+                        template_index = templates.index(template) + 1
+                        payload.update({"template_code":f"{phase_code}-{template_index:02d}","task_category":template[5],"objective":template[1],"deliverable":template[2],"acceptance_criteria":f"Livrable disponible et validé : {template[2]}."})
+                    client.table("tasks").insert(payload).execute()
                     st.success("Tâche ajoutée."); st.rerun()
-                else: st.error("Le nom de la tâche est obligatoire.")
+                else: st.error("Choisis une tâche prédéfinie ou saisis un intitulé personnalisé.")
 
     with tabs[2]:
         st.subheader("Tâches, charge de travail et temps fondateur")
         with st.expander("＋ Nouvelle tâche", expanded=False):
+            phase_id = st.selectbox("Phase associée", [p["id"] for p in phases], format_func=lambda x: next(p["name"] for p in phases if p["id"]==x), key="tasks_tab_new_phase")
+            phase_code = next((p.get("code") for p in phases if p["id"] == phase_id), None)
+            templates = TASK_CATALOG.get(phase_code, [])
+            template_labels = ["— Choisir une tâche prédéfinie —"] + [item[0] for item in templates] + ["＋ Autre tâche personnalisée"]
+            selected_template = st.selectbox("Catalogue de tâches pour cette phase", template_labels, key="tasks_tab_new_template")
+            template = next((item for item in templates if item[0] == selected_template), None)
+            custom_task = selected_template == "＋ Autre tâche personnalisée"
             with st.form("task_add_detail", clear_on_submit=True):
-                title = st.text_input("Intitulé *")
-                phase_id = st.selectbox("Phase associée", [p["id"] for p in phases], format_func=lambda x: next(p["name"] for p in phases if p["id"]==x))
+                title = st.text_input("Intitulé personnalisé *", placeholder="Saisir une tâche complémentaire") if custom_task else selected_template if template else ""
                 c1,c2,c3 = st.columns(3)
-                priority = c1.selectbox("Priorité",["low","medium","high","critical"],index=2)
-                estimated = c2.number_input("Temps estimé (heures)",min_value=0.0,step=.5)
+                priority = c1.selectbox("Priorité",["low","medium","high","critical"],index=["low","medium","high","critical"].index(template[4]) if template else 2)
+                estimated = c2.number_input("Temps estimé (heures)",min_value=0.0,value=float(template[3]) if template else 0.0,step=.5)
                 due = c3.date_input("Date cible",value=None,key="task_detail_due")
-                desc = st.text_area("Description, objectif et livrable")
+                desc = st.text_area("Description, objectif et livrable",value=template[1] if template else "")
                 if st.form_submit_button("Enregistrer la tâche"):
                     if title.strip():
-                        client.table("tasks").insert({"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":desc,"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}).execute()
+                        payload = {"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":desc,"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}
+                        if template:
+                            template_index = templates.index(template) + 1
+                            payload.update({"template_code":f"{phase_code}-{template_index:02d}","task_category":template[5],"objective":template[1],"deliverable":template[2],"acceptance_criteria":f"Livrable disponible et validé : {template[2]}."})
+                        client.table("tasks").insert(payload).execute()
                         st.success("Tâche enregistrée."); st.rerun()
+                    else:
+                        st.error("Choisis une tâche prédéfinie ou saisis un intitulé personnalisé.")
         if tasks:
             task_view = pd.DataFrame([{"Tâche":t.get("title"),"Phase":next((p["name"] for p in phases if p["id"]==t.get("phase_id")),"—"),"Priorité":t.get("priority"),"Statut":STATUS_LABELS.get(t.get("status"),t.get("status")),"Heures prévues":t.get("estimated_hours"),"Échéance":t.get("due_date")} for t in tasks])
             st.dataframe(task_view,use_container_width=True,hide_index=True)
