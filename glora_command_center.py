@@ -221,8 +221,14 @@ def render_glora_command_center():
                     if template:
                         template_index = templates.index(template) + 1
                         payload.update({"template_code":f"{phase_code}-{template_index:02d}","task_category":template[5],"objective":template[1],"deliverable":template[2],"acceptance_criteria":f"Livrable disponible et validé : {template[2]}."})
-                    client.table("tasks").insert(payload).execute()
-                    st.success("Tâche ajoutée."); st.rerun()
+                    existing_template = next((t for t in tasks if template and t.get("template_code") == payload.get("template_code")), None)
+                    if existing_template:
+                        client.table("tasks").update({"description":description,"objective":payload.get("objective",description),"deliverable":payload.get("deliverable"),"acceptance_criteria":payload.get("acceptance_criteria"),"priority":priority,"status":status,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}).eq("id",existing_template["id"]).execute()
+                        st.success("Tâche prédéfinie déjà présente : ses informations ont été mises à jour, sans créer de doublon.")
+                    else:
+                        client.table("tasks").insert(payload).execute()
+                        st.success("Tâche ajoutée à la roadmap.")
+                    st.rerun()
                 else: st.error("Choisis une tâche prédéfinie ou saisis un intitulé personnalisé.")
 
     with tabs[2]:
@@ -248,8 +254,14 @@ def render_glora_command_center():
                         if template:
                             template_index = templates.index(template) + 1
                             payload.update({"template_code":f"{phase_code}-{template_index:02d}","task_category":template[5],"objective":template[1],"deliverable":template[2],"acceptance_criteria":f"Livrable disponible et validé : {template[2]}."})
-                        client.table("tasks").insert(payload).execute()
-                        st.success("Tâche enregistrée."); st.rerun()
+                        existing_template = next((t for t in tasks if template and t.get("template_code") == payload.get("template_code")), None)
+                        if existing_template:
+                            client.table("tasks").update({"description":desc,"objective":payload.get("objective",desc),"deliverable":payload.get("deliverable"),"acceptance_criteria":payload.get("acceptance_criteria"),"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}).eq("id",existing_template["id"]).execute()
+                            st.success("Tâche prédéfinie déjà présente : ses informations ont été mises à jour, sans créer de doublon.")
+                        else:
+                            client.table("tasks").insert(payload).execute()
+                            st.success("Tâche ajoutée à la roadmap.")
+                        st.rerun()
                     else:
                         st.error("Choisis une tâche prédéfinie ou saisis un intitulé personnalisé.")
         if tasks:
