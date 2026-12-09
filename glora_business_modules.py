@@ -236,7 +236,7 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
         fixed = c3.number_input("Autres charges fixes / mois (hors abonnements)", min_value=0.0, value=float(assumptions.get("monthly_fixed_costs",0)), step=50.0)
         c1,c2,c3 = st.columns(3)
         launch_costs = c1.number_input("Autres coûts de lancement (hors dépenses saisies)", min_value=0.0, value=float(assumptions.get("launch_setup_costs",0)), step=100.0)
-        opening_cash = c2.number_input("Trésorerie initiale disponible", min_value=0.0, value=float(assumptions.get("opening_cash",20000)), step=500.0)
+        opening_cash = c2.number_input("Trésorerie initiale disponible", min_value=0.0, value=float(assumptions.get("opening_cash",0)), step=500.0)
         vat = c3.number_input("TVA moyenne (%)", min_value=0.0, max_value=30.0, value=float(assumptions.get("vat_rate",5)), step=.5)
         c1,c2,c3,c4 = st.columns(4)
         returns = c1.number_input("Retours (%)", min_value=0.0, max_value=100.0, value=float(assumptions.get("returns_rate",5)), step=.5)
