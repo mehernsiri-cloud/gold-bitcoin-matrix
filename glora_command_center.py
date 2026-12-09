@@ -133,7 +133,7 @@ def render_glora_command_center():
     overdue = sum(1 for t in tasks if t.get("due_date") and t.get("due_date") < date.today().isoformat() and t.get("status") not in ("completed", "cancelled"))
     hours = sum(float(x.get("duration_minutes") or 0) for x in time_entries) / 60
     oneoff = sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type") == "one_time" and x.get("currency") == "AED")
-    monthly_subs = sum(float(x.get("amount") or 0) * (12 if x.get("billing_frequency") == "yearly" else 4 if x.get("billing_frequency") == "quarterly" else 1 if x.get("billing_frequency") == "monthly" else 0) for x in subscriptions if x.get("status") == "active" and x.get("currency") == "AED")
+    monthly_subs = sum(float(x.get("amount") or 0) / (12 if x.get("billing_frequency") == "yearly" else 3 if x.get("billing_frequency") == "quarterly" else 1 if x.get("billing_frequency") == "monthly" else 1) for x in subscriptions if x.get("status") == "active" and x.get("currency") == "AED")
     quote_received = sum(1 for x in quotes if x.get("status") in ("received", "under_review", "negotiating", "accepted"))
     progress = _progress(task_df)
 
@@ -487,7 +487,7 @@ def render_glora_command_center():
         st.subheader("Budget, dépenses et abonnements")
         budget=float(project.get("initial_budget") or 0)
         spent=sum(float(x.get("amount") or 0) for x in expenses if x.get("currency")=="AED")
-        recurring=sum(float(x.get("amount") or 0) for x in subscriptions if x.get("currency")=="AED" and x.get("status")=="active")
+        recurring=sum(float(x.get("amount") or 0) / (12 if x.get("billing_frequency")=="yearly" else 3 if x.get("billing_frequency")=="quarterly" else 1) for x in subscriptions if x.get("currency")=="AED" and x.get("status")=="active" and x.get("billing_frequency") in ("monthly","quarterly","yearly"))
         a,b,c=st.columns(3)
         a.metric("Budget initial",_money(budget))
         b.metric("Dépenses enregistrées",_money(spent),f"{spent/budget*100:.0f}% consommé" if budget else None)
