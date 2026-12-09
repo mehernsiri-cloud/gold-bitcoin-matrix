@@ -351,7 +351,7 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
             returns_cost=net_revenue*returns
             cogs=landed*units
             selling_fees=net_price*units*fees
-            acquisition=cac*units+float(a.get("monthly_ad_spend") or 0)
+            acquisition=cac*units
             variable_other=other_var*units
             gross_profit=net_revenue-returns_cost-cogs
             operating_costs=selling_fees+acquisition+variable_other+fixed_total
