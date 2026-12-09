@@ -351,6 +351,40 @@ def render_glora_command_center():
                         st.success("Devis enregistré."); st.rerun()
                     else: st.error("L'intitulé du devis est obligatoire.")
         if quotes:
+            st.markdown("#### Coût annuel par offre · décomposition négociable")
+            st.caption("Coûts annualisés sur 12 mois au tarif communiqué. Les tarifs « à partir de » restent indicatifs; aucune ventilation non fournie par le prestataire n’est inventée.")
+            try:
+                component_rows = client.table("supplier_quote_components").select("*").eq("project_id", pid).execute().data or []
+            except Exception as exc:
+                component_rows = []
+                st.warning(f"Impossible de charger le détail des composants : {exc}")
+            annual_rows = []
+            for q in quotes:
+                sup = next((s.get("name") for s in suppliers if s["id"] == q.get("supplier_id")), "—")
+                parts = [x for x in component_rows if x.get("quote_id") == q.get("id") and x.get("included", True)]
+                oneoff_total = sum(float(x.get("amount") or 0) for x in parts if x.get("billing_frequency") == "one_time")
+                monthly_total = sum(float(x.get("amount") or 0) for x in parts if x.get("billing_frequency") == "monthly")
+                annual_recurring = monthly_total * 12
+                if parts:
+                    annual_rows.append({"Prestataire":sup,"Offre":q.get("title"),"One-off":oneoff_total,"Récurrent / mois":monthly_total,"Récurrent / an":annual_recurring,"Année 1":oneoff_total+annual_recurring,"Devise":"AED"})
+                elif q.get("amount") is not None:
+                    freq=q.get("billing_frequency")
+                    oneoff=float(q.get("amount") or 0) if freq in (None,"one_time") else 0
+                    monthly=float(q.get("amount") or 0) if freq=="monthly" else 0
+                    annual_rows.append({"Prestataire":sup,"Offre":q.get("title"),"One-off":oneoff,"Récurrent / mois":monthly,"Récurrent / an":monthly*12,"Année 1":oneoff+monthly*12,"Devise":q.get("currency","AED")})
+            if annual_rows:
+                annual_df=pd.DataFrame(annual_rows)
+                st.dataframe(annual_df.style.format({"One-off":"{:,.0f}","Récurrent / mois":"{:,.0f}","Récurrent / an":"{:,.0f}","Année 1":"{:,.0f}"}),use_container_width=True,hide_index=True)
+                offer_ids=[q["id"] for q in quotes]
+                chosen_component_quote=st.selectbox("Décomposer l’offre",offer_ids,format_func=lambda x:next((q.get("title","Offre") for q in quotes if q["id"]==x),"Offre"),key="quote_component_detail")
+                chosen_quote=next(q for q in quotes if q["id"]==chosen_component_quote)
+                chosen_parts=[x for x in component_rows if x.get("quote_id")==chosen_component_quote]
+                if chosen_parts:
+                    st.markdown(f"**{next((s.get('name') for s in suppliers if s['id']==chosen_quote.get('supplier_id')),'Prestataire')} · {chosen_quote.get('title')}**")
+                    part_df=pd.DataFrame([{"Composant":x.get("component_name"),"Prix":x.get("amount"),"Fréquence":x.get("billing_frequency"),"Périmètre inclus":x.get("scope"),"Position GLORA":x.get("negotiation_priority"),"Cible / demande de négociation":x.get("target_notes")} for x in chosen_parts])
+                    st.dataframe(part_df,use_container_width=True,hide_index=True)
+                else:
+                    st.info("Aucun détail par composant n’est encore saisi pour cette offre.")
             st.markdown("#### Score d'intérêt par devis")
             st.caption("Score indicatif calculé à partir des informations documentées dans chaque offre. Il mesure la clarté, la complétude et les conditions disponibles — pas la qualité réelle du prestataire. Les prix ne sont comparés qu'à périmètre comparable.")
             score_rows=[]
