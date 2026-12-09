@@ -110,7 +110,7 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
     products = client.table("product_models").select("*").eq("project_id", project_id).order("created_at", desc=False).execute().data or []
     assumptions_rows = client.table("financial_assumptions").select("*").eq("project_id", project_id).limit(1).execute().data or []
     assumptions = assumptions_rows[0] if assumptions_rows else {}
-    currency_options = ["AED", "USD", "EUR", "CNY"]
+    currency_options = ["AED"]
     with st.expander("＋ Ajouter / enregistrer un modèle produit", expanded=not bool(products)):
         with st.form("glora_product_model_form", clear_on_submit=True):
             c1,c2,c3 = st.columns(3)
