@@ -375,16 +375,75 @@ def render_glora_command_center():
             if annual_rows:
                 annual_df=pd.DataFrame(annual_rows)
                 st.dataframe(annual_df.style.format({"One-off":"{:,.0f}","Récurrent / mois":"{:,.0f}","Récurrent / an":"{:,.0f}","Année 1":"{:,.0f}"}),use_container_width=True,hide_index=True)
-                offer_ids=[q["id"] for q in quotes]
-                chosen_component_quote=st.selectbox("Décomposer l’offre",offer_ids,format_func=lambda x:next((q.get("title","Offre") for q in quotes if q["id"]==x),"Offre"),key="quote_component_detail")
-                chosen_quote=next(q for q in quotes if q["id"]==chosen_component_quote)
-                chosen_parts=[x for x in component_rows if x.get("quote_id")==chosen_component_quote]
-                if chosen_parts:
-                    st.markdown(f"**{next((s.get('name') for s in suppliers if s['id']==chosen_quote.get('supplier_id')),'Prestataire')} · {chosen_quote.get('title')}**")
-                    part_df=pd.DataFrame([{"Composant":x.get("component_name"),"Prix":x.get("amount"),"Fréquence":x.get("billing_frequency"),"Périmètre inclus":x.get("scope"),"Position GLORA":x.get("negotiation_priority"),"Cible / demande de négociation":x.get("target_notes")} for x in chosen_parts])
-                    st.dataframe(part_df,use_container_width=True,hide_index=True)
-                else:
-                    st.info("Aucun détail par composant n’est encore saisi pour cette offre.")
+
+            st.markdown("#### Composition visuelle de tous les devis")
+            st.caption("Un camembert est généré automatiquement pour chaque offre. Les montants connus sont ventilés par composant ; les prestations incluses sans prix individuel sont listées à côté et ne sont jamais réparties artificiellement.")
+            for start in range(0, len(quotes), 2):
+                chart_cols = st.columns(2)
+                for col, q in zip(chart_cols, quotes[start:start+2]):
+                    with col:
+                        sup_name = next((s.get("name") for s in suppliers if s["id"] == q.get("supplier_id")), "Prestataire non renseigné")
+                        parts = [x for x in component_rows if x.get("quote_id") == q.get("id") and x.get("included", True)]
+                        priced_parts = [x for x in parts if x.get("amount") is not None and float(x.get("amount") or 0) > 0]
+                        unpriced_parts = [x for x in parts if x.get("amount") is None or float(x.get("amount") or 0) <= 0]
+                        st.markdown(f"**{sup_name} · {q.get('title','Offre')}**")
+                        if priced_parts:
+                            pie_df = pd.DataFrame([{"Composant": x.get("component_name") or "Composant", "Montant": float(x.get("amount"))} for x in priced_parts])
+                            pie = px.pie(pie_df, names="Composant", values="Montant", hole=0.42, title="Répartition des montants connus")
+                            pie.update_traces(textposition="inside", texttemplate="%{percent}")
+                            pie.update_layout(height=310, margin=dict(l=8,r=8,t=48,b=8), legend_title_text="")
+                            st.plotly_chart(pie, use_container_width=True, key=f"quote_pie_{q.get('id')}")
+                            st.caption("Total ventilé : {:,.0f} AED · fréquence : {}".format(sum(x["Montant"] for x in pie_df.to_dict("records")), ", ".join(sorted(set(x.get("billing_frequency","non précisée") for x in priced_parts)))))
+                        elif q.get("amount") is not None and float(q.get("amount") or 0) > 0:
+                            total = float(q.get("amount") or 0)
+                            fallback_df = pd.DataFrame([{"Composant": "Prix global communiqué (non ventilé)", "Montant": total}])
+                            pie = px.pie(fallback_df, names="Composant", values="Montant", hole=0.42, title="Prix global – détail non communiqué")
+                            pie.update_traces(textposition="inside", texttemplate="%{value:,.0f} AED")
+                            pie.update_layout(height=310, margin=dict(l=8,r=8,t=48,b=8), showlegend=False)
+                            st.plotly_chart(pie, use_container_width=True, key=f"quote_pie_{q.get('id')}")
+                            st.caption("Le prestataire n'a pas fourni de ventilation tarifaire par composant.")
+                        else:
+                            st.info("Aucun montant exploitable pour générer le camembert.")
+                        if unpriced_parts:
+                            st.caption("Inclus mais non chiffré individuellement :")
+                            for part in unpriced_parts:
+                                st.write("• " + str(part.get("component_name") or "Composant non nommé"))
+                        if not parts and q.get("scope"):
+                            st.caption("Périmètre déclaré : " + str(q.get("scope"))[:260])
+
+            with st.expander("＋ Ajouter un composant à un devis", expanded=False):
+                quote_choices = [q["id"] for q in quotes]
+                with st.form("supplier_quote_component_form", clear_on_submit=True):
+                    component_quote_id = st.selectbox("Devis concerné", quote_choices, format_func=lambda x: next((q.get("title","Offre") for q in quotes if q["id"]==x), "Offre"))
+                    component_name = st.text_input("Nom du composant *", placeholder="Ex. Shooting lifestyle")
+                    component_scope = st.text_area("Livrables / périmètre inclus")
+                    cc1, cc2, cc3 = st.columns(3)
+                    component_has_price = cc1.checkbox("Prix individuel connu", value=True)
+                    component_amount = cc2.number_input("Montant (AED)", min_value=0.0, step=100.0)
+                    component_frequency = cc3.selectbox("Fréquence", ["one_time","monthly","quarterly","yearly","per_order","per_unit","other"])
+                    cc4, cc5 = st.columns(2)
+                    component_priority = cc4.selectbox("Position GLORA", ["delegate","negotiate","automate","remove","founder_one_off"])
+                    component_target = cc5.number_input("Prix cible (AED, facultatif)", min_value=0.0, step=100.0)
+                    component_target_notes = st.text_input("Demande / cible de négociation")
+                    if st.form_submit_button("Enregistrer le composant", use_container_width=True):
+                        if not component_name.strip():
+                            st.error("Indique le nom du composant.")
+                        else:
+                            payload = {"project_id":pid,"quote_id":component_quote_id,"component_name":component_name.strip(),"component_group":"service","amount":component_amount if component_has_price else None,"currency":"AED","billing_frequency":component_frequency,"scope":component_scope,"negotiation_priority":component_priority,"target_amount":component_target if component_target > 0 else None,"target_notes":component_target_notes,"included":True}
+                            client.table("supplier_quote_components").insert(payload).execute()
+                            st.success("Composant ajouté au devis. Le graphique sera recalculé.")
+                            st.rerun()
+
+            offer_ids=[q["id"] for q in quotes]
+            chosen_component_quote=st.selectbox("Consulter le détail d’une offre",[q["id"] for q in quotes],format_func=lambda x:next((q.get("title","Offre") for q in quotes if q["id"]==x),"Offre"),key="quote_component_detail")
+            chosen_quote=next(q for q in quotes if q["id"]==chosen_component_quote)
+            chosen_parts=[x for x in component_rows if x.get("quote_id")==chosen_component_quote]
+            if chosen_parts:
+                st.markdown(f"**{next((s.get('name') for s in suppliers if s['id']==chosen_quote.get('supplier_id')),'Prestataire')} · {chosen_quote.get('title')}**")
+                part_df=pd.DataFrame([{"Composant":x.get("component_name"),"Prix (AED)":x.get("amount"),"Fréquence":x.get("billing_frequency"),"Périmètre inclus":x.get("scope"),"Position GLORA":x.get("negotiation_priority"),"Prix cible (AED)":x.get("target_amount"),"Cible / demande de négociation":x.get("target_notes")} for x in chosen_parts])
+                st.dataframe(part_df,use_container_width=True,hide_index=True)
+            else:
+                st.info("Aucun détail par composant n’est encore saisi pour cette offre. Ajoute les composants connus via le formulaire ci-dessus.")
             st.markdown("#### Score d'intérêt par devis")
             st.caption("Score indicatif calculé à partir des informations documentées dans chaque offre. Il mesure la clarté, la complétude et les conditions disponibles — pas la qualité réelle du prestataire. Les prix ne sont comparés qu'à périmètre comparable.")
             score_rows=[]
