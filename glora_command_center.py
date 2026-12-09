@@ -44,7 +44,7 @@ def _rows(client, table: str, project_id: str | None = None, order: str = "creat
         st.warning(f"Lecture {table} : {exc}")
         return []
 
-def _money(value: Any, currency: str = "EUR") -> str:
+def _money(value: Any, currency: str = "AED") -> str:
     try:
         return f"{float(value):,.0f} {currency}"
     except (TypeError, ValueError):
