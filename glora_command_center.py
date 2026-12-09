@@ -387,13 +387,16 @@ def render_glora_command_center():
                         priced_parts = [x for x in parts if x.get("amount") is not None and float(x.get("amount") or 0) > 0]
                         unpriced_parts = [x for x in parts if x.get("amount") is None or float(x.get("amount") or 0) <= 0]
                         st.markdown(f"**{sup_name} · {q.get('title','Offre')}**")
-                        if priced_parts:
+                        component_sum = sum(float(x.get("amount") or 0) for x in priced_parts)
+                        quote_total = float(q.get("amount") or 0) if q.get("amount") is not None else None
+                        is_single_global_price = len(priced_parts) == 1 and quote_total is not None and abs(component_sum - quote_total) < 0.01
+                        if priced_parts and not is_single_global_price:
                             pie_df = pd.DataFrame([{"Composant": x.get("component_name") or "Composant", "Montant": float(x.get("amount"))} for x in priced_parts])
                             pie = px.pie(pie_df, names="Composant", values="Montant", hole=0.42, title="Répartition des montants connus")
                             pie.update_traces(textposition="inside", texttemplate="%{percent}")
                             pie.update_layout(height=310, margin=dict(l=8,r=8,t=48,b=8), legend_title_text="")
                             st.plotly_chart(pie, use_container_width=True, key=f"quote_pie_{q.get('id')}")
-                            st.caption("Total ventilé : {:,.0f} AED · fréquence : {}".format(sum(x["Montant"] for x in pie_df.to_dict("records")), ", ".join(sorted(set(x.get("billing_frequency","non précisée") for x in priced_parts)))))
+                            st.caption("Total ventilé : {:,.0f} AED · fréquence : {}".format(component_sum, ", ".join(sorted(set(x.get("billing_frequency","non précisée") for x in priced_parts)))))
                         elif q.get("amount") is not None and float(q.get("amount") or 0) > 0:
                             total = float(q.get("amount") or 0)
                             fallback_df = pd.DataFrame([{"Composant": "Prix global communiqué (non ventilé)", "Montant": total}])
