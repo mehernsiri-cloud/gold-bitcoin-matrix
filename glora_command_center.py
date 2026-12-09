@@ -72,6 +72,25 @@ def _progress(df: pd.DataFrame) -> float:
     done = (df["status"] == "completed").sum()
     return float(done / len(df) * 100)
 
+def _quote_score(q: dict, supplier: dict | None = None) -> tuple[int, dict]:
+    """Indicative score based on information explicitly recorded in a quote."""
+    scope=(q.get("scope") or "").lower()
+    assumptions=(q.get("assumptions") or "").lower()
+    notes=(q.get("notes") or "").lower()
+    txt=" ".join([scope,assumptions,notes])
+    completeness=min(20,5+(7 if len(scope)>100 else 3 if scope else 0)+(5 if assumptions else 0)+(3 if notes else 0))
+    clarity=min(20,5+sum(3 for w in ["included","includes","pcs","unit","product","shopify","logo","design","production","campaign","content","sample","mold","moule"] if w in txt))
+    price=8 if q.get("amount") is not None else 0
+    if q.get("quote_type") in ("unit_price","recurring") or q.get("billing_frequency") in ("per_unit","monthly","per_order"): price+=7
+    if any(w in txt for w in ["excluding","excluded","not included","extra","additional","exclu","non inclus","supplément"]): price+=5
+    price=min(20,price)
+    delivery=min(15,5+sum(3 for w in ["day","week","lead time","delivery","délai","jours","semaine","roadmap","support","sla"] if w in txt))
+    terms=min(15,5+sum(2 for w in ["payment","deposit","balance","refund","cancel","cancellation","ownership","rights","warranty","paiement","acompte","rembours"] if w in txt))
+    fit=min(10,5+sum(1 for w in ["eyewear","sunglasses","glasses","lunettes","uae","shopify","fulfillment","e-commerce"] if w in txt))
+    d={"Clarté du périmètre":(clarity,20),"Complétude du devis":(completeness,20),"Lisibilité du prix":(price,20),"Délais & exécution":(delivery,15),"Conditions commerciales":(terms,15),"Adéquation GLORA":(fit,10)}
+    return sum(v[0] for v in d.values()),d
+
+
 def render_glora_command_center():
     _inject_style()
     st.markdown('<div class="glora-hero"><h2>GLORA · Business Command Center</h2><p>One cockpit to plan, decide, track costs and protect your founder time.</p></div>', unsafe_allow_html=True)
@@ -332,16 +351,36 @@ def render_glora_command_center():
                         st.success("Devis enregistré."); st.rerun()
                     else: st.error("L'intitulé du devis est obligatoire.")
         if quotes:
+            st.markdown("#### Score d'intérêt par devis")
+            st.caption("Score indicatif calculé à partir des informations documentées dans chaque offre. Il mesure la clarté, la complétude et les conditions disponibles — pas la qualité réelle du prestataire. Les prix ne sont comparés qu'à périmètre comparable.")
+            score_rows=[]
+            for q in quotes:
+                sup=next((s for s in suppliers if s["id"]==q.get("supplier_id")),{})
+                score,_=_quote_score(q,sup)
+                score_rows.append({"Prestation / devis":q.get("title"),"Prestataire":sup.get("name","—"),"Catégorie":sup.get("service_category") or "À classer","Score /100":score,"Qualité des informations":"Documenté" if score>=70 else "Partiel" if score>=50 else "Insuffisant","Statut":STATUS_LABELS.get(q.get("status"),q.get("status"))})
+            score_df=pd.DataFrame(score_rows).sort_values(["Score /100","Prestataire"],ascending=[False,True])
+            st.dataframe(score_df.style.background_gradient(subset=["Score /100"],cmap="RdYlGn",vmin=0,vmax=100),use_container_width=True,hide_index=True)
+            selected_id=st.selectbox("Détail du score d'une prestation",[q["id"] for q in quotes],format_func=lambda x:next((q.get("title") or "Devis" for q in quotes if q["id"]==x),"Devis"),key="quote_score_detail")
+            selected=next(q for q in quotes if q["id"]==selected_id)
+            selected_supplier=next((s for s in suppliers if s["id"]==selected.get("supplier_id")),{})
+            score,breakdown=_quote_score(selected,selected_supplier)
+            st.markdown(f"**{selected_supplier.get('name','Prestataire non renseigné')} · {score}/100**")
+            cols=st.columns(3)
+            for i,(criterion,(points,maximum)) in enumerate(breakdown.items()):
+                cols[i%3].metric(criterion,f"{points}/{maximum}")
+            st.caption("Calcul automatique basé sur le contenu enregistré du devis. Le score évoluera avec les informations ajoutées ; il ne remplace pas un test d'échantillon ni une vérification opérationnelle.")
+            st.markdown("#### Liste des devis")
             qrows=[]
             for q in quotes:
                 sup=next((s["name"] for s in suppliers if s["id"]==q.get("supplier_id")),"—")
-                qrows.append({"Offre":q.get("title"),"Prestataire":sup,"Type":q.get("quote_type"),"Montant (AED)":q.get("amount"),"Statut":STATUS_LABELS.get(q.get("status"),q.get("status")),"Reçu le":q.get("received_date")})
+                score,_=_quote_score(q)
+                qrows.append({"Offre":q.get("title"),"Prestataire":sup,"Score /100":score,"Type":q.get("quote_type"),"Montant (AED)":q.get("amount"),"Statut":STATUS_LABELS.get(q.get("status"),q.get("status")),"Reçu le":q.get("received_date")})
             st.dataframe(pd.DataFrame(qrows),use_container_width=True,hide_index=True)
             numeric=[q for q in quotes if q.get("amount") is not None]
             if numeric:
                 chart=pd.DataFrame([{"Devis":q["title"],"Montant":float(q["amount"]),"Devise":q["currency"]} for q in numeric])
                 chart["Libellé"]=chart["Devis"]+" · "+chart["Devise"]
-                fig=px.bar(chart,x="Montant",y="Libellé",orientation="h",color="Devise",title="Comparaison des montants (à comparer par devise et périmètre)")
+                fig=px.bar(chart,x="Montant",y="Libellé",orientation="h",color="Devise",title="Montants des offres (périmètres potentiellement différents)")
                 fig.update_layout(height=max(260,45*len(chart)))
                 st.plotly_chart(fig,use_container_width=True)
         else:
