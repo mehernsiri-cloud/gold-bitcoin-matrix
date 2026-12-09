@@ -27,3 +27,6 @@ plotly
 feedparser
 yfinance
 streamlit-autorefresh>=1.0.0
+
+# Supabase persistence for GLORA Command Center
+supabase>=2.6.0
