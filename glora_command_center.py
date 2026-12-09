@@ -9,7 +9,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from supabase import create_client
-from glora_business_modules import TASK_CATALOG, ensure_seed_tasks, render_product_finance
+from glora_business_modules import TASK_CATALOG, ensure_seed_tasks, render_product_finance, infer_execution_mode, EXECUTION_MODE_LABELS
 
 PROJECT_SLUG = "glora"
 PHASE_COLORS = ["#6C63FF", "#20BFA9", "#F5A623", "#E76F8A", "#4299E1", "#8B5CF6", "#16A085"]
@@ -145,7 +145,7 @@ def render_glora_command_center():
     k[3].metric("Charges mensuelles", _money(monthly_subs))
     k[4].metric("Temps investi", f"{hours:.1f} h", f"{overdue} tâche(s) en retard" if overdue else "Aucun retard détecté")
 
-    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance", "🧠 Décisions & idées", "🕶️ Product & P&L"])
+    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance", "🧠 Décisions & idées", "🕶️ Product & P&L", "⚙️ Mode opératoire"])
 
     with tabs[0]:
         left, right = st.columns([1.35, 1])
@@ -236,13 +236,13 @@ def render_glora_command_center():
             estimated = st.number_input("Temps estimé (heures)", min_value=0.0, value=float(template[3]) if template else 0.0, step=.5)
             if st.form_submit_button("＋ Ajouter la tâche", use_container_width=True):
                 if title.strip():
-                    payload = {"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":description,"priority":priority,"status":status,"due_date":due.isoformat() if due else None,"estimated_hours":estimated}
+                    payload = {"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":description,"priority":priority,"status":status,"due_date":due.isoformat() if due else None,"estimated_hours":estimated,"execution_mode":infer_execution_mode(title, template[5] if template else "")}
                     if template:
                         template_index = templates.index(template) + 1
                         payload.update({"template_code":f"{phase_code}-{template_index:02d}","task_category":template[5],"objective":template[1],"deliverable":template[2],"acceptance_criteria":f"Livrable disponible et validé : {template[2]}."})
                     existing_template = next((t for t in tasks if template and t.get("template_code") == payload.get("template_code")), None)
                     if existing_template:
-                        client.table("tasks").update({"description":description,"objective":payload.get("objective",description),"deliverable":payload.get("deliverable"),"acceptance_criteria":payload.get("acceptance_criteria"),"priority":priority,"status":status,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}).eq("id",existing_template["id"]).execute()
+                        client.table("tasks").update({"description":description,"objective":payload.get("objective",description),"deliverable":payload.get("deliverable"),"acceptance_criteria":payload.get("acceptance_criteria"),"priority":priority,"status":status,"estimated_hours":estimated,"due_date":due.isoformat() if due else None,"execution_mode":infer_execution_mode(title, template[5] if template else "")}).eq("id",existing_template["id"]).execute()
                         st.success("Tâche prédéfinie déjà présente : ses informations ont été mises à jour, sans créer de doublon.")
                     else:
                         client.table("tasks").insert(payload).execute()
@@ -458,5 +458,34 @@ def render_glora_command_center():
 
     with tabs[6]:
         render_product_finance(client, pid, suppliers, expenses, subscriptions)
+
+    with tabs[7]:
+        st.subheader("Operating model · qui fait quoi ?")
+        st.caption("Principe GLORA : tu gardes les décisions et les tâches ponctuelles ; les experts créent les éléments à forte valeur ajoutée ; les agents et workflows prennent le relais sur les opérations répétitives.")
+        mode_order = ["founder_one_off", "delegate_expert", "automate", "founder_oversight"]
+        for mode in mode_order:
+            items = [t for t in tasks if (t.get("execution_mode") or infer_execution_mode(t.get("title",""),t.get("task_category",""))) == mode]
+            st.metric(EXECUTION_MODE_LABELS[mode], len(items))
+            if items:
+                st.dataframe(pd.DataFrame([{
+                    "Tâche":t.get("title"),
+                    "Phase":next((p.get("name") for p in phases if p["id"]==t.get("phase_id")),"—"),
+                    "Catégorie":t.get("task_category") or "—",
+                    "Statut":STATUS_LABELS.get(t.get("status"),t.get("status")),
+                } for t in items]),use_container_width=True,hide_index=True)
+        st.divider()
+        st.markdown("#### Ajuster le mode d'exécution d'une tâche")
+        if tasks:
+            selected_task_id = st.selectbox("Tâche", [t["id"] for t in tasks], format_func=lambda x: next(t.get("title","Tâche") for t in tasks if t["id"]==x), key="execution_mode_task")
+            selected_task = next(t for t in tasks if t["id"]==selected_task_id)
+            current_mode = selected_task.get("execution_mode") or infer_execution_mode(selected_task.get("title",""),selected_task.get("task_category",""))
+            with st.form("execution_mode_update"):
+                new_mode = st.selectbox("Responsabilité", mode_order, index=mode_order.index(current_mode) if current_mode in mode_order else 0, format_func=lambda x: EXECUTION_MODE_LABELS[x])
+                if st.form_submit_button("Enregistrer le mode d'exécution"):
+                    client.table("tasks").update({"execution_mode":new_mode}).eq("id",selected_task_id).execute()
+                    st.success("Mode d'exécution mis à jour.")
+                    st.rerun()
+        st.info("Shopify peut être construit et maintenu par toi après une configuration initiale. Branding, direction artistique, shooting et production vidéo sont à déléguer. La publication, les déclinaisons de contenus et le reporting peuvent ensuite être automatisés après validation humaine.")
+
 
     st.caption("GLORA OS · Devise de pilotage unique : AED. Les offres reçues en devise étrangère sont converties en AED avec le taux et la date documentés, tout en conservant le montant d’origine.")
