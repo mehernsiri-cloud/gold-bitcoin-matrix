@@ -269,13 +269,13 @@ def render_glora_command_center():
                 desc = st.text_area("Description, objectif et livrable",value=template[1] if template else "")
                 if st.form_submit_button("Enregistrer la tâche"):
                     if title.strip():
-                        payload = {"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":desc,"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}
+                        payload = {"project_id":pid,"phase_id":phase_id,"title":title.strip(),"description":desc,"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None,"execution_mode":infer_execution_mode(title, template[5] if template else "")}
                         if template:
                             template_index = templates.index(template) + 1
                             payload.update({"template_code":f"{phase_code}-{template_index:02d}","task_category":template[5],"objective":template[1],"deliverable":template[2],"acceptance_criteria":f"Livrable disponible et validé : {template[2]}."})
                         existing_template = next((t for t in tasks if template and t.get("template_code") == payload.get("template_code")), None)
                         if existing_template:
-                            client.table("tasks").update({"description":desc,"objective":payload.get("objective",desc),"deliverable":payload.get("deliverable"),"acceptance_criteria":payload.get("acceptance_criteria"),"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None}).eq("id",existing_template["id"]).execute()
+                            client.table("tasks").update({"description":desc,"objective":payload.get("objective",desc),"deliverable":payload.get("deliverable"),"acceptance_criteria":payload.get("acceptance_criteria"),"priority":priority,"estimated_hours":estimated,"due_date":due.isoformat() if due else None,"execution_mode":infer_execution_mode(title, template[5] if template else "")}).eq("id",existing_template["id"]).execute()
                             st.success("Tâche prédéfinie déjà présente : ses informations ont été mises à jour, sans créer de doublon.")
                         else:
                             client.table("tasks").insert(payload).execute()
