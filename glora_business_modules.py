@@ -247,86 +247,126 @@ def render_product_finance(client, project_id: str, suppliers: list[dict], expen
 
     st.divider()
     st.subheader("P&L prévisionnel & break-even")
-    st.caption("Hypothèses modifiables et sauvegardées dans Supabase. Les dépenses et abonnements saisis dans les autres onglets restent disponibles comme références de coûts.")
+    st.subheader("Prévisions financières · P&L, charges fixes & trésorerie")
+    st.caption("Modèle de pilotage sur 3 à 36 mois. Les hypothèses sont enregistrées dans Supabase. Les montants sont en AED ; les abonnements actifs et dépenses ponctuelles sont repris automatiquement.")
+    a = assumptions or {}
     with st.form("glora_financial_assumptions_form"):
+        st.markdown("**1. Hypothèses commerciales**")
         c1,c2,c3 = st.columns(3)
-        currency = c1.selectbox("Devise du P&L", currency_options, index=currency_options.index(assumptions.get("currency","AED")) if assumptions.get("currency") in currency_options else 0)
-        monthly_units = c2.number_input("Ventes prévues / mois", min_value=0, value=int(assumptions.get("monthly_units",100)), step=10)
-        months = c3.number_input("Horizon (mois)", min_value=3, max_value=36, value=int(assumptions.get("forecast_months",12)), step=1)
+        currency = c1.selectbox("Devise du P&L", ["AED"], index=0)
+        monthly_units = c2.number_input("Commandes / mois au démarrage", min_value=0, value=int(a.get("monthly_units",30) or 30), step=5)
+        months = c3.number_input("Horizon de projection (mois)", min_value=3, max_value=36, value=int(a.get("forecast_months",12) or 12), step=1)
         c1,c2,c3 = st.columns(3)
-        price = c1.number_input("Prix moyen TTC", min_value=0.0, value=float(assumptions.get("average_retail_price",0)), step=5.0)
-        landed = c2.number_input("Coût rendu moyen / paire", min_value=0.0, value=float(assumptions.get("average_landed_cost",0)), step=1.0)
-        fixed = c3.number_input("Autres charges fixes / mois (hors abonnements)", min_value=0.0, value=float(assumptions.get("monthly_fixed_costs",0)), step=50.0)
-        c1,c2,c3 = st.columns(3)
-        launch_costs = c1.number_input("Autres coûts de lancement (hors dépenses saisies)", min_value=0.0, value=float(assumptions.get("launch_setup_costs",0)), step=100.0)
-        opening_cash = c2.number_input("Trésorerie initiale disponible", min_value=0.0, value=float(assumptions.get("opening_cash",0)), step=500.0)
-        vat = c3.number_input("TVA moyenne (%)", min_value=0.0, max_value=30.0, value=float(assumptions.get("vat_rate",5)), step=.5)
+        price = c1.number_input("Panier moyen TTC (AED)", min_value=0.0, value=float(a.get("average_retail_price",300) or 300), step=10.0)
+        landed = c2.number_input("Coût rendu moyen / commande (AED)", min_value=0.0, value=float(a.get("average_landed_cost",65) or 65), step=5.0)
+        growth = c3.number_input("Croissance mensuelle des commandes (%)", min_value=-50.0, max_value=100.0, value=float(a.get("monthly_growth_rate",5) or 5), step=1.0)
+        st.markdown("**2. Coûts variables & acquisition**")
         c1,c2,c3,c4 = st.columns(4)
-        returns = c1.number_input("Retours (%)", min_value=0.0, max_value=100.0, value=float(assumptions.get("returns_rate",5)), step=.5)
-        payment = c2.number_input("Frais paiement (%)", min_value=0.0, max_value=30.0, value=float(assumptions.get("payment_fee_pct",2.5)), step=.25)
-        platform = c3.number_input("Frais plateforme (%)", min_value=0.0, max_value=30.0, value=float(assumptions.get("platform_fee_pct",0)), step=.25)
-        cac = c4.number_input("Marketing / CAC par commande", min_value=0.0, value=float(assumptions.get("marketing_cac",0)), step=1.0)
-        notes = st.text_area("Hypothèses et commentaires", value=assumptions.get("notes") or "")
-        if st.form_submit_button("💾 Sauvegarder les hypothèses P&L", use_container_width=True):
-            payload = {"project_id":project_id,"currency":currency,"monthly_units":int(monthly_units),
-                "forecast_months":int(months),"average_retail_price":price,"average_landed_cost":landed,
-                "monthly_fixed_costs":fixed,"launch_setup_costs":launch_costs,"opening_cash":opening_cash,
-                "vat_rate":vat,"returns_rate":returns,"payment_fee_pct":payment,"platform_fee_pct":platform,"marketing_cac":cac,"notes":notes}
-            if assumptions.get("id"):
-                client.table("financial_assumptions").update(payload).eq("id",assumptions["id"]).execute()
+        vat = c1.number_input("TVA moyenne (%)", min_value=0.0, max_value=30.0, value=float(a.get("vat_rate",5) if a.get("vat_rate") is not None else 5), step=.5)
+        returns = c2.number_input("Retours / remboursements (%)", min_value=0.0, max_value=100.0, value=float(a.get("returns_rate",5) if a.get("returns_rate") is not None else 5), step=.5)
+        payment = c3.number_input("Frais de paiement (%)", min_value=0.0, max_value=30.0, value=float(a.get("payment_fee_pct",2.5) if a.get("payment_fee_pct") is not None else 2.5), step=.25)
+        platform = c4.number_input("Frais plateforme (%)", min_value=0.0, max_value=30.0, value=float(a.get("platform_fee_pct",2) if a.get("platform_fee_pct") is not None else 2), step=.25)
+        c1,c2,c3 = st.columns(3)
+        cac = c1.number_input("CAC variable / commande (AED)", min_value=0.0, value=float(a.get("marketing_cac",0) or 0), step=5.0, help="Coût d'acquisition moyen par commande. Si tu renseignes ici le CAC complet, ne compte pas les mêmes dépenses publicitaires dans un budget mensuel supplémentaire.")
+        ad_spend = c2.number_input("Budget publicitaire fixe mensuel additionnel (AED)", min_value=0.0, value=float(a.get("monthly_ad_spend",0) or 0), step=500.0)
+        other_variable = c3.number_input("Autres coûts variables / commande (AED)", min_value=0.0, value=float(a.get("other_variable_cost_per_order",0) or 0), step=5.0)
+        st.markdown("**3. Charges fixes & trésorerie**")
+        c1,c2,c3 = st.columns(3)
+        fixed = c1.number_input("Autres charges fixes / mois (AED)", min_value=0.0, value=float(a.get("monthly_fixed_costs",0) or 0), step=100.0, help="Hors abonnements actifs déjà enregistrés dans l'onglet Finance.")
+        launch_costs = c2.number_input("Coûts de lancement additionnels (AED)", min_value=0.0, value=float(a.get("launch_setup_costs",0) or 0), step=250.0, help="Hors dépenses one-off déjà saisies.")
+        inventory_cash = c3.number_input("Trésorerie immobilisée en stock initial (AED)", min_value=0.0, value=float(a.get("initial_inventory_cash",0) or 0), step=500.0)
+        c1,c2 = st.columns(2)
+        opening_cash = c1.number_input("Capital / trésorerie disponible au départ (AED)", min_value=0.0, value=float(a.get("opening_cash",0) or 0), step=500.0)
+        tax_rate = c2.number_input("Taux d'impôt société à simuler (%)", min_value=0.0, max_value=30.0, value=float(a.get("corporate_tax_rate",0) or 0), step=1.0, help="Hypothèse simplifiée, à valider selon la structure et la situation fiscale réelle.")
+        notes = st.text_area("Notes et hypothèses", value=a.get("notes") or "")
+        if st.form_submit_button("💾 Enregistrer les hypothèses financières", use_container_width=True):
+            payload = {"project_id":project_id,"currency":"AED","monthly_units":int(monthly_units),"forecast_months":int(months),
+                "average_retail_price":price,"average_landed_cost":landed,"monthly_fixed_costs":fixed,"launch_setup_costs":launch_costs,
+                "opening_cash":opening_cash,"vat_rate":vat,"returns_rate":returns,"payment_fee_pct":payment,"platform_fee_pct":platform,
+                "marketing_cac":cac,"monthly_growth_rate":growth,"initial_inventory_cash":inventory_cash,"monthly_ad_spend":ad_spend,
+                "other_variable_cost_per_order":other_variable,"corporate_tax_rate":tax_rate,"notes":notes}
+            if a.get("id"):
+                client.table("financial_assumptions").update(payload).eq("id",a["id"]).execute()
             else:
                 client.table("financial_assumptions").insert(payload).execute()
-            st.success("Hypothèses sauvegardées dans Supabase.")
+            st.success("Hypothèses financières sauvegardées.")
             st.rerun()
 
-    if assumptions:
-        a = assumptions
-        price = float(a.get("average_retail_price") or 0)
-        vat = float(a.get("vat_rate") or 0)
-        net = price/(1+vat/100) if price else 0
-        units = int(a.get("monthly_units") or 0)
-        landed = float(a.get("average_landed_cost") or 0)
-        returns = float(a.get("returns_rate") or 0)
-        variable = landed + net*(float(a.get("payment_fee_pct") or 0)+float(a.get("platform_fee_pct") or 0))/100 + float(a.get("marketing_cac") or 0)
-        net_revenue_per_unit = net*(1-returns/100)
-        contribution = net_revenue_per_unit-variable
-        cur = a.get("currency","AED")
-        subscription_monthly = sum(
-            float(x.get("amount") or 0) / (12 if x.get("billing_frequency") == "yearly" else 3 if x.get("billing_frequency") == "quarterly" else 1)
-            for x in subscriptions
-            if x.get("status") == "active" and x.get("currency") == cur and x.get("billing_frequency") in ("monthly","quarterly","yearly")
-        )
-        recorded_oneoff = sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type") == "one_time" and x.get("currency") == cur)
-        fixed = float(a.get("monthly_fixed_costs") or 0) + subscription_monthly
-        monthly_contribution = contribution*units
-        monthly_ebitda = monthly_contribution-fixed
-        break_even = fixed/contribution if contribution>0 else None
-        launch = float(a.get("launch_setup_costs") or 0) + recorded_oneoff
-        opening_cash = float(a.get("opening_cash") or 0)
-        horizon = int(a.get("forecast_months") or 12)
-        m1,m2,m3,m4 = st.columns(4)
-        m1.metric("CA mensuel TTC", f"{price*units:,.0f} {cur}")
-        m2.metric("Contribution / mois", f"{monthly_contribution:,.0f} {cur}", f"{contribution:,.2f} / paire")
-        m3.metric("Résultat opérationnel mensuel", f"{monthly_ebitda:,.0f} {cur}")
-        m4.metric("Break-even", f"{break_even:,.0f} paires/mois" if break_even is not None else "Non atteint")
-        s1,s2,s3 = st.columns(3)
-        s1.metric("Abonnements actifs intégrés / mois", f"{subscription_monthly:,.0f} {cur}")
-        s2.metric("Dépenses ponctuelles intégrées", f"{recorded_oneoff:,.0f} {cur}")
-        s3.metric("Charges fixes totales / mois", f"{fixed:,.0f} {cur}")
-        if contribution <= 0:
-            st.error("Chaque vente détruit de la valeur dans ce scénario. Ajuster le prix, les coûts ou le CAC.")
-        elif monthly_ebitda < 0:
-            st.warning("Le volume prévu ne couvre pas encore les charges fixes.")
+    if a:
+        cur = "AED"
+        active_subs = [x for x in subscriptions if x.get("status","active")=="active" and x.get("currency")==cur]
+        sub_monthly_rows=[]
+        for x in active_subs:
+            freq=x.get("billing_frequency")
+            factor={"monthly":1,"quarterly":1/3,"yearly":1/12}.get(freq,0)
+            sub_monthly_rows.append({"Charge":x.get("service_name"),"Catégorie":x.get("category") or "Abonnement","Montant mensuel équivalent":float(x.get("amount") or 0)*factor,"Fréquence":freq or "—"})
+        subscription_monthly=sum(x["Montant mensuel équivalent"] for x in sub_monthly_rows)
+        recorded_oneoff=sum(float(x.get("amount") or 0) for x in expenses if x.get("expense_type")=="one_time" and x.get("currency")==cur)
+        units0=int(a.get("monthly_units") or 0)
+        price=float(a.get("average_retail_price") or 0)
+        vat=float(a.get("vat_rate") or 0)
+        net_price=price/(1+vat/100) if price else 0
+        landed=float(a.get("average_landed_cost") or 0)
+        returns=float(a.get("returns_rate") or 0)/100
+        fees=(float(a.get("payment_fee_pct") or 0)+float(a.get("platform_fee_pct") or 0))/100
+        cac=float(a.get("marketing_cac") or 0)
+        other_var=float(a.get("other_variable_cost_per_order") or 0)
+        contribution=net_price*(1-returns)-landed-net_price*fees-cac-other_var
+        fixed_total=float(a.get("monthly_fixed_costs") or 0)+subscription_monthly+float(a.get("monthly_ad_spend") or 0)
+        break_even=(fixed_total/contribution) if contribution>0 else None
+        launch_total=float(a.get("launch_setup_costs") or 0)+recorded_oneoff
+        stock_cash=float(a.get("initial_inventory_cash") or 0)
+        initial_cash=float(a.get("opening_cash") or 0)
+        horizon=int(a.get("forecast_months") or 12)
+        growth=float(a.get("monthly_growth_rate") or 0)/100
+        tax_rate=float(a.get("corporate_tax_rate") or 0)/100
+        first_month_units=units0
+        m1,m2,m3,m4=st.columns(4)
+        m1.metric("CA mensuel TTC au départ",f"{price*first_month_units:,.0f} AED")
+        m2.metric("Contribution / commande",f"{contribution:,.2f} AED")
+        m3.metric("Charges fixes / mois",f"{fixed_total:,.0f} AED")
+        m4.metric("Seuil de rentabilité",f"{break_even:,.0f} commandes/mois" if break_even is not None else "Non calculable")
+        if contribution<=0:
+            st.error("La contribution par commande est négative ou nulle : il faut revoir le prix, le coût rendu, les retours ou le CAC.")
+        elif first_month_units<break_even:
+            st.warning(f"Le volume de départ ({first_month_units}) est inférieur au seuil de rentabilité ({break_even:.1f} commandes/mois).")
         else:
-            st.success("Le scénario couvre les charges fixes avant coûts de lancement et impôts.")
-        monthly_rows=[]
-        cash=opening_cash-launch
+            st.success("Le volume de départ couvre les charges mensuelles modélisées, avant coûts de lancement et impôts.")
+        st.markdown("#### Détail des charges fixes mensuelles")
+        if sub_monthly_rows:
+            st.dataframe(pd.DataFrame(sub_monthly_rows).style.format({"Montant mensuel équivalent":"{:,.2f}"}),use_container_width=True,hide_index=True)
+        else:
+            st.info("Aucun abonnement actif enregistré. Ajoute Shopify, domaine, apps, comptabilité, outils IA, 3PL ou autres services dans l'onglet Finance.")
+        fixed_breakdown=[{"Poste":"Abonnements actifs","Montant mensuel":subscription_monthly},{"Poste":"Autres charges fixes","Montant mensuel":float(a.get("monthly_fixed_costs") or 0)},{"Poste":"Budget publicitaire fixe additionnel","Montant mensuel":float(a.get("monthly_ad_spend") or 0)}]
+        fixed_df=pd.DataFrame([x for x in fixed_breakdown if x["Montant mensuel"]>0])
+        if not fixed_df.empty:
+            st.plotly_chart(px.pie(fixed_df,names="Poste",values="Montant mensuel",hole=.48,title="Composition des charges fixes mensuelles"),use_container_width=True)
+        st.markdown("#### P&L prévisionnel mensuel")
+        rows=[]
+        cash=initial_cash-launch_total-stock_cash
         for month in range(1,horizon+1):
-            revenue=price*units
-            operating=monthly_ebitda
-            cash += operating
-            monthly_rows.append({"Mois":f"M{month}","Chiffre d'affaires TTC":revenue,"Résultat opérationnel":operating,"Trésorerie estimée":cash})
-        forecast=pd.DataFrame(monthly_rows)
-        st.plotly_chart(px.line(forecast,x="Mois",y=["Chiffre d'affaires TTC","Résultat opérationnel","Trésorerie estimée"],markers=True,title="Projection financière mensuelle"),use_container_width=True)
-        st.dataframe(forecast.style.format({"Chiffre d'affaires TTC":"{:,.0f}","Résultat opérationnel":"{:,.0f}","Trésorerie estimée":"{:,.0f}"}),use_container_width=True,hide_index=True)
-        st.caption("Le P&L intègre automatiquement les abonnements actifs et dépenses ponctuelles déjà enregistrés dans la même devise. Les autres charges fixes et coûts de lancement se saisissent ici. Modèle indicatif : hors impôt sur les sociétés, frais financiers, variations de stock, délais d'encaissement et amortissements.")
+            units=max(0,round(units0*((1+growth)**(month-1))))
+            gross_revenue=price*units
+            net_revenue=net_price*units
+            returns_cost=net_revenue*returns
+            cogs=landed*units
+            selling_fees=net_price*units*fees
+            acquisition=cac*units+float(a.get("monthly_ad_spend") or 0)
+            variable_other=other_var*units
+            gross_profit=net_revenue-returns_cost-cogs
+            operating_costs=selling_fees+acquisition+variable_other+fixed_total
+            ebitda=gross_profit-operating_costs
+            tax=max(0,ebitda)*tax_rate
+            net_result=ebitda-tax
+            cash+=net_result
+            rows.append({"Mois":f"M{month}","Commandes":units,"CA TTC":gross_revenue,"CA HT":net_revenue,"Coût produits":cogs,"Marge brute":gross_profit,"Frais variables & acquisition":selling_fees+acquisition+variable_other,"Charges fixes":fixed_total,"EBITDA estimé":ebitda,"Impôt simulé":tax,"Résultat après impôt simulé":net_result,"Trésorerie estimée":cash})
+        forecast=pd.DataFrame(rows)
+        annual=forecast.copy()
+        summary_cols=["CA HT","Marge brute","Frais variables & acquisition","Charges fixes","EBITDA estimé","Impôt simulé","Résultat après impôt simulé"]
+        st.plotly_chart(px.line(forecast,x="Mois",y=["CA HT","EBITDA estimé","Trésorerie estimée"],markers=True,title="Évolution du chiffre d'affaires, EBITDA et cash"),use_container_width=True)
+        st.dataframe(forecast.style.format({c:"{:,.0f}" for c in ["CA TTC","CA HT","Coût produits","Marge brute","Frais variables & acquisition","Charges fixes","EBITDA estimé","Impôt simulé","Résultat après impôt simulé","Trésorerie estimée"]}),use_container_width=True,hide_index=True)
+        st.markdown("#### Synthèse annuelle")
+        annual["Année"]=[f"Année {(i//12)+1}" for i in range(len(annual))]
+        annual_summary=annual.groupby("Année",sort=False)[summary_cols+["Commandes"]].sum(numeric_only=True).reset_index()
+        st.dataframe(annual_summary.style.format({c:"{:,.0f}" for c in summary_cols+["Commandes"]}),use_container_width=True,hide_index=True)
+        st.caption("Modèle de gestion simplifié : les coûts unitaires sont supposés constants, le stock initial est traité comme une sortie de trésorerie (pas une charge P&L immédiate), sans calendrier réel des paiements fournisseurs, TVA récupérable, amortissements, dettes, variation de stock détaillée ni fiscalité complexe. Le budget publicitaire fixe additionnel s'ajoute au CAC unitaire : évite le double comptage.")
