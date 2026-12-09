@@ -365,7 +365,8 @@ def render_glora_command_center():
                 oneoff_total = sum(float(x.get("amount") or 0) for x in parts if x.get("billing_frequency") == "one_time")
                 monthly_total = sum(float(x.get("amount") or 0) for x in parts if x.get("billing_frequency") == "monthly")
                 annual_recurring = monthly_total * 12
-                if parts:
+                priced_parts_for_cost = [x for x in parts if x.get("amount") is not None and float(x.get("amount") or 0) > 0]
+                if priced_parts_for_cost:
                     annual_rows.append({"Prestataire":sup,"Offre":q.get("title"),"One-off":oneoff_total,"Récurrent / mois":monthly_total,"Récurrent / an":annual_recurring,"Année 1":oneoff_total+annual_recurring,"Devise":"AED"})
                 elif q.get("amount") is not None:
                     freq=q.get("billing_frequency")
