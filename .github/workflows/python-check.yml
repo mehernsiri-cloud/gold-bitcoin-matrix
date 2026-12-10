@@ -8,6 +8,7 @@ on:
       - "newsletter_app.py"
       - "app.py"
       - "eyewear_business_simulator.py"
+      - "eyewear_design_studio.py"
       - "eyewear_value_chain_simulator.py"
       - "market_forecast.py"
       - "financial_intelligence_agent.py"
@@ -36,7 +37,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile application files
-        run: python -m py_compile jobs_app.py newsletter_app.py app.py eyewear_business_simulator.py eyewear_value_chain_simulator.py real_estate_bot.py market_forecast.py financial_intelligence_agent.py critical_alerts.py
+        run: python -m py_compile jobs_app.py newsletter_app.py app.py eyewear_business_simulator.py eyewear_design_studio.py eyewear_value_chain_simulator.py real_estate_bot.py market_forecast.py financial_intelligence_agent.py critical_alerts.py
       - name: Install lightweight test dependencies
         run: pip install "pandas>=2.0" "requests>=2.30" "feedparser>=6.0.11"
       - name: Test news freshness and cyber classification
