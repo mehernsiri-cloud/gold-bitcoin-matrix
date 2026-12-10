@@ -1,4 +1,4 @@
-name = "glora-image-worker"
+name = "gold-bitcoin-matrix"
 main = "src/index.js"
 compatibility_date = "2026-12-10"
 workers_dev = true
