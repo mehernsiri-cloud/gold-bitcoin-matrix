@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "brand": "GLORA",
+  "purpose": "Curated visual references for the GLORA Design Studio and future AI workflows.",
+  "instructions": [
+    "Read this catalogue before retrieving reference files.",
+    "Retrieve only references relevant to the current task and product.",
+    "Respect intended_use, art_direction and status.",
+    "Inspiration references are not proof of product manufacturability or technical compliance."
+  ],
+  "references": []
+}
