@@ -134,8 +134,8 @@ def _save_state(data):
         encoding="utf-8",
     )
 
-def _load_generated_media(limit: int = 24):
-    """Read recent GLORA generated images and create short-lived private URLs."""
+def _load_generated_media(limit: int = 12):
+    """Load recent private GLORA images as bytes for reliable Streamlit rendering."""
     try:
         from supabase import create_client
         cfg = st.secrets
@@ -158,21 +158,16 @@ def _load_generated_media(limit: int = 24):
         for asset in assets:
             try:
                 bucket = asset.get("storage_bucket") or "glora-generated-media"
-                signed = client.storage.from_(bucket).create_signed_url(asset["storage_path"], 3600)
-                signed_url = signed.get("signedURL") or signed.get("signedUrl") or signed.get("signed_url")
-                if signed_url and not str(signed_url).startswith("http"):
-                    base = supabase_url.rstrip("/")
-                    relative = str(signed_url)
-                    if relative.startswith("/storage/v1/"):
-                        signed_url = base + relative
-                    elif relative.startswith("/"):
-                        signed_url = base + "/storage/v1" + relative
-                    else:
-                        signed_url = base + "/storage/v1/" + relative.lstrip("/")
-                asset["signed_url"] = signed_url
+                # Download through the authenticated Supabase SDK. This avoids
+                # Streamlit's remote-URL image fetch, which can fail on signed URLs.
+                image_data = client.storage.from_(bucket).download(asset["storage_path"])
+                if not image_data:
+                    raise ValueError("Supabase returned an empty image.")
+                asset["image_bytes"] = bytes(image_data)
+                asset["image_error"] = None
             except Exception as exc:
-                asset["signed_url"] = None
-                asset["url_error"] = str(exc)
+                asset["image_bytes"] = None
+                asset["image_error"] = str(exc)
         return assets, None
     except Exception as exc:
         return [], str(exc)
@@ -197,17 +192,27 @@ def _render_generated_media_gallery():
         cols = st.columns(3, gap="large")
         for col, asset in zip(cols, assets[start:start + 3]):
             with col:
-                if asset.get("signed_url"):
-                    st.image(asset["signed_url"], use_container_width=True)
+                if asset.get("image_bytes"):
+                    st.image(asset["image_bytes"], use_container_width=True)
                     st.markdown(f"**{asset.get('model') or 'Modèle non renseigné'}**")
                     created = str(asset.get("created_at") or "").replace("T", " ")
                     st.caption(f"{created[:19]} · {asset.get('width') or '?'} × {asset.get('height') or '?'} px")
                     size = asset.get("file_size_bytes")
                     if size:
                         st.caption(f"{size / 1024:.0f} KB")
-                    st.markdown(f"[Ouvrir l'image en taille réelle]({asset['signed_url']})")
+                    st.download_button(
+                        "Télécharger l'image",
+                        data=asset["image_bytes"],
+                        file_name=f"glora-{asset.get('id', 'concept')}.png",
+                        mime="image/png",
+                        key=f"glora_download_{asset.get('id')}",
+                        use_container_width=True,
+                    )
                 else:
                     st.warning("Aperçu temporairement indisponible pour cette image.")
+                    if asset.get("image_error"):
+                        with st.expander("Détail du problème d'image"):
+                            st.code(asset["image_error"])
                 prompt = asset.get("prompt") or ""
                 with st.expander("Voir le prompt et les détails"):
                     st.write(prompt or "Aucun prompt enregistré.")
