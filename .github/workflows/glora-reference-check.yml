@@ -1,0 +1,29 @@
+name: GLORA reference library check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "glora_assets/**"
+      - "data/glora_design_images/**"
+      - "glora_reference_library.py"
+      - ".github/workflows/glora-reference-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-reference-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install lightweight dependency
+        run: python -m pip install --disable-pip-version-check requests
+      - name: Verify catalogue and image URLs
+        run: python glora_reference_library.py
