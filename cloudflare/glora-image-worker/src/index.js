@@ -4,56 +4,93 @@ const BUCKET = "glora-generated-media";
 const MAX_PROMPT_LENGTH = 6000;
 const MAX_INPUT_IMAGE_BYTES = 2_000_000;
 
+const REFERENCE_CATALOG_URL = "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/glora_assets/reference_catalog.json";
+const REFERENCE_COLLECTION = "THE CITY EDIT";
+const REFERENCE_PRODUCT = "Retro Rectangular";
+const ALLOWED_REFERENCE_ROOTS = ["glora_assets/art_direction/", "data/glora_design_images/"];
+
 const REFERENCE_PROFILES = {
   product_geometry: {
     label: "Retro Rectangular — géométrie produit",
-    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Treat the product reference photographs as the source of truth for the sunglasses. Preserve the exact recognizable frame silhouette, lens outline, bridge, rim thickness, temple width, hinge placement and proportions. Do not redesign, simplify, add decoration or invent logos. Create a premium, highly detailed commercial product photograph with crisp edges, realistic acetate depth, subtle material reflections, visible construction details and professional studio lighting.",
-    references: [
-      {
-        id: "product_retro_three_quarter",
-        label: "Retro Rectangular — vue trois-quarts",
-        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/data/glora_design_images/model_01_retro_rectangular/02_three_quarter.jpg.jpeg",
-      },
-      {
-        id: "product_retro_detail",
-        label: "Retro Rectangular — détails de finition",
-        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/data/glora_design_images/model_01_retro_rectangular/04_detail.jpg.jpeg",
-      },
-    ],
+    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Treat all product reference photographs as the source of truth. Preserve the exact recognizable frame silhouette, lens outline, bridge, rim thickness, temple width, hinge placement and proportions. Do not redesign, simplify, add decoration or invent logos. Use front, three-quarter and detail references together to preserve geometry and construction. Create a premium, highly detailed commercial product photograph with crisp edges, realistic acetate depth, subtle material reflections, visible construction details and professional studio lighting.",
   },
   lifestyle_campaign: {
     label: "Retro Rectangular — campagne lifestyle",
-    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Use the product reference to preserve the exact recognizable sunglasses design, frame silhouette, lens outline, bridge, rim thickness and temple proportions. Use the lifestyle reference ONLY for broad art direction: mood, framing, lighting, styling and editorial atmosphere. Do not copy the reference person's identity or reproduce the reference photograph. The eyewear must remain clearly visible, correctly fitted and physically plausible. Create a premium contemporary fashion campaign image with natural skin texture and refined, realistic detail.",
-    references: [
-      {
-        id: "product_retro_three_quarter",
-        label: "Retro Rectangular — référence produit",
-        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/data/glora_design_images/model_01_retro_rectangular/02_three_quarter.jpg.jpeg",
-      },
-      {
-        id: "lifestyle_cf6467bf",
-        label: "GLORA — inspiration lifestyle",
-        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/glora_assets/art_direction/lifestyle/WhatsApp%20Image%202026-12-10%20at%2013.49.39.jpeg",
-      },
-    ],
+    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Use the product reference to preserve the exact recognizable sunglasses design, frame silhouette, lens outline, bridge, rim thickness and temple proportions. Use lifestyle references ONLY for broad art direction: mood, framing, lighting, styling and editorial atmosphere. Do not copy any person's identity or reproduce a reference photograph. The eyewear must remain clearly visible, correctly fitted and physically plausible. Create a premium contemporary fashion campaign image with natural skin texture and refined, realistic detail.",
   },
 };
+
+function referenceUrl(path) {
+  const clean = String(path || "").replace(/^\/+/, "");
+  if (!clean || clean.split("/").includes("..") || !ALLOWED_REFERENCE_ROOTS.some(root => clean.startsWith(root))) {
+    throw new Error("Reference path is outside the approved GLORA asset folders.");
+  }
+  return `https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/${clean.split("/").map(encodeURIComponent).join("/")}`;
+}
 
 async function loadReferenceImages(profileId) {
   const profile = REFERENCE_PROFILES[profileId];
   if (!profile) throw new Error("Unknown GLORA reference profile.");
-  const images = await Promise.all(profile.references.map(async (reference) => {
-    const response = await fetch(reference.url, { cf: { cacheTtl: 3600, cacheEverything: true } });
-    if (!response.ok) throw new Error(`Could not load GLORA reference ${reference.id}: HTTP ${response.status}`);
-    const contentType = (response.headers.get("content-type") || "image/jpeg").split(";")[0];
-    if (!contentType.startsWith("image/")) throw new Error(`GLORA reference ${reference.id} is not an image.`);
+
+  const catalogResponse = await fetch(REFERENCE_CATALOG_URL, { cf: { cacheTtl: 300, cacheEverything: true } });
+  if (!catalogResponse.ok) throw new Error(`Could not load GLORA reference catalogue: HTTP ${catalogResponse.status}`);
+  const catalog = await catalogResponse.json();
+  if (!catalog || !Array.isArray(catalog.references)) throw new Error("GLORA reference catalogue has an invalid structure.");
+
+  const eligible = catalog.references.filter(item =>
+    item &&
+    ["candidate", "approved"].includes(item.status) &&
+    item.related_collection === REFERENCE_COLLECTION &&
+    item.related_product_model === REFERENCE_PRODUCT &&
+    Array.isArray(item.intended_use) &&
+    typeof item.path === "string"
+  );
+
+  const productRefs = eligible
+    .filter(item => item.category === "product_reference" && item.intended_use.includes("product_visual_generation"))
+    .sort((a, b) => {
+      const rank = item => item.intended_use.includes("front_view") ? 0
+        : item.intended_use.includes("three_quarter_view") ? 1
+        : item.intended_use.includes("detail_view") ? 2 : 3;
+      return rank(a) - rank(b);
+    });
+
+  let selected;
+  if (profileId === "product_geometry") {
+    selected = productRefs.slice(0, 3);
+  } else {
+    const lifestyleRefs = eligible
+      .filter(item => item.category === "art_direction" && item.intended_use.includes("on_model_lifestyle"))
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+      .slice(0, 2);
+    const heroProduct = productRefs.find(item => item.intended_use.includes("three_quarter_view")) || productRefs[0];
+    selected = [...(heroProduct ? [heroProduct] : []), ...lifestyleRefs];
+  }
+
+  if (!selected.length) throw new Error("No eligible references found in the GLORA catalogue for this profile.");
+  if (selected.length > 4) throw new Error("GLORA catalogue selection exceeds the four-reference model limit.");
+
+  const images = await Promise.all(selected.map(async item => {
+    const response = await fetch(referenceUrl(item.path), { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!response.ok) throw new Error(`Could not load GLORA reference ${item.id}: HTTP ${response.status}`);
+    const contentType = (response.headers.get("content-type") || item.file_type || "image/jpeg").split(";")[0].toLowerCase();
+    if (!contentType.startsWith("image/")) throw new Error(`GLORA reference ${item.id} is not an image.`);
     const buffer = await response.arrayBuffer();
     if (buffer.byteLength === 0 || buffer.byteLength > MAX_INPUT_IMAGE_BYTES) {
-      throw new Error(`GLORA reference ${reference.id} has an invalid size.`);
+      throw new Error(`GLORA reference ${item.id} has an invalid size.`);
     }
-    return { ...reference, bytes: new Uint8Array(buffer), mime_type: contentType };
+    return {
+      id: item.id,
+      label: item.id,
+      path: item.path,
+      category: item.category,
+      intended_use: item.intended_use,
+      bytes: new Uint8Array(buffer),
+      mime_type: contentType,
+    };
   }));
-  return { profile, images };
+
+  return { profile, images, catalog_version: catalog.schema_version || null };
 }
 
 function json(data, status = 200) {
@@ -264,7 +301,10 @@ export default {
             index,
             id: ref.id,
             label: ref.label,
-            source: "github_glora_reference_library",
+            source: "github_glora_reference_catalog",
+            path: ref.path,
+            category: ref.category,
+            intended_use: ref.intended_use,
             mime_type: ref.mime_type,
           })),
           ...refs.map((ref, index) => ({
@@ -277,6 +317,9 @@ export default {
           requested_at: now.toISOString(),
           provider: "Cloudflare Workers AI",
           reference_profile: referenceProfileId,
+          reference_catalog_version: loadedReferences.catalog_version,
+          reference_collection: REFERENCE_COLLECTION,
+          reference_product_model: REFERENCE_PRODUCT,
           reference_count: allReferences.length,
         },
       };
