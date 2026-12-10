@@ -141,6 +141,90 @@
       "source": "founder_uploaded_github",
       "status": "candidate",
       "review_note": "Founder confirmed this lifestyle reference set can be used as the working creative base for Retro Rectangular. Individual images remain inspiration references; do not copy them literally."
+    },
+    {
+      "id": "product_retro_front",
+      "path": "data/glora_design_images/model_01_retro_rectangular/01_front.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "front_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "source_sha": "835e8593b347e89ea46f9648972aa9dfc508c758",
+      "status": "candidate",
+      "review_note": "Founder identified the existing Design Studio image set as the desired product design reference. Use these images to preserve the frame design, proportions and details; do not treat lifestyle references as product geometry references."
+    },
+    {
+      "id": "product_retro_three_quarter",
+      "path": "data/glora_design_images/model_01_retro_rectangular/02_three_quarter.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "three_quarter_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "source_sha": "e8f94cd6cc288a7593888ffaf19bfe407b48ee5c",
+      "status": "candidate",
+      "review_note": "Founder identified the existing Design Studio image set as the desired product design reference. Use these images to preserve the frame design, proportions and details; do not treat lifestyle references as product geometry references."
+    },
+    {
+      "id": "product_retro_side",
+      "path": "data/glora_design_images/model_01_retro_rectangular/03_side.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "side_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "source_sha": "8dca6659ffc0580296001c3ccf26c928c75db2fd",
+      "status": "candidate",
+      "review_note": "Founder identified the existing Design Studio image set as the desired product design reference. Use these images to preserve the frame design, proportions and details; do not treat lifestyle references as product geometry references."
+    },
+    {
+      "id": "product_retro_detail",
+      "path": "data/glora_design_images/model_01_retro_rectangular/04_detail.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "detail_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "source_sha": "ee38df795c8cce5c61c6c47e70e5dc55091c7387",
+      "status": "candidate",
+      "review_note": "Founder identified the existing Design Studio image set as the desired product design reference. Use these images to preserve the frame design, proportions and details; do not treat lifestyle references as product geometry references."
     }
   ]
 }
