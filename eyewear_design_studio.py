@@ -176,7 +176,7 @@ def _load_generated_media(limit: int = 12):
 def _render_generated_media_gallery():
     st.markdown("---")
     st.subheader("Generated concepts · Supabase gallery")
-    st.caption("All generated GLORA images are stored privately in Supabase. This gallery creates temporary viewing links; no images are copied into GitHub.")
+    st.caption("All generated GLORA images stay in private Supabase Storage and are loaded directly into this gallery; no images are copied into GitHub.")
     assets, error = _load_generated_media()
     if error:
         st.info("La galerie Supabase sera disponible dès que les secrets SUPABASE_URL et SUPABASE_SECRET_KEY seront configurés dans Streamlit Cloud.")
@@ -187,7 +187,7 @@ def _render_generated_media_gallery():
         st.info("Aucune image générée n'est encore enregistrée pour GLORA.")
         return
 
-    st.caption(f"{len(assets)} image(s) récente(s) · liens privés valables 1 heure · triées de la plus récente à la plus ancienne.")
+    st.caption(f"{len(assets)} image(s) récente(s) · aperçus chargés depuis Supabase · triées de la plus récente à la plus ancienne.")
     for start in range(0, len(assets), 3):
         cols = st.columns(3, gap="large")
         for col, asset in zip(cols, assets[start:start + 3]):
