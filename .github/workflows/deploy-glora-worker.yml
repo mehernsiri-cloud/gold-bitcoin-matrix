@@ -1,0 +1,68 @@
+name: Deploy GLORA Image Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "cloudflare/glora-image-worker/**"
+      - ".github/workflows/deploy-glora-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glora-worker-production
+  cancel-in-progress: true
+
+jobs:
+  deploy-and-smoke-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/glora-image-worker
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "::error::Missing GitHub secret CLOUDFLARE_API_TOKEN"; exit 1)
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "::error::Missing GitHub secret CLOUDFLARE_ACCOUNT_ID"; exit 1)
+          wrangler deploy --config wrangler.toml
+
+      - name: Verify Worker health endpoint
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors https://gold-bitcoin-matrix.meher-nsiri.workers.dev/health)"
+          echo "$response"
+          echo "$response" | node -e '
+            let s = "";
+            process.stdin.on("data", d => s += d);
+            process.stdin.on("end", () => {
+              const data = JSON.parse(s);
+              if (data.ok !== true) throw new Error("Health check did not return ok=true");
+              if (data.storage_configured !== true) throw new Error("Supabase storage is not configured");
+              if (!String(data.model || "").includes("flux-2-klein-9b")) throw new Error("Unexpected image model: " + data.model);
+            });
+          '
+
+      - name: Verify Studio endpoint
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --output /tmp/glora-studio.html --write-out "%{http_code}" https://gold-bitcoin-matrix.meher-nsiri.workers.dev/studio)"
+          test "$status" = "200" || (echo "::error::Studio returned HTTP $status"; exit 1)
+          grep -qi "GLORA" /tmp/glora-studio.html || (echo "::error::Studio page did not contain GLORA"; exit 1)
+          echo "Studio endpoint OK (HTTP $status)"
