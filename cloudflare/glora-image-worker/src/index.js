@@ -186,7 +186,7 @@ export default {
 
     const auth = request.headers.get("authorization") || "";
     const studioPassword = request.headers.get("x-glora-studio-password") || "";
-    const apiAuthorized = Boolean(env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`);
+    const apiAuthorized = Boolean((env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`) || (env.GLORA_CI_TOKEN && auth === `Bearer ${env.GLORA_CI_TOKEN}`));
     const studioAuthorized = Boolean(env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
     if (!apiAuthorized && !studioAuthorized) return json({ error: "Unauthorized" }, 401);
 
