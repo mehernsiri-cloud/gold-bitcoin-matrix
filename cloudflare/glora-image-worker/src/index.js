@@ -1,5 +1,4 @@
-const DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const ALLOWED_MODELS = new Set([DEFAULT_MODEL, "@cf/black-forest-labs/flux-2-klein-9b"]);
+const DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const PROJECT_ID = "76ef8a4d-fe79-4cee-bca1-add13d164989";
 const BUCKET = "glora-generated-media";
 const MAX_PROMPT_LENGTH = 6000;
@@ -35,10 +34,10 @@ function studioPage() {
   <main><h1>GLORA Image Studio</h1><p>Génère un concept avec FLUX. Le fichier sera enregistré dans Supabase Storage. Aucun aperçu n'est affiché ici.</p>
   <form id="f"><label>Mot de passe Studio</label><input id="pw" type="password" autocomplete="current-password" required>
   <label>Description de l'image</label><textarea id="p" required>A photorealistic premium studio product photograph of a single pair of contemporary black acetate sunglasses, soft-sport lifestyle design, refined comfortable proportions, subtle sculptural temples, high-quality dark lenses, understated luxury, three-quarter front view, isolated on a warm light grey seamless background, soft professional lighting, crisp realistic material details, no logo, no text, no watermark.</textarea>
-  <label>Modèle IA</label><select id="m"><option value="@cf/black-forest-labs/flux-2-klein-4b">FLUX.2 Klein 4B — rapide (référence)</option><option value="@cf/black-forest-labs/flux-2-klein-9b">FLUX.2 Klein 9B — qualité à tester</option></select>
+  <p><strong>Modèle actif :</strong> FLUX.2 Klein 9B (qualité).</p>
   <label>Format</label><select id="s"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option></select><button id="b">Générer et enregistrer</button></form>
   <h3>Résultat</h3><pre id="r">En attente.</pre><p><small>Le mot de passe n'est pas conservé par cette page.</small></p></main>
-  <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let b=document.getElementById('b'),r=document.getElementById('r'),s=+document.getElementById('s').value;b.disabled=true;r.textContent='Génération en cours…';try{let x=await fetch('/generate',{method:'POST',headers:{'content-type':'application/json','x-glora-studio-password':document.getElementById('pw').value},body:JSON.stringify({prompt:document.getElementById('p').value,width:s,height:s,model:document.getElementById('m').value})});r.textContent=JSON.stringify(await x.json(),null,2)}catch(e){r.textContent=e.message}finally{b.disabled=false}}</script></html>`, {headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
+  <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let b=document.getElementById('b'),r=document.getElementById('r'),s=+document.getElementById('s').value;b.disabled=true;r.textContent='Génération en cours…';try{let x=await fetch('/generate',{method:'POST',headers:{'content-type':'application/json','x-glora-studio-password':document.getElementById('pw').value},body:JSON.stringify({prompt:document.getElementById('p').value,width:s,height:s})});r.textContent=JSON.stringify(await x.json(),null,2)}catch(e){r.textContent=e.message}finally{b.disabled=false}}</script></html>`, {headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
 }
 
 async function supabaseRequest(env, path, options = {}) {
@@ -109,7 +108,6 @@ export default {
       return json({ error: "Expected a JSON request body." }, 400);
     }
 
-    const model = typeof input.model === "string" && ALLOWED_MODELS.has(input.model) ? input.model : DEFAULT_MODEL;
     const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
     if (!prompt || prompt.length > MAX_PROMPT_LENGTH) {
       return json({ error: `prompt is required and must be at most ${MAX_PROMPT_LENGTH} characters.` }, 400);
@@ -145,7 +143,7 @@ export default {
       }
 
       const serialized = new Response(form);
-      const result = await env.AI.run(model, {
+      const result = await env.AI.run(DEFAULT_MODEL, {
         multipart: {
           body: serialized.body,
           contentType: serialized.headers.get("content-type"),
