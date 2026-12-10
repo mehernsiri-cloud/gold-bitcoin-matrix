@@ -20,7 +20,7 @@ const REFERENCE_PROFILES = {
   },
   lifestyle_campaign: {
     label: "Retro Rectangular — campagne lifestyle",
-    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Use the product reference to preserve the exact recognizable sunglasses design, frame silhouette, lens outline, bridge, rim thickness and temple proportions. Use lifestyle references ONLY for broad art direction: mood, framing, lighting, styling and editorial atmosphere. Do not copy any person's identity or reproduce a reference photograph. The eyewear must remain clearly visible, correctly fitted and physically plausible. Create a premium contemporary fashion campaign image with natural skin texture and refined, realistic detail.",
+    instructions: "NON-NEGOTIABLE PRODUCT SPECIFICATION — PRODUCT FIDELITY OVERRIDES ART DIRECTION. Reproduce the GLORA Retro Rectangular sunglasses from the PRODUCT reference photographs, not from imagination. The frame MUST be a compact-to-medium RECTANGULAR silhouette with softly softened corners, a clearly defined straight upper brow line, and the same lens width/height ratio, bridge, hinge placement and temple proportions as the references. The frame MUST be glossy deep BLACK acetate with a BOLD substantial rim; never olive, tortoiseshell, beige, transparent, thin, oversized, round, oval, cat-eye or aviator. The lenses MUST be LIGHT TRANSLUCENT ORANGE / AMBER, visibly see-through with the model's eyes clearly visible; never olive, grey, brown, dark, black, opaque or mirrored. Do not change the product color, shape, scale or construction. Lifestyle references are SECONDARY and may influence only location, styling, pose, lighting, color grading and editorial composition; they must never influence eyewear design or colors. Do not copy any person's identity or reproduce a reference photograph. Keep the sunglasses clearly visible, correctly fitted and physically plausible. If a trade-off is necessary, preserve the exact eyewear design and accept a less elaborate background.",
   },
 };
 
@@ -66,9 +66,10 @@ async function loadReferenceImages(profileId) {
     const lifestyleRefs = eligible
       .filter(item => item.category === "art_direction" && item.intended_use.includes("on_model_lifestyle"))
       .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-      .slice(0, 2);
-    const heroProduct = productRefs.find(item => item.intended_use.includes("three_quarter_view")) || productRefs[0];
-    selected = [...(heroProduct ? [heroProduct] : []), ...lifestyleRefs];
+      .slice(0, 1);
+    // Product geometry receives three of the four available reference slots.
+    // Lifestyle receives one slot and is explicitly subordinate in the prompt.
+    selected = [...productRefs.slice(0, 3), ...lifestyleRefs];
   }
 
   if (!selected.length) throw new Error("No eligible references found in the GLORA catalogue for this profile.");
@@ -133,7 +134,7 @@ function studioPage() {
   <main><h1>GLORA Image Studio</h1><p>Génère un concept avec FLUX. Le fichier sera enregistré dans Supabase Storage. Aucun aperçu n'est affiché ici.</p>
   <form id="f"><label>Mot de passe Studio</label><input id="pw" type="password" autocomplete="current-password" required>
   <label>Type de création</label><select id="rp"><option value="product_geometry">Photo produit — fidélité à la monture</option><option value="lifestyle_campaign">Campagne lifestyle — porté / éditorial</option></select>
-  <label>Description de l'image</label><textarea id="p" required>A highly detailed premium commercial studio photograph of the GLORA Retro Rectangular sunglasses in glossy deep black acetate. Three-quarter front view, entire frame visible, precise rectangular lens geometry with gently softened corners, balanced bridge, substantial but refined temples, clean polished edges, realistic acetate depth and subtle reflections, dark smoke lenses with controlled reflections, sharp focus across the entire frame, warm light-grey seamless background, soft directional studio lighting, luxury eyewear campaign art direction, photorealistic, no logo, no text, no watermark.</textarea>
+  <label>Description de l'image</label><textarea id="p" required>GLORA THE CITY EDIT campaign photograph. Show an adult model wearing the exact GLORA Retro Rectangular sunglasses. PRODUCT IS THE PRIORITY: preserve the rectangular shape and proportions from the product references; glossy deep BLACK acetate frame with a BOLD substantial rim; LIGHT TRANSLUCENT ORANGE / AMBER lenses with the model's eyes clearly visible. Do not make the frame olive, beige, tortoiseshell, thin, oversized, round or oval. Do not make the lenses grey, olive, brown, dark, opaque or mirrored. Lifestyle reference is for the urban setting, styling, natural warm light and editorial atmosphere only. Real European/Mediterranean city street, layered environmental background, natural skin texture, refined contemporary fashion campaign, photorealistic, no text, no watermark, no invented logo.</textarea>
   <p><strong>Modèle actif :</strong> FLUX.2 Klein 9B · <strong>Références :</strong> chargées automatiquement depuis la bibliothèque GLORA.</p>
   <label>Format</label><select id="s"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option></select><button id="b">Générer et enregistrer</button></form>
   <h3>Résultat</h3><pre id="r">En attente.</pre><p><small>Le mot de passe n'est pas conservé par cette page.</small></p></main>
