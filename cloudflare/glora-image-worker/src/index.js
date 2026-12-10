@@ -1,4 +1,6 @@
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const PROJECT_ID = "76ef8a4d-fe79-4cee-bca1-add13d164989";
+const BUCKET = "glora-generated-media";
 const MAX_PROMPT_LENGTH = 6000;
 const MAX_INPUT_IMAGE_BYTES = 2_000_000;
 
@@ -26,6 +28,18 @@ function decodeBase64(value) {
   return bytes;
 }
 
+async function supabaseRequest(env, path, options = {}) {
+  const base = env.SUPABASE_URL.replace(/\/$/, "");
+  return fetch(`${base}${path}`, {
+    ...options,
+    headers: {
+      apikey: env.SUPABASE_SECRET_KEY,
+      authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+      ...(options.headers || {}),
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -43,7 +57,12 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "glora-image-worker", model: MODEL });
+      return json({
+        ok: true,
+        service: "glora-image-worker",
+        model: MODEL,
+        storage_configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY),
+      });
     }
 
     if (url.pathname !== "/generate" || request.method !== "POST") {
@@ -61,6 +80,10 @@ export default {
 
     if (!env.AI) {
       return json({ error: "Workers AI binding AI is missing." }, 503);
+    }
+
+    if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
+      return json({ error: "Supabase storage is not configured. Add SUPABASE_URL and SUPABASE_SECRET_KEY as Worker secrets." }, 503);
     }
 
     let input;
@@ -120,18 +143,84 @@ export default {
       const output = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) output[i] = binary.charCodeAt(i);
 
-      return new Response(output, {
-        status: 200,
-        headers: {
-          "content-type": "image/png",
-          "content-length": String(output.byteLength),
-          "cache-control": "no-store",
-          "x-glora-model": MODEL,
-          "access-control-allow-origin": "*",
+      const assetId = crypto.randomUUID();
+      const now = new Date();
+      const storagePath = `generated/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${assetId}.png`;
+
+      const upload = await supabaseRequest(
+        env,
+        `/storage/v1/object/${BUCKET}/${storagePath}`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "image/png",
+            "x-upsert": "false",
+          },
+          body: output,
+        }
+      );
+
+      if (!upload.ok) {
+        const detail = (await upload.text()).slice(0, 1000);
+        return json({ error: "Generated image could not be saved to Supabase Storage.", detail }, 502);
+      }
+
+      const metadata = {
+        id: assetId,
+        project_id: PROJECT_ID,
+        asset_type: "image",
+        status: "stored",
+        prompt,
+        model: MODEL,
+        storage_bucket: BUCKET,
+        storage_path: storagePath,
+        content_type: "image/png",
+        file_size_bytes: output.byteLength,
+        width,
+        height,
+        reference_assets: refs.map((ref, index) => ({
+          index,
+          label: typeof ref.label === "string" ? ref.label.slice(0, 160) : null,
+          mime_type: typeof ref.mime_type === "string" ? ref.mime_type : "image/jpeg",
+        })),
+        generation_metadata: {
+          requested_at: now.toISOString(),
+          provider: "Cloudflare Workers AI",
         },
+      };
+
+      const saved = await supabaseRequest(env, "/rest/v1/glora_media_assets", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "prefer": "return=representation",
+        },
+        body: JSON.stringify(metadata),
+      });
+
+      if (!saved.ok) {
+        const detail = (await saved.text()).slice(0, 1000);
+        await supabaseRequest(
+          env,
+          `/storage/v1/object/${BUCKET}/${storagePath}`,
+          { method: "DELETE" }
+        );
+        return json({ error: "Image was generated but its metadata could not be saved; the uploaded file was rolled back.", detail }, 502);
+      }
+
+      return json({
+        ok: true,
+        asset_id: assetId,
+        status: "stored",
+        model: MODEL,
+        storage_bucket: BUCKET,
+        storage_path: storagePath,
+        file_size_bytes: output.byteLength,
+        width,
+        height,
       });
     } catch (error) {
-      return json({ error: "Image generation failed.", detail: String(error?.message || error) }, 502);
+      return json({ error: "Image generation or storage failed.", detail: String(error?.message || error) }, 502);
     }
   },
 };
