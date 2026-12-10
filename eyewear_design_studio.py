@@ -134,6 +134,91 @@ def _save_state(data):
         encoding="utf-8",
     )
 
+def _load_generated_media(limit: int = 24):
+    """Read recent GLORA generated images and create short-lived private URLs."""
+    try:
+        from supabase import create_client
+        cfg = st.secrets
+        supabase_url = str(cfg.get("SUPABASE_URL", "")).strip()
+        supabase_key = str(cfg.get("SUPABASE_SECRET_KEY", "") or cfg.get("SUPABASE_SERVICE_ROLE_KEY", "")).strip()
+        if not supabase_url or not supabase_key:
+            return [], "Supabase secrets are not configured in this Streamlit app."
+        client = create_client(supabase_url, supabase_key)
+        response = (
+            client.table("glora_media_assets")
+            .select("id,asset_type,status,prompt,model,storage_bucket,storage_path,file_size_bytes,width,height,created_at,generation_metadata,reference_assets")
+            .eq("project_id", "76ef8a4d-fe79-4cee-bca1-add13d164989")
+            .eq("status", "stored")
+            .eq("asset_type", "image")
+            .order("created_at", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        assets = response.data or []
+        for asset in assets:
+            try:
+                bucket = asset.get("storage_bucket") or "glora-generated-media"
+                signed = client.storage.from_(bucket).create_signed_url(asset["storage_path"], 3600)
+                signed_url = signed.get("signedURL") or signed.get("signedUrl") or signed.get("signed_url")
+                if signed_url and not str(signed_url).startswith("http"):
+                    base = supabase_url.rstrip("/")
+                    relative = str(signed_url)
+                    if relative.startswith("/storage/v1/"):
+                        signed_url = base + relative
+                    elif relative.startswith("/"):
+                        signed_url = base + "/storage/v1" + relative
+                    else:
+                        signed_url = base + "/storage/v1/" + relative.lstrip("/")
+                asset["signed_url"] = signed_url
+            except Exception as exc:
+                asset["signed_url"] = None
+                asset["url_error"] = str(exc)
+        return assets, None
+    except Exception as exc:
+        return [], str(exc)
+
+
+def _render_generated_media_gallery():
+    st.markdown("---")
+    st.subheader("Generated concepts · Supabase gallery")
+    st.caption("All generated GLORA images are stored privately in Supabase. This gallery creates temporary viewing links; no images are copied into GitHub.")
+    assets, error = _load_generated_media()
+    if error:
+        st.info("La galerie Supabase sera disponible dès que les secrets SUPABASE_URL et SUPABASE_SECRET_KEY seront configurés dans Streamlit Cloud.")
+        with st.expander("Détail technique"):
+            st.code(error)
+        return
+    if not assets:
+        st.info("Aucune image générée n'est encore enregistrée pour GLORA.")
+        return
+
+    st.caption(f"{len(assets)} image(s) récente(s) · liens privés valables 1 heure · triées de la plus récente à la plus ancienne.")
+    for start in range(0, len(assets), 3):
+        cols = st.columns(3, gap="large")
+        for col, asset in zip(cols, assets[start:start + 3]):
+            with col:
+                if asset.get("signed_url"):
+                    st.image(asset["signed_url"], use_container_width=True)
+                    st.markdown(f"**{asset.get('model') or 'Modèle non renseigné'}**")
+                    created = str(asset.get("created_at") or "").replace("T", " ")
+                    st.caption(f"{created[:19]} · {asset.get('width') or '?'} × {asset.get('height') or '?'} px")
+                    size = asset.get("file_size_bytes")
+                    if size:
+                        st.caption(f"{size / 1024:.0f} KB")
+                    st.markdown(f"[Ouvrir l'image en taille réelle]({asset['signed_url']})")
+                else:
+                    st.warning("Aperçu temporairement indisponible pour cette image.")
+                prompt = asset.get("prompt") or ""
+                with st.expander("Voir le prompt et les détails"):
+                    st.write(prompt or "Aucun prompt enregistré.")
+                    refs = asset.get("reference_assets")
+                    if refs:
+                        st.json(refs)
+                    metadata = asset.get("generation_metadata")
+                    if metadata:
+                        st.json(metadata)
+
+
 def render_glora_design_studio():
     st.markdown("""
     <style>
@@ -162,6 +247,8 @@ def render_glora_design_studio():
       <span class="glora-chip">Discreet branding</span><span class="glora-chip">Product-first launch</span>
     </div>
     """, unsafe_allow_html=True)
+
+    _render_generated_media_gallery()
 
     st.subheader("Collection overview")
     cols = st.columns(5)
