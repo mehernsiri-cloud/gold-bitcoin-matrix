@@ -205,7 +205,7 @@ export default {
         const mime = typeof ref.mime_type === "string" && ref.mime_type.startsWith("image/")
           ? ref.mime_type
           : "image/jpeg";
-        form.append(`input_image_${i}`, new Blob([bytes], { type: mime }), `reference-${i}`);
+        form.append(`input_image_${i + loadedReferences.images.length}`, new Blob([bytes], { type: mime }), `reference-${i}`);
       }
 
       const serialized = new Response(form);
