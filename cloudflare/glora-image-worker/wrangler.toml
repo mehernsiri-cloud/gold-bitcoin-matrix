@@ -1,0 +1,7 @@
+name = "glora-image-worker"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+[ai]
+binding = "AI"
