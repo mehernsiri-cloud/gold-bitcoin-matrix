@@ -77,6 +77,8 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           GLORA_CI_TOKEN="$(openssl rand -hex 32)"
           printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config wrangler.toml
+          # Allow the new Worker version and secret to propagate to all edge locations.
+          sleep 8
           payload="$(cat <<'JSON'
           {
             "reference_profile": "product_geometry",
@@ -86,7 +88,7 @@ jobs:
           }
           JSON
           )"
-          response="$(curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 \
+          response="$(curl --fail-with-body --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors \
             -X POST "https://gold-bitcoin-matrix.meher-nsiri.workers.dev/generate" \
             -H "Authorization: Bearer $GLORA_CI_TOKEN" \
             -H "Content-Type: application/json" \
