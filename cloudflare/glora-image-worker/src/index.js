@@ -4,6 +4,58 @@ const BUCKET = "glora-generated-media";
 const MAX_PROMPT_LENGTH = 6000;
 const MAX_INPUT_IMAGE_BYTES = 2_000_000;
 
+const REFERENCE_PROFILES = {
+  product_geometry: {
+    label: "Retro Rectangular — géométrie produit",
+    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Treat the product reference photographs as the source of truth for the sunglasses. Preserve the exact recognizable frame silhouette, lens outline, bridge, rim thickness, temple width, hinge placement and proportions. Do not redesign, simplify, add decoration or invent logos. Create a premium, highly detailed commercial product photograph with crisp edges, realistic acetate depth, subtle material reflections, visible construction details and professional studio lighting.",
+    references: [
+      {
+        id: "product_retro_three_quarter",
+        label: "Retro Rectangular — vue trois-quarts",
+        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/data/glora_design_images/model_01_retro_rectangular/02_three_quarter.jpg.jpeg",
+      },
+      {
+        id: "product_retro_detail",
+        label: "Retro Rectangular — détails de finition",
+        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/data/glora_design_images/model_01_retro_rectangular/04_detail.jpg.jpeg",
+      },
+    ],
+  },
+  lifestyle_campaign: {
+    label: "Retro Rectangular — campagne lifestyle",
+    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Use the product reference to preserve the exact recognizable sunglasses design, frame silhouette, lens outline, bridge, rim thickness and temple proportions. Use the lifestyle reference ONLY for broad art direction: mood, framing, lighting, styling and editorial atmosphere. Do not copy the reference person's identity or reproduce the reference photograph. The eyewear must remain clearly visible, correctly fitted and physically plausible. Create a premium contemporary fashion campaign image with natural skin texture and refined, realistic detail.",
+    references: [
+      {
+        id: "product_retro_three_quarter",
+        label: "Retro Rectangular — référence produit",
+        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/data/glora_design_images/model_01_retro_rectangular/02_three_quarter.jpg.jpeg",
+      },
+      {
+        id: "lifestyle_cf6467bf",
+        label: "GLORA — inspiration lifestyle",
+        url: "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/glora_assets/art_direction/lifestyle/WhatsApp%20Image%202026-12-10%20at%2013.49.39.jpeg",
+      },
+    ],
+  },
+};
+
+async function loadReferenceImages(profileId) {
+  const profile = REFERENCE_PROFILES[profileId];
+  if (!profile) throw new Error("Unknown GLORA reference profile.");
+  const images = await Promise.all(profile.references.map(async (reference) => {
+    const response = await fetch(reference.url, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!response.ok) throw new Error(`Could not load GLORA reference ${reference.id}: HTTP ${response.status}`);
+    const contentType = (response.headers.get("content-type") || "image/jpeg").split(";")[0];
+    if (!contentType.startsWith("image/")) throw new Error(`GLORA reference ${reference.id} is not an image.`);
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength === 0 || buffer.byteLength > MAX_INPUT_IMAGE_BYTES) {
+      throw new Error(`GLORA reference ${reference.id} has an invalid size.`);
+    }
+    return { ...reference, bytes: new Uint8Array(buffer), mime_type: contentType };
+  }));
+  return { profile, images };
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -33,11 +85,12 @@ function studioPage() {
   <style>body{font:15px system-ui;background:#f4f5f7;color:#20242b;margin:0;padding:24px}main{max-width:720px;margin:32px auto;background:white;padding:28px;border-radius:16px}label{display:block;font-weight:600;margin:18px 0 8px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd1d9;border-radius:8px;font:inherit}textarea{min-height:170px}button{margin-top:20px;padding:13px 18px;background:#20242b;color:white;border:0;border-radius:8px;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f3f5;padding:12px;border-radius:8px}</style>
   <main><h1>GLORA Image Studio</h1><p>Génère un concept avec FLUX. Le fichier sera enregistré dans Supabase Storage. Aucun aperçu n'est affiché ici.</p>
   <form id="f"><label>Mot de passe Studio</label><input id="pw" type="password" autocomplete="current-password" required>
-  <label>Description de l'image</label><textarea id="p" required>A photorealistic premium studio product photograph of a single pair of contemporary black acetate sunglasses, soft-sport lifestyle design, refined comfortable proportions, subtle sculptural temples, high-quality dark lenses, understated luxury, three-quarter front view, isolated on a warm light grey seamless background, soft professional lighting, crisp realistic material details, no logo, no text, no watermark.</textarea>
-  <p><strong>Modèle actif :</strong> FLUX.2 Klein 9B (qualité).</p>
+  <label>Type de création</label><select id="rp"><option value="product_geometry">Photo produit — fidélité à la monture</option><option value="lifestyle_campaign">Campagne lifestyle — porté / éditorial</option></select>
+  <label>Description de l'image</label><textarea id="p" required>A highly detailed premium commercial studio photograph of the GLORA Retro Rectangular sunglasses in glossy deep black acetate. Three-quarter front view, entire frame visible, precise rectangular lens geometry with gently softened corners, balanced bridge, substantial but refined temples, clean polished edges, realistic acetate depth and subtle reflections, dark smoke lenses with controlled reflections, sharp focus across the entire frame, warm light-grey seamless background, soft directional studio lighting, luxury eyewear campaign art direction, photorealistic, no logo, no text, no watermark.</textarea>
+  <p><strong>Modèle actif :</strong> FLUX.2 Klein 9B · <strong>Références :</strong> chargées automatiquement depuis la bibliothèque GLORA.</p>
   <label>Format</label><select id="s"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option></select><button id="b">Générer et enregistrer</button></form>
   <h3>Résultat</h3><pre id="r">En attente.</pre><p><small>Le mot de passe n'est pas conservé par cette page.</small></p></main>
-  <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let b=document.getElementById('b'),r=document.getElementById('r'),s=+document.getElementById('s').value;b.disabled=true;r.textContent='Génération en cours…';try{let x=await fetch('/generate',{method:'POST',headers:{'content-type':'application/json','x-glora-studio-password':document.getElementById('pw').value},body:JSON.stringify({prompt:document.getElementById('p').value,width:s,height:s})});r.textContent=JSON.stringify(await x.json(),null,2)}catch(e){r.textContent=e.message}finally{b.disabled=false}}</script></html>`, {headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
+  <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let b=document.getElementById('b'),r=document.getElementById('r'),s=+document.getElementById('s').value;b.disabled=true;r.textContent='Génération en cours…';try{let x=await fetch('/generate',{method:'POST',headers:{'content-type':'application/json','x-glora-studio-password':document.getElementById('pw').value},body:JSON.stringify({prompt:document.getElementById('p').value,width:s,height:s,reference_profile:document.getElementById('rp').value})});r.textContent=JSON.stringify(await x.json(),null,2)}catch(e){r.textContent=e.message}finally{b.disabled=false}}</script></html>`, {headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
 }
 
 async function supabaseRequest(env, path, options = {}) {
@@ -123,12 +176,25 @@ export default {
     if (refs.length > 4) {
       return json({ error: "A maximum of 4 reference images is supported." }, 400);
     }
+    const referenceProfileId = typeof input.reference_profile === "string" ? input.reference_profile : "product_geometry";
 
     try {
+      const loadedReferences = await loadReferenceImages(referenceProfileId);
+      const allReferences = [...loadedReferences.images, ...refs];
+      if (allReferences.length > 4) {
+        return json({ error: "A maximum of 4 reference images is supported, including GLORA library references." }, 400);
+      }
+      const generationPrompt = `${prompt}\n\nGLORA CREATIVE CONTROL — ${loadedReferences.profile.label}. ${loadedReferences.profile.instructions}`;
+
       const form = new FormData();
-      form.append("prompt", prompt);
+      form.append("prompt", generationPrompt);
       form.append("width", String(width));
       form.append("height", String(height));
+
+      for (let i = 0; i < loadedReferences.images.length; i++) {
+        const ref = loadedReferences.images[i];
+        form.append(`input_image_${i}`, new Blob([ref.bytes], { type: ref.mime_type }), `glora-reference-${ref.id}.jpg`);
+      }
 
       for (let i = 0; i < refs.length; i++) {
         const ref = refs[i];
@@ -185,7 +251,7 @@ export default {
         project_id: PROJECT_ID,
         asset_type: "image",
         status: "stored",
-        prompt,
+        prompt: generationPrompt,
         model: DEFAULT_MODEL,
         storage_bucket: BUCKET,
         storage_path: storagePath,
@@ -193,14 +259,25 @@ export default {
         file_size_bytes: output.byteLength,
         width,
         height,
-        reference_assets: refs.map((ref, index) => ({
-          index,
-          label: typeof ref.label === "string" ? ref.label.slice(0, 160) : null,
-          mime_type: typeof ref.mime_type === "string" ? ref.mime_type : "image/jpeg",
-        })),
+        reference_assets: [
+          ...loadedReferences.images.map((ref, index) => ({
+            index,
+            id: ref.id,
+            label: ref.label,
+            source: "github_glora_reference_library",
+            mime_type: ref.mime_type,
+          })),
+          ...refs.map((ref, index) => ({
+            index: index + loadedReferences.images.length,
+            label: typeof ref.label === "string" ? ref.label.slice(0, 160) : null,
+            mime_type: typeof ref.mime_type === "string" ? ref.mime_type : "image/jpeg",
+          })),
+        ],
         generation_metadata: {
           requested_at: now.toISOString(),
           provider: "Cloudflare Workers AI",
+          reference_profile: referenceProfileId,
+          reference_count: allReferences.length,
         },
       };
 
