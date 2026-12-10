@@ -145,7 +145,7 @@ def render_glora_command_center():
     k[3].metric("Charges mensuelles", _money(monthly_subs))
     k[4].metric("Temps investi", f"{hours:.1f} h", f"{overdue} tâche(s) en retard" if overdue else "Aucun retard détecté")
 
-    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance", "🧠 Décisions & idées", "🕶️ Product & P&L", "⚙️ Mode opératoire"])
+    tabs = st.tabs(["✨ Vue d'ensemble", "🗺️ Roadmap 7 phases", "✅ Tâches & temps", "🤝 Devis & prestataires", "💸 Finance & P&L", "🧠 Décisions & idées", "⚙️ Mode opératoire"])
 
     with tabs[0]:
         left, right = st.columns([1.35, 1])
@@ -557,9 +557,6 @@ def render_glora_command_center():
             st.dataframe(pd.DataFrame([{"Idée":x.get("title"),"Catégorie":x.get("category"),"Statut":x.get("status")} for x in ideas]),use_container_width=True,hide_index=True)
 
     with tabs[6]:
-        render_product_finance(client, pid, suppliers, expenses, subscriptions)
-
-    with tabs[7]:
         st.subheader("Operating model · qui fait quoi ?")
         st.caption("Principe GLORA : tu gardes les décisions et les tâches ponctuelles ; les experts créent les éléments à forte valeur ajoutée ; les agents et workflows prennent le relais sur les opérations répétitives.")
         mode_order = ["founder_one_off", "delegate_expert", "automate", "founder_oversight"]
