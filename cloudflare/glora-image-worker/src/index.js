@@ -72,7 +72,7 @@ async function loadReferenceImages(profileId) {
   if (selected.length > 4) throw new Error("GLORA catalogue selection exceeds the four-reference model limit.");
 
   const images = await Promise.all(selected.map(async item => {
-    const response = await fetch(referenceUrl(item.path), { cf: { cacheTtl: 3600, cacheEverything: true } });
+    const response = await fetch(referenceUrl(item.path), {\n      cf: {\n        cacheTtl: 3600,\n        cacheEverything: true,\n        image: { width: 511, height: 511, fit: "scale-down", format: "jpeg", quality: 88 },\n      },\n    });
     if (!response.ok) throw new Error(`Could not load GLORA reference ${item.id}: HTTP ${response.status}`);
     const contentType = (response.headers.get("content-type") || item.file_type || "image/jpeg").split(";")[0].toLowerCase();
     if (!contentType.startsWith("image/")) throw new Error(`GLORA reference ${item.id} is not an image.`);
