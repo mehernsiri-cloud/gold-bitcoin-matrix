@@ -12,7 +12,7 @@ function json(data, status = 200) {
       "cache-control": "no-store",
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "authorization, content-type",
+      "access-control-allow-headers": "authorization, content-type, x-glora-studio-password",
     },
   });
 }
@@ -26,6 +26,17 @@ function decodeBase64(value) {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
+}
+
+function studioPage() {
+  return new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GLORA Image Studio</title>
+  <style>body{font:15px system-ui;background:#f4f5f7;color:#20242b;margin:0;padding:24px}main{max-width:720px;margin:32px auto;background:white;padding:28px;border-radius:16px}label{display:block;font-weight:600;margin:18px 0 8px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd1d9;border-radius:8px;font:inherit}textarea{min-height:170px}button{margin-top:20px;padding:13px 18px;background:#20242b;color:white;border:0;border-radius:8px;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f3f5;padding:12px;border-radius:8px}</style>
+  <main><h1>GLORA Image Studio</h1><p>Génère un concept avec FLUX. Le fichier sera enregistré dans Supabase Storage. Aucun aperçu n'est affiché ici.</p>
+  <form id="f"><label>Mot de passe Studio</label><input id="pw" type="password" autocomplete="current-password" required>
+  <label>Description de l'image</label><textarea id="p" required>A photorealistic premium studio product photograph of a single pair of contemporary black acetate sunglasses, soft-sport lifestyle design, refined comfortable proportions, subtle sculptural temples, high-quality dark lenses, understated luxury, three-quarter front view, isolated on a warm light grey seamless background, soft professional lighting, crisp realistic material details, no logo, no text, no watermark.</textarea>
+  <label>Format</label><select id="s"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option></select><button id="b">Générer et enregistrer</button></form>
+  <h3>Résultat</h3><pre id="r">En attente.</pre><p><small>Le mot de passe n'est pas conservé par cette page.</small></p></main>
+  <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let b=document.getElementById('b'),r=document.getElementById('r'),s=+document.getElementById('s').value;b.disabled=true;r.textContent='Génération en cours…';try{let x=await fetch('/generate',{method:'POST',headers:{'content-type':'application/json','x-glora-studio-password':document.getElementById('pw').value},body:JSON.stringify({prompt:document.getElementById('p').value,width:s,height:s})});r.textContent=JSON.stringify(await x.json(),null,2)}catch(e){r.textContent=e.message}finally{b.disabled=false}}</script></html>`, {headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
 }
 
 async function supabaseRequest(env, path, options = {}) {
@@ -56,6 +67,8 @@ export default {
       });
     }
 
+    if (url.pathname === "/studio" && request.method === "GET") return studioPage();
+
     if (url.pathname === "/health" && request.method === "GET") {
       return json({
         ok: true,
@@ -74,9 +87,10 @@ export default {
     }
 
     const auth = request.headers.get("authorization") || "";
-    if (auth !== `Bearer ${env.GLORA_API_TOKEN}`) {
-      return json({ error: "Unauthorized" }, 401);
-    }
+    const studioPassword = request.headers.get("x-glora-studio-password") || "";
+    const apiAuthorized = Boolean(env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`);
+    const studioAuthorized = Boolean(env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
+    if (!apiAuthorized && !studioAuthorized) return json({ error: "Unauthorized" }, 401);
 
     if (!env.AI) {
       return json({ error: "Workers AI binding AI is missing." }, 503);
