@@ -8,5 +8,139 @@
     "Respect intended_use, art_direction and status.",
     "Inspiration references are not proof of product manufacturability or technical compliance."
   ],
-  "references": []
+  "references": [
+    {
+      "id": "lifestyle_cf6467bf",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.49.39.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    },
+    {
+      "id": "lifestyle_bf8765a4",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.50.17.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    },
+    {
+      "id": "lifestyle_a52f2daf",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.50.42.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    },
+    {
+      "id": "lifestyle_71b7658b",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.50.58.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    },
+    {
+      "id": "lifestyle_c13cbff0",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.51.25.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    },
+    {
+      "id": "lifestyle_f2eced24",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.51.55.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    },
+    {
+      "id": "lifestyle_ffc283ea",
+      "path": "glora_assets/art_direction/lifestyle/WhatsApp Image 2026-12-10 at 13.52.35.jpeg",
+      "file_type": "image/jpeg",
+      "category": "art_direction",
+      "art_direction": [
+        "lifestyle",
+        "worn_lifestyle"
+      ],
+      "intended_use": [
+        "on_model_lifestyle",
+        "social_campaign_inspiration"
+      ],
+      "related_collection": "THE CITY EDIT",
+      "related_product_model": "Retro Rectangular",
+      "source": "founder_uploaded_github",
+      "status": "inbox",
+      "review_note": "File detected in GitHub. Visual content not yet individually reviewed; keep as candidate inspiration until founder/assistant review."
+    }
+  ]
 }
