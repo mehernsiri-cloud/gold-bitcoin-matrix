@@ -1,6 +1,7 @@
 // GLORA Worker: production image generation and Supabase persistence.
 // End-to-end generation validation is gated by the [generate-test] commit marker in GitHub Actions.
 // Retry test run after allowing edge propagation of the temporary CI secret.
+// Campaign retest: lifestyle references drive art direction; product reference preserves frame geometry.
 const DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const PROJECT_ID = "76ef8a4d-fe79-4cee-bca1-add13d164989";
 const BUCKET = "glora-generated-media";
