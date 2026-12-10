@@ -65,3 +65,42 @@ jobs:
           test "$status" = "200" || (echo "::error::Studio returned HTTP $status"; exit 1)
           grep -qi "GLORA" /tmp/glora-studio.html || (echo "::error::Studio page did not contain GLORA"; exit 1)
           echo "Studio endpoint OK (HTTP $status)"
+
+      - name: Generate first real GLORA image and verify Supabase persistence
+        if: contains(github.event.head_commit.message, '[generate-test]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          GLORA_CI_TOKEN="$(openssl rand -hex 32)"
+          printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config wrangler.toml
+          payload="$(cat <<'JSON'
+          {
+            "reference_profile": "product_geometry",
+            "width": 1024,
+            "height": 1024,
+            "prompt": "Create a photorealistic premium commercial studio product photograph of the exact GLORA Retro Rectangular sunglasses shown in the supplied reference images. Preserve the frame geometry, rectangular lens outline with softly rounded corners, bridge, rim thickness, temple proportions and hinge placement faithfully. Glossy deep-black acetate frame, dark smoke lenses, subtle realistic reflections, precise polished edges, three-quarter front view, entire sunglasses visible, centered composition, warm light-grey seamless studio background, soft directional luxury product lighting, crisp detail, realistic materials. No logo, no text, no watermark, no extra objects."
+          }
+          JSON
+          )"
+          response="$(curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 \
+            -X POST "https://gold-bitcoin-matrix.meher-nsiri.workers.dev/generate" \
+            -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary "$payload")"
+          echo "$response" | node -e '
+            let s = "";
+            process.stdin.on("data", d => s += d);
+            process.stdin.on("end", () => {
+              const d = JSON.parse(s);
+              if (d.ok !== true || d.status !== "stored" || !d.asset_id || !d.storage_path) {
+                throw new Error("Image generation/storage verification failed: " + s);
+              }
+              if (!String(d.model || "").includes("flux-2-klein-9b")) throw new Error("Unexpected model: " + d.model);
+              console.log(JSON.stringify({ok:d.ok, status:d.status, asset_id:d.asset_id, model:d.model, storage_bucket:d.storage_bucket, storage_path:d.storage_path, file_size_bytes:d.file_size_bytes, width:d.width, height:d.height}, null, 2));
+            });
+          '
+
