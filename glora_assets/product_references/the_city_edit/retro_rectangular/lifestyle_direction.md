@@ -1,4 +1,4 @@
-# GLORA — THE CITY EDIT / Retro Rectangular
+# GLORA — COASTLINE / Retro Rectangular
 ## Working lifestyle creative direction
 
 **Status:** Working creative base — December 2026  
