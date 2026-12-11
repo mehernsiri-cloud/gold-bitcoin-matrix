@@ -7,6 +7,7 @@ const PROJECT_ID = "76ef8a4d-fe79-4cee-bca1-add13d164989";
 const BUCKET = "glora-generated-media";
 const MAX_PROMPT_LENGTH = 6000;
 const MAX_INPUT_IMAGE_BYTES = 2_000_000;
+const MAX_DAILY_IMAGE_GENERATIONS = 4;
 
 const REFERENCE_CATALOG_URL = "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/glora_assets/reference_catalog.json";
 const REFERENCE_COLLECTION = "THE CITY EDIT";
@@ -336,6 +337,29 @@ export default {
     const referenceProfileId = typeof input.reference_profile === "string" ? input.reference_profile : "product_geometry";
 
     try {
+      // Keep the 9B model within a conservative daily budget on the Workers AI free allocation.
+      const utcDayStart = new Date();
+      utcDayStart.setUTCHours(0, 0, 0, 0);
+      const usageResponse = await supabaseRequest(
+        env,
+        `/rest/v1/glora_media_assets?project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&created_at=gte.${encodeURIComponent(utcDayStart.toISOString())}&select=id`
+      );
+      if (!usageResponse.ok) {
+        return json({ error: "Could not verify today's GLORA image-generation allowance; generation is paused to protect the quota." }, 503);
+      }
+      const usageRows = await usageResponse.json();
+      if (!Array.isArray(usageRows)) {
+        return json({ error: "Daily image-generation usage returned an invalid response; generation is paused." }, 503);
+      }
+      if (usageRows.length >= MAX_DAILY_IMAGE_GENERATIONS) {
+        return json({
+          error: "Daily GLORA image-generation limit reached. The allowance resets at 00:00 UTC.",
+          daily_limit: MAX_DAILY_IMAGE_GENERATIONS,
+          used_today: usageRows.length,
+          reset_at: new Date(utcDayStart.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        }, 429);
+      }
+
       const loadedReferences = await loadReferenceImages(referenceProfileId);
       const allReferences = [...loadedReferences.images, ...refs];
       if (allReferences.length > 4) {
