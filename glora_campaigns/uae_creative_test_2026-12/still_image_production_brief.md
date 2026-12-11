@@ -1,6 +1,6 @@
 # GLORA — UAE creative test / still-image production brief
 
-Status: READY_FOR_CLOUDFLARE_IMAGE_GENERATION — all three product references confirmed by founder  
+Status: CREATIVE_DIRECTION_REVISED — first generation reviewed by founder (6/10); revised summer art direction prepared, awaiting approval before regeneration  
 Created: 2026-12-11  
 Purpose: prepare one campaign still per concept for the first UAE Instagram test. This document is a production brief, not evidence that any product is manufactured or available for sale.
 
@@ -10,7 +10,7 @@ Three distinct product concepts are tested. This is a combined product-concept /
 
 - Audience: UAE, 20–35, English-first.
 - Exact test prices (USD): THE CITY EDIT — Retro Rectangular: **$99**; THE SOFT STATEMENT — Oval: **$120**; THE OBJECT — Bold Tortoise: **$120**.
-- Deliverable per concept: one Instagram Feed still, portrait 4:5 (target 1080 × 1350).
+- Deliverable per concept: one Instagram Feed still, portrait 4:5. Generate at the highest stable native detail supported by FLUX 2 Klein 9B; target 1024 × 1280 for this pass, then upscale only if needed for final delivery. Do not generate square masters for the feed test.
 - Each still will later become the first frame of its matching 6-second vertical Reel (9:16).
 - Use each model's exact price consistently in its caption, landing-page/waitlist test and any other campaign copy. Do not use the former broad USD 75–120 price range.
 - Do not add a visible price to the image; price belongs in the caption/landing-page test so the visual remains premium and uncluttered.
@@ -30,9 +30,9 @@ Use the actual product-reference images as the source of truth for geometry AND 
 - Product refs: `product_retro_front`, `product_retro_three_quarter`, `product_retro_side`, `product_retro_detail`.
 - Observed reference colours: glossy deep-black frame; warm amber/orange lenses. Preserve the exact tone and lens transparency from the source images.
 - Lifestyle refs: all seven `lifestyle_*` entries associated with THE CITY EDIT.
-- Positioning: urban, contemporary, understated confidence.
-- Visual: premium candid editorial portrait of a stylish man aged 25–32 in a modern Dubai urban setting; warm late-afternoon light, architectural lines, restrained neutral wardrobe, natural expression. Sunglasses clearly visible and in sharp focus. Frame must match the Retro Rectangular references exactly.
-- Composition: subject occupies the right or central third with clean negative space; crop-safe for 4:5 feed.
+- Positioning: summer freedom, contemporary masculine style, travel and sun; relaxed confidence rather than corporate city dressing.
+- Visual: premium sun-drenched summer fashion editorial of a stylish man aged 25–32 in an exotic-but-credible coastal setting: Mediterranean/UAE shoreline, warm stone, turquoise sea glimpses, sunlit terrace or coastal road, subtle wind and natural movement. Light summer linen or refined resort-casual wardrobe, warm direct sunlight with controlled highlights, rich environmental depth and tactile detail. It must feel like a real summer escape for a 20–35 UAE audience, not a business district or office campaign. Sunglasses are the hero, large enough to inspect, tack-sharp and faithful to the Retro Rectangular references.
+- Composition: cinematic medium close-up or three-quarter portrait with a layered coastal background; subject and glasses in crisp focus, natural depth of field, crop-safe for 4:5 feed and future 9:16 motion crop.
 - Campaign line for later typesetting: “Your city. Your style.”
 - Avoid: cliché luxury props, supercars, exaggerated fashion posing, overly futuristic architecture, visible logos, text, watermarks.
 
@@ -55,11 +55,15 @@ Use the actual product-reference images as the source of truth for geometry AND 
 - Product refs: `product_bold_tortoise_front`, `product_bold_tortoise_three_quarter`, `product_bold_tortoise_side`, `product_bold_tortoise_detail`.
 - Observed reference colours: dark espresso/near-black frame; pale warm-yellow lenses.
 - **Founder confirmation:** the current references are approved for THE OBJECT. They show a predominantly dark, uniform espresso/near-black frame with pale warm-yellow lenses. Preserve this appearance exactly; do not invent or add a tortoiseshell pattern.
-- Positioning: bold, creative, fashion-forward statement accessory.
-- Visual: high-end fashion editorial portrait of a confident woman aged 24–34; graphic but tasteful light/shadow, contemporary art/design environment, strong clean styling. The sunglasses are the hero and must match the current product references exactly; do not add a tortoiseshell pattern that is not visible in the source.
-- Composition: distinctive but not theatrical; sunglasses prominent; crop-safe 4:5.
+- Positioning: bold, creative, fashion-forward summer statement; expressive, sensual and adventurous without becoming inaccessible luxury advertising.
+- Visual: high-end sunlit exotic-summer editorial portrait of a confident woman aged 24–34 in a refined tropical/coastal escape: lush palms or sculptural greenery, sun-warmed natural textures, a striking pool or sea colour in the distance, bright sunlight and beautiful natural shadow. Modern resort styling with a confident creative edge; rich but tasteful colour, premium editorial detail, believable skin texture and a strong sense of place. Clearly different from the urban/corporate Oval campaign and from THE CITY EDIT coastal menswear story. The sunglasses are the hero and must match the current product references exactly; do not add a tortoiseshell pattern that is not visible in the source.
+- Composition: fashion-editorial close or medium portrait with environmental context, visually layered background, glasses prominent and tack-sharp; crop-safe 4:5 and future 9:16 motion crop.
 - Campaign line for later typesetting: “Not just an accessory.”
 - Avoid: costume styling, exaggerated oversized redesign, altered tortoise pattern, visible logos, text, watermarks.
+
+## Revised creative direction after first founder review
+
+The founder rated the first three-image set 6/10 because all three shared a similar urban/Dubai/corporate atmosphere. Keep THE SOFT STATEMENT — Oval in its existing calm contemporary UAE lifestyle direction. Rebuild THE CITY EDIT and THE OBJECT with clearly differentiated summer/sun/exotic lifestyle worlds as specified above. The three campaigns must not look like the same location, lighting setup or wardrobe with different eyewear. Product geometry and colour remain absolutely locked; only scene, styling, pose, light and environment change.
 
 ## Shared image-generation constraints
 
@@ -72,7 +76,9 @@ Use the actual product-reference images as the source of truth for geometry AND 
 7. Keep the eyewear unobstructed, with both lenses and bridge readable. No hair, hands or reflections covering the frame.
 8. Photorealistic commercial fashion photography; natural anatomy, realistic hands/ears, realistic lens reflections and skin texture.
 9. No brand logo, typography, captions, price or CTA baked into the image. These will be applied in a deterministic post-production step.
-10. Export master at 4:5, highest practical resolution. Create a separate 9:16 crop only after approval for Reel first-frame use.
+10. Generate a portrait 4:5 master at 1024 × 1280 (or the highest stable native 4:5 size the model accepts); do not use 1024 × 1024 for the feed master. Preserve fine detail in skin, fabric, hair, background textures, frame edges and lens surfaces. Avoid artificial sharpening, plastic skin, oversaturated HDR, excessive blur and fake bokeh.
+11. Compose with enough environmental detail and spatial depth to support image-to-video animation: visible foreground/midground/background separation, natural light cues, plausible wind or movement cues in hair/fabric/foliage, and room around the subject. Keep the glasses and face stable, prominent and unobstructed. Do not make the image busy.
+12. Create a separate 9:16 crop only after approval for Reel first-frame use.
 
 ## Matching Reel direction (for later production)
 
