@@ -210,7 +210,7 @@ jobs:
             });
           '
 
-      - name: Generate first real GLORA image and verify Supabase persistence
+      - name: Generate three approved GLORA campaign stills and verify Supabase persistence
         if: contains(github.event.head_commit.message, '[generate-test]')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -221,34 +221,30 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           GLORA_CI_TOKEN="$(openssl rand -hex 32)"
           printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config wrangler.toml
-          # Allow the new Worker version and secret to propagate to all edge locations.
           sleep 8
-          payload="$(cat <<'JSON'
-          {
-            "reference_profile": "lifestyle_campaign",
-            "width": 1024,
-            "height": 1024,
-            "prompt": "Create a photorealistic GLORA THE CITY EDIT on-model fashion campaign image. NON-NEGOTIABLE PRODUCT: reproduce the exact GLORA Retro Rectangular sunglasses shown in the product reference photos. Rectangular frame with the same lens width/height ratio, straight upper brow line, softly softened corners, bridge and temple proportions. Glossy deep BLACK acetate frame with a BOLD substantial rim. LIGHT TRANSLUCENT ORANGE / AMBER lenses; the model's eyes must remain clearly visible through the lenses. Absolutely no olive, beige, tortoiseshell, transparent or thin frame; no oversized, round, oval, cat-eye or aviator shape; no grey, olive, brown, dark, black, opaque or mirrored lenses. The product reference photos define the eyewear; the single lifestyle reference may influence ONLY the urban setting, model styling, pose, natural warm light and editorial atmosphere. Show an adult model in a believable European/Mediterranean old-town street in summer, with rich but restrained warm architecture, environmental depth and a sophisticated fashion-editorial composition. Keep the sunglasses large enough in frame to inspect their rectangular silhouette, black bold rim and light orange transparent lenses. Natural skin texture, clear facial details, photorealistic premium campaign. If visual style conflicts with product fidelity, preserve the product. No plain studio background, no text, no watermark, no invented logo."
+          WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
+          generate_one() {
+            local model="$1"
+            local prompt="$2"
+            local payload response
+            payload="$(MODEL="$model" PROMPT="$prompt" node -e 'process.stdout.write(JSON.stringify({product_model:process.env.MODEL,reference_profile:"lifestyle_campaign",width:1024,height:1024,prompt:process.env.PROMPT}))')"
+            response="$(curl --fail-with-body --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors \
+              -X POST "$WORKER/generate" \
+              -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary "$payload")"
+            printf '%s' "$response" | node -e '
+              let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
+                const d=JSON.parse(s);
+                if(d.ok!==true||d.status!=="stored"||!d.asset_id||!d.storage_path) throw Error("Image generation/storage verification failed: "+s);
+                if(!String(d.model||"").includes("flux-2-klein-9b")) throw Error("Unexpected model: "+d.model);
+                console.log(JSON.stringify({ok:d.ok,status:d.status,asset_id:d.asset_id,model:d.model,storage_bucket:d.storage_bucket,storage_path:d.storage_path,file_size_bytes:d.file_size_bytes,width:d.width,height:d.height},null,2));
+              });
+            '
           }
-          JSON
-          )"
-          response="$(curl --fail-with-body --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors \
-            -X POST "https://gold-bitcoin-matrix.meher-nsiri.workers.dev/generate" \
-            -H "Authorization: Bearer $GLORA_CI_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data-binary "$payload")"
-          echo "$response" | node -e '
-            let s = "";
-            process.stdin.on("data", d => s += d);
-            process.stdin.on("end", () => {
-              const d = JSON.parse(s);
-              if (d.ok !== true || d.status !== "stored" || !d.asset_id || !d.storage_path) {
-                throw new Error("Image generation/storage verification failed: " + s);
-              }
-              if (!String(d.model || "").includes("flux-2-klein-9b")) throw new Error("Unexpected model: " + d.model);
-              console.log(JSON.stringify({ok:d.ok, status:d.status, asset_id:d.asset_id, model:d.model, storage_bucket:d.storage_bucket, storage_path:d.storage_path, file_size_bytes:d.file_size_bytes, width:d.width, height:d.height}, null, 2));
-            });
-          '
+          generate_one "retro_rectangular" "Premium photorealistic editorial campaign portrait of a stylish man aged 25–32 in a contemporary Dubai urban setting, architectural lines, warm late-afternoon light, restrained neutral wardrobe, natural confident expression. He wears the exact GLORA Retro Rectangular sunglasses in the product references. Preserve the glossy deep-black rectangular frame, softened rectangular corners, bridge, rim thickness and proportions, and warm translucent amber/orange lenses exactly. Eyewear prominent, sharp and unobstructed. Sophisticated, credible fashion photography, natural skin texture. No text, logo, watermark, extra accessories obscuring glasses, no redesign or colour shift."
+          generate_one "oval" "Premium photorealistic natural-light editorial portrait of a stylish woman aged 23–32 in a calm contemporary UAE setting, soft warm daylight, refined minimal styling, authentic skin texture and expression. She wears the exact GLORA Oval sunglasses in the product references. Preserve the deep burgundy/plum oval frame and translucent mauve/rose-pink lenses, exact lens outline, bridge, rim and proportions. Eyewear prominent, sharp and unobstructed. Subtle sophisticated femininity, effortless style. No text, logo, watermark, no redesign or colour shift."
+          generate_one "bold_tortoise" "High-end photorealistic fashion editorial portrait of a confident woman aged 24–34 in a contemporary art/design environment, graphic but tasteful light and shadow, strong clean styling. She wears the exact GLORA THE OBJECT sunglasses in the product references. Preserve the dark espresso/near-black frame and pale warm-yellow lenses exactly as shown; do not invent or add a tortoiseshell pattern. Preserve exact frame silhouette, lens outline, bridge, rim and proportions. Eyewear prominent, sharp and unobstructed. No text, logo, watermark, no redesign or colour shift."
 
 
       - name: Remove temporary GLORA CI token
