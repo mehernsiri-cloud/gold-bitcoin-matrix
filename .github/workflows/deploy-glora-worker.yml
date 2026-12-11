@@ -66,6 +66,67 @@ jobs:
           grep -qi "GLORA" /tmp/glora-studio.html || (echo "::error::Studio page did not contain GLORA"; exit 1)
           echo "Studio endpoint OK (HTTP $status)"
 
+
+      - name: Prepare temporary GLORA CI token for video montage
+        if: contains(github.event.head_commit.message, '[create-video]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          GLORA_CI_TOKEN="$(openssl rand -hex 32)"
+          printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config wrangler.toml
+          echo "::add-mask::$GLORA_CI_TOKEN"
+          echo "GLORA_CI_TOKEN=$GLORA_CI_TOKEN" >> "$GITHUB_ENV"
+          sleep 8
+
+      - name: Create vertical GLORA Reel from latest Supabase image
+        if: contains(github.event.head_commit.message, '[create-video]')
+        env:
+          GLORA_CI_TOKEN: ${{ env.GLORA_CI_TOKEN }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
+          latest="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors \
+            -H "Authorization: Bearer $GLORA_CI_TOKEN" "$WORKER/latest-image")"
+          echo "$latest"
+          SOURCE_ID="$(printf '%s' "$latest" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const x=JSON.parse(s);if(!x.ok||!x.asset?.id)throw Error("No latest stored image");process.stdout.write(x.asset.id)})')"
+          echo "Using source image: $SOURCE_ID"
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors \
+            -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+            "$WORKER/asset?id=$SOURCE_ID" -o /tmp/glora-source.png
+          test -s /tmp/glora-source.png
+          ffmpeg -y -loop 1 -framerate 25 -i /tmp/glora-source.png -filter_complex "
+            [0:v]split=2[bgsrc][fgsrc];
+            [bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=32:18,eq=brightness=-0.16:saturation=0.82[bg];
+            [fgsrc]scale=960:960,zoompan=z='min(zoom+0.0003,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=200:s=960x960:fps=25,setsar=1[fg];
+            [bg][fg]overlay=(W-w)/2:380,
+            drawbox=x=440:y=1400:w=200:h=2:color=white@0.78:t=fill,
+            drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='GLORA':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=1450:shadowcolor=black@0.35:shadowx=0:shadowy=2,
+            drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='THE CITY EDIT':fontcolor=white@0.92:fontsize=22:x=(w-text_w)/2:y=1520:shadowcolor=black@0.35:shadowx=0:shadowy=2,
+            format=yuv420p[v]
+          " -map "[v]" -t 8 -r 25 -an -c:v libx264 -preset veryfast -crf 22 -movflags +faststart /tmp/glora-first-reel.mp4
+          test -s /tmp/glora-first-reel.mp4
+          SIZE="$(stat -c%s /tmp/glora-first-reel.mp4)"
+          test "$SIZE" -le 20000000 || (echo "::error::Rendered MP4 exceeds Supabase's 20 MB limit"; exit 1)
+          result="$(curl --fail-with-body --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors \
+            -X POST "$WORKER/video?source_asset_id=$SOURCE_ID" \
+            -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+            -H "Content-Type: video/mp4" \
+            --data-binary @/tmp/glora-first-reel.mp4)"
+          echo "$result"
+          printf '%s' "$result" | node -e '
+            let s="";
+            process.stdin.on("data",d=>s+=d);
+            process.stdin.on("end",()=>{
+              const x=JSON.parse(s);
+              if(x.ok!==true||x.status!=="stored"||!x.asset_id||!x.storage_path) throw Error("Video storage verification failed: "+s);
+              console.log("Verified GLORA Reel:", JSON.stringify(x));
+            });
+          '
+
       - name: Generate first real GLORA image and verify Supabase persistence
         if: contains(github.event.head_commit.message, '[generate-test]')
         env:
