@@ -149,7 +149,6 @@ def _load_generated_media(limit: int = 12):
             .select("id,asset_type,status,prompt,model,storage_bucket,storage_path,file_size_bytes,width,height,created_at,generation_metadata,reference_assets")
             .eq("project_id", "76ef8a4d-fe79-4cee-bca1-add13d164989")
             .eq("status", "stored")
-            .eq("asset_type", "image")
             .order("created_at", desc=True)
             .limit(limit)
             .execute()
@@ -158,16 +157,15 @@ def _load_generated_media(limit: int = 12):
         for asset in assets:
             try:
                 bucket = asset.get("storage_bucket") or "glora-generated-media"
-                # Download through the authenticated Supabase SDK. This avoids
-                # Streamlit's remote-URL image fetch, which can fail on signed URLs.
-                image_data = client.storage.from_(bucket).download(asset["storage_path"])
-                if not image_data:
-                    raise ValueError("Supabase returned an empty image.")
-                asset["image_bytes"] = bytes(image_data)
-                asset["image_error"] = None
+                # Download private media through the authenticated Supabase SDK.
+                media_data = client.storage.from_(bucket).download(asset["storage_path"])
+                if not media_data:
+                    raise ValueError("Supabase returned an empty media file.")
+                asset["media_bytes"] = bytes(media_data)
+                asset["media_error"] = None
             except Exception as exc:
-                asset["image_bytes"] = None
-                asset["image_error"] = str(exc)
+                asset["media_bytes"] = None
+                asset["media_error"] = str(exc)
         return assets, None
     except Exception as exc:
         return [], str(exc)
@@ -176,7 +174,7 @@ def _load_generated_media(limit: int = 12):
 def _render_generated_media_gallery():
     st.markdown("---")
     st.subheader("Generated concepts · Supabase gallery")
-    st.caption("All generated GLORA images stay in private Supabase Storage and are loaded directly into this gallery; no images are copied into GitHub.")
+    st.caption("Generated GLORA images and videos stay in private Supabase Storage and are loaded directly into this gallery; no media files are copied into GitHub.")
     assets, error = _load_generated_media()
     if error:
         st.info("La galerie Supabase sera disponible dès que les secrets SUPABASE_URL et SUPABASE_SECRET_KEY seront configurés dans Streamlit Cloud.")
@@ -187,13 +185,24 @@ def _render_generated_media_gallery():
         st.info("Aucune image générée n'est encore enregistrée pour GLORA.")
         return
 
-    st.caption(f"{len(assets)} image(s) récente(s) · aperçus chargés depuis Supabase · triées de la plus récente à la plus ancienne.")
+    st.caption(f"{len(assets)} média(s) récent(s) · images et vidéos chargées depuis Supabase · triées de la plus récente à la plus ancienne.")
     for start in range(0, len(assets), 3):
         cols = st.columns(3, gap="large")
         for col, asset in zip(cols, assets[start:start + 3]):
             with col:
-                if asset.get("image_bytes"):
-                    st.image(asset["image_bytes"], use_column_width=True)
+                media_type = asset.get("asset_type") or "image"
+                media_bytes = asset.get("media_bytes")
+                if media_bytes:
+                    if media_type == "video":
+                        st.video(media_bytes)
+                        download_name = f"glora-{asset.get('id', 'reel')}.mp4"
+                        download_mime = "video/mp4"
+                        download_label = "Télécharger la vidéo"
+                    else:
+                        st.image(media_bytes, use_column_width=True)
+                        download_name = f"glora-{asset.get('id', 'concept')}.png"
+                        download_mime = "image/png"
+                        download_label = "Télécharger l'image"
                     st.markdown(f"**{asset.get('model') or 'Modèle non renseigné'}**")
                     created = str(asset.get("created_at") or "").replace("T", " ")
                     st.caption(f"{created[:19]} · {asset.get('width') or '?'} × {asset.get('height') or '?'} px")
@@ -201,18 +210,18 @@ def _render_generated_media_gallery():
                     if size:
                         st.caption(f"{size / 1024:.0f} KB")
                     st.download_button(
-                        "Télécharger l'image",
-                        data=asset["image_bytes"],
-                        file_name=f"glora-{asset.get('id', 'concept')}.png",
-                        mime="image/png",
+                        download_label,
+                        data=media_bytes,
+                        file_name=download_name,
+                        mime=download_mime,
                         key=f"glora_download_{asset.get('id')}",
                         use_container_width=True,
                     )
                 else:
-                    st.warning("Aperçu temporairement indisponible pour cette image.")
-                    if asset.get("image_error"):
-                        with st.expander("Détail du problème d'image"):
-                            st.code(asset["image_error"])
+                    st.warning("Aperçu temporairement indisponible pour ce média.")
+                    if asset.get("media_error"):
+                        with st.expander("Détail du problème de média"):
+                            st.code(asset["media_error"])
                 prompt = asset.get("prompt") or ""
                 with st.expander("Voir le prompt et les détails"):
                     st.write(prompt or "Aucun prompt enregistré.")
