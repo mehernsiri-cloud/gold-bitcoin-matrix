@@ -1,6 +1,6 @@
 # GLORA — UAE creative test / still-image production brief
 
-Status: READY_FOR_CLOUDFLARE_IMAGE_GENERATION — pending visual confirmation of THE OBJECT reference  
+Status: READY_FOR_CLOUDFLARE_IMAGE_GENERATION — all three product references confirmed by founder  
 Created: 2026-12-11  
 Purpose: prepare one campaign still per concept for the first UAE Instagram test. This document is a production brief, not evidence that any product is manufactured or available for sale.
 
@@ -54,7 +54,7 @@ Use the actual product-reference images as the source of truth for geometry AND 
 - Exact test price: **USD 120**.
 - Product refs: `product_bold_tortoise_front`, `product_bold_tortoise_three_quarter`, `product_bold_tortoise_side`, `product_bold_tortoise_detail`.
 - Observed reference colours: dark espresso/near-black frame; pale warm-yellow lenses.
-- **Reference mismatch to resolve:** despite the model name “Bold Tortoise”, the current reference images do not clearly show a tortoiseshell pattern; they appear predominantly dark and uniform. Do not invent a tortoise pattern. Keep this model out of generation until the founder confirms that these are the intended references or supplies the correct tortoise-colour reference.
+- **Founder confirmation:** the current references are approved for THE OBJECT. They show a predominantly dark, uniform espresso/near-black frame with pale warm-yellow lenses. Preserve this appearance exactly; do not invent or add a tortoiseshell pattern.
 - Positioning: bold, creative, fashion-forward statement accessory.
 - Visual: high-end fashion editorial portrait of a confident woman aged 24–34; graphic but tasteful light/shadow, contemporary art/design environment, strong clean styling. The sunglasses are the hero and must match the current product references exactly; do not add a tortoiseshell pattern that is not visible in the source.
 - Composition: distinctive but not theatrical; sunglasses prominent; crop-safe 4:5.
