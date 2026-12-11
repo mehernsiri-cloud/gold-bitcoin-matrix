@@ -11,36 +11,63 @@
   "timezone": "Asia/Dubai",
   "public_price_reveal": false,
   "internal_price_targets": {
-    "retro_rectangular": {"amount": 99, "currency": "USD"},
-    "oval": {"amount": 120, "currency": "USD"},
-    "bold_tortoise": {"amount": 120, "currency": "USD"}
+    "coastline": {
+      "amount": 99,
+      "currency": "USD"
+    },
+    "muse": {
+      "amount": 120,
+      "currency": "USD"
+    },
+    "solstice": {
+      "amount": 120,
+      "currency": "USD"
+    }
   },
   "publication_order": [
     {
       "product_model_id": "retro_rectangular",
-      "collection_name": "THE CITY EDIT",
+      "collection_name": "COASTLINE",
       "asset_id": "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
       "format": "feed_image",
-      "caption": "Your city. Your style.\n\nTHE CITY EDIT is coming soon.\nA fresh take on everyday eyewear, made for days that move with you.\n\nBe among the first to discover the collection. Follow GLORA for the launch.",
-      "hashtags": ["GLORA", "TheCityEdit", "EyewearStyle", "ComingSoon", "UAEStyle"],
-      "cta": "Follow GLORA for first access."
+      "caption": "Some days are made to go further.\n\nMeet COASTLINE — inspired by open horizons, warm days and the freedom to move at your own pace.\n\nA new perspective on everyday eyewear.\n\nComing soon.\n\nFollow GLORA for the first look.",
+      "hashtags": [
+        "GLORA",
+        "Coastline",
+        "EyewearStyle",
+        "UAEStyle",
+        "ComingSoon"
+      ],
+      "cta": "Follow GLORA for the first look."
     },
     {
       "product_model_id": "oval",
-      "collection_name": "THE SOFT STATEMENT",
+      "collection_name": "MUSE",
       "asset_id": "a04f7e2c-92ec-427b-a6e4-ced1f486a6fe",
       "format": "feed_image",
-      "caption": "Quiet style. Strong presence.\n\nTHE SOFT STATEMENT is coming soon.\nA softer expression of everyday style, with a confident point of view.\n\nDiscover the new GLORA collection soon. Follow us to be first to know.",
-      "hashtags": ["GLORA", "TheSoftStatement", "OvalSunglasses", "ComingSoon", "UAEStyle"],
+      "caption": "Elegance doesn't need to ask for attention.\n\nMeet MUSE — a softer expression of style, where subtle details make all the difference.\n\nEffortless, feminine and made to be noticed in its own way.\n\nComing soon.\n\nFollow GLORA for the collection reveal.",
+      "hashtags": [
+        "GLORA",
+        "Muse",
+        "EverydayElegance",
+        "UAEStyle",
+        "ComingSoon"
+      ],
       "cta": "Follow GLORA for the collection reveal."
     },
     {
       "product_model_id": "bold_tortoise",
-      "collection_name": "THE OBJECT",
+      "collection_name": "SOLSTICE",
       "asset_id": "493a931c-5550-4f1f-92d1-650a5404b862",
       "format": "feed_image",
-      "caption": "A statement, without saying a word.\n\nTHE OBJECT is coming soon.\nFor those who see eyewear as more than an accessory.\n\nThe new GLORA collection is almost here. Follow us for the first look.",
-      "hashtags": ["GLORA", "TheObject", "EyewearStyle", "ComingSoon", "UAEStyle"],
+      "caption": "For those who don't follow the usual lines.\n\nMeet SOLSTICE — where bold shapes meet a distinctive point of view.\n\nNot made to blend in. Made to express.\n\nComing soon.\n\nFollow GLORA for the first look.",
+      "hashtags": [
+        "GLORA",
+        "Solstice",
+        "BoldEyewear",
+        "StatementStyle",
+        "ComingSoon"
+      ],
       "cta": "Follow GLORA for the first look."
     }
   ],
