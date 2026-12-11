@@ -479,3 +479,5 @@ export default {
     }
   },
 };
+
+// First GLORA Reel montage pipeline trigger [create-video].
