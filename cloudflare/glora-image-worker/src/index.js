@@ -403,7 +403,7 @@ export default {
             model: "MiniMax-H3",
             content: [
               { type: "text", text: prompt },
-              { type: "image_url", image_url: firstFrameUrl, role: "first_frame" },
+              { type: "image_url", image_url: { url: firstFrameUrl }, role: "first_frame" },
             ],
             resolution: "768P",
             duration,
