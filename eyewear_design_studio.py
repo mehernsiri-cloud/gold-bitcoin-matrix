@@ -193,7 +193,7 @@ def _render_generated_media_gallery():
         for col, asset in zip(cols, assets[start:start + 3]):
             with col:
                 if asset.get("image_bytes"):
-                    st.image(asset["image_bytes"], use_container_width=True)
+                    st.image(asset["image_bytes"], use_column_width=True)
                     st.markdown(f"**{asset.get('model') or 'Modèle non renseigné'}**")
                     created = str(asset.get("created_at") or "").replace("T", " ")
                     st.caption(f"{created[:19]} · {asset.get('width') or '?'} × {asset.get('height') or '?'} px")
