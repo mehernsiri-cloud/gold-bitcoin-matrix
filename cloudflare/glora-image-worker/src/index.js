@@ -18,22 +18,22 @@ const ALLOWED_REFERENCE_ROOTS = ["glora_assets/art_direction/", "data/glora_desi
 
 const PRODUCT_MODELS = {
   retro_rectangular: {
-    collection: "THE CITY EDIT",
-    product: "Retro Rectangular",
-    label: "THE CITY EDIT — Retro Rectangular",
+    collection: "COASTLINE",
+    product: "COASTLINE",
+    label: "COASTLINE",
     visual_lock: "Reference appearance: glossy deep-black rectangular frame with softened rectangular lens corners and warm amber/orange tinted lenses. Match the reference pixels exactly; do not shift frame or lens hue, saturation, transparency or darkness.",
   },
   oval: {
-    collection: "THE SOFT STATEMENT",
-    product: "Oval",
-    label: "THE SOFT STATEMENT — Oval",
+    collection: "MUSE",
+    product: "MUSE",
+    label: "MUSE",
     visual_lock: "Reference appearance: deep burgundy/plum oval frame with translucent mauve/rose-pink tinted lenses. Match the reference pixels exactly; do not shift frame or lens hue, saturation, transparency or darkness.",
   },
   bold_tortoise: {
-    collection: "THE OBJECT",
-    product: "Bold Tortoise",
-    label: "THE OBJECT — Bold Tortoise",
-    visual_lock: "Match the exact dark espresso/near-black frame and pale warm-yellow lenses visible in the supplied product references. Preserve any tortoiseshell pattern only to the extent it is actually visible in those references; do not invent or amplify a pattern, and do not change lens tint.",
+    collection: "SOLSTICE",
+    product: "SOLSTICE",
+    label: "SOLSTICE",
+    visual_lock: "Match the exact dark espresso/near-black frame and pale warm-yellow lenses visible in the supplied product references. Do not invent or add a tortoiseshell pattern that is not visible in the references, and do not change lens tint.",
   },
 };
 
@@ -165,7 +165,7 @@ function studioPage() {
   <main><h1>GLORA Image Studio</h1><p>Génère un concept avec FLUX. Le fichier sera enregistré dans Supabase Storage. Aucun aperçu n'est affiché ici.</p>
   <form id="f"><label>Mot de passe Studio</label><input id="pw" type="password" autocomplete="current-password" required>
   <label>Type de création</label><select id="rp"><option value="product_geometry">Photo produit — fidélité à la monture</option><option value="lifestyle_campaign">Campagne lifestyle — porté / éditorial</option></select>
-  <label>Description de l'image</label><textarea id="p" required>GLORA THE CITY EDIT campaign photograph. Show an adult model wearing the exact GLORA Retro Rectangular sunglasses. PRODUCT IS THE PRIORITY: preserve the rectangular shape and proportions from the product references; glossy deep BLACK acetate frame with a BOLD substantial rim; LIGHT TRANSLUCENT ORANGE / AMBER lenses with the model's eyes clearly visible. Do not make the frame olive, beige, tortoiseshell, thin, oversized, round or oval. Do not make the lenses grey, olive, brown, dark, opaque or mirrored. Lifestyle reference is for the urban setting, styling, natural warm light and editorial atmosphere only. Real European/Mediterranean city street, layered environmental background, natural skin texture, refined contemporary fashion campaign, photorealistic, no text, no watermark, no invented logo.</textarea>
+  <label>Description de l'image</label><textarea id="p" required>GLORA COASTLINE campaign photograph. Show an adult model wearing the exact GLORA Retro Rectangular sunglasses. PRODUCT IS THE PRIORITY: preserve the rectangular shape and proportions from the product references; glossy deep BLACK acetate frame with a BOLD substantial rim; LIGHT TRANSLUCENT ORANGE / AMBER lenses with the model's eyes clearly visible. Do not make the frame olive, beige, tortoiseshell, thin, oversized, round or oval. Do not make the lenses grey, olive, brown, dark, opaque or mirrored. Lifestyle reference is for the urban setting, styling, natural warm light and editorial atmosphere only. Real European/Mediterranean city street, layered environmental background, natural skin texture, refined contemporary fashion campaign, photorealistic, no text, no watermark, no invented logo.</textarea>
   <p><strong>Modèle actif :</strong> FLUX.2 Klein 9B · <strong>Références :</strong> chargées automatiquement depuis la bibliothèque GLORA.</p>
   <label>Format</label><select id="s"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option></select><button id="b">Générer et enregistrer</button></form>
   <h3>Résultat</h3><pre id="r">En attente.</pre><p><small>Le mot de passe n'est pas conservé par cette page.</small></p></main>
@@ -293,7 +293,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
       const prompt = typeof input.prompt === "string" && input.prompt.trim()
         ? input.prompt.trim()
-        : "Premium GLORA THE CITY EDIT campaign film. Preserve the exact eyewear design and frame geometry from the source image. Subtle natural model movement, gentle camera push-in, warm Mediterranean late-afternoon light, sophisticated urban editorial atmosphere. Keep the glasses sharp, clearly visible and unchanged; no morphing, no redesign, no text, no watermark.";
+        : "Premium GLORA COASTLINE campaign film. Preserve the exact eyewear design and frame geometry from the source image. Subtle natural model movement, gentle camera push-in, warm Mediterranean late-afternoon light, sophisticated urban editorial atmosphere. Keep the glasses sharp, clearly visible and unchanged; no morphing, no redesign, no text, no watermark.";
       if (prompt.length > 2500) return json({ error: "prompt must not exceed 2500 characters." }, 400);
 
       try {
@@ -402,7 +402,7 @@ export default {
       if (duration < 4 || duration > 6) return json({ error: "For the initial controlled rollout, duration_seconds must be between 4 and 6." }, 400);
       const prompt = typeof input.prompt === "string" && input.prompt.trim()
         ? input.prompt.trim()
-        : "Create a premium GLORA THE CITY EDIT fashion film from the supplied first frame. Preserve the exact sunglasses design, frame geometry, dimensions, material and lens color throughout. Subtle natural model movement, gentle cinematic camera push-in, warm Mediterranean late-afternoon light and refined contemporary urban editorial atmosphere. Keep the glasses sharp, clearly visible and unchanged; no morphing, no redesign, no text, no watermark.";
+        : "Create a premium GLORA COASTLINE fashion film from the supplied first frame. Preserve the exact sunglasses design, frame geometry, dimensions, material and lens color throughout. Subtle natural model movement, gentle cinematic camera push-in, warm Mediterranean late-afternoon light and refined contemporary urban editorial atmosphere. Keep the glasses sharp, clearly visible and unchanged; no morphing, no redesign, no text, no watermark.";
       if (prompt.length > 2500) return json({ error: "prompt must not exceed 2500 characters." }, 400);
 
       try {
@@ -528,7 +528,7 @@ export default {
         const cost = Number((duration * 0.08).toFixed(4));
         const metadata = {
           id: assetId, project_id: PROJECT_ID, asset_type: "video", status: "stored",
-          prompt: "GLORA THE CITY EDIT — MiniMax H3 image-to-video generation.",
+          prompt: "GLORA COASTLINE — MiniMax H3 image-to-video generation.",
           model: "MiniMax-H3", storage_bucket: BUCKET, storage_path: storagePath,
           content_type: "video/mp4", file_size_bytes: bytes.byteLength, width: null, height: null,
           reference_assets: [{ id: sourceAssetId, source: "supabase_glora_media_assets", storage_path: sourceRows[0].storage_path, category: "source_image" }],
@@ -584,7 +584,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
       const prompt = typeof input.prompt === "string" && input.prompt.trim()
         ? input.prompt.trim()
-        : "Create a premium 5-second GLORA THE CITY EDIT fashion film from the supplied first frame. Preserve the exact sunglasses frame shape, dimensions, material and lens color without redesign or morphing. Use subtle natural model movement and a gentle cinematic camera push-in, warm Mediterranean daylight and refined contemporary urban editorial atmosphere. Keep the glasses sharp and clearly visible. No text, no watermark.";
+        : "Create a premium 5-second GLORA COASTLINE fashion film from the supplied first frame. Preserve the exact sunglasses frame shape, dimensions, material and lens color without redesign or morphing. Use subtle natural model movement and a gentle cinematic camera push-in, warm Mediterranean daylight and refined contemporary urban editorial atmosphere. Keep the glasses sharp and clearly visible. No text, no watermark.";
       if (prompt.length > 2500) return json({ error: "prompt must not exceed 2500 characters." }, 400);
       try {
         const lookup = await supabaseRequest(env,
@@ -697,7 +697,7 @@ export default {
         if (!upload.ok) return json({ error: "Agnes video could not be saved to Supabase Storage.", detail: (await upload.text()).slice(0, 800) }, 502);
         const metadata = {
           id: assetId, project_id: PROJECT_ID, asset_type: "video", status: "stored",
-          prompt: "GLORA THE CITY EDIT — Agnes Video 2.5 Flash image-to-video generation.",
+          prompt: "GLORA COASTLINE — Agnes Video 2.5 Flash image-to-video generation.",
           model: AGNES_VIDEO_MODEL, storage_bucket: BUCKET, storage_path: storagePath,
           content_type: "video/mp4", file_size_bytes: bytes.byteLength, width: 1280, height: 720,
           reference_assets: [{ id: sourceAssetId, source: "supabase_glora_media_assets", storage_path: sourceRows[0].storage_path, category: "source_image" }],
@@ -749,7 +749,7 @@ export default {
         project_id: PROJECT_ID,
         asset_type: "video",
         status: "stored",
-        prompt: "GLORA first Instagram Reel montage: vertical 9:16 Ken Burns camera movement, blurred ambient background, GLORA / THE CITY EDIT typography; created from an existing approved campaign image without AI video generation.",
+        prompt: "GLORA first Instagram Reel montage: vertical 9:16 Ken Burns camera movement, blurred ambient background, GLORA / COASTLINE typography; created from an existing approved campaign image without AI video generation.",
         model: "ffmpeg-ken-burns",
         storage_bucket: BUCKET,
         storage_path: storagePath,
