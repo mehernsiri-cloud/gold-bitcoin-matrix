@@ -184,6 +184,7 @@ export default {
         storage_configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY),
         video_ai: { provider: "Cloudflare Workers AI", model: VIDEO_MODEL, enabled: env.GLORA_VIDEO_AI_ENABLED === "true", requires_paid_usage: true, resolution: "720P", duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: VIDEO_PRICE_PER_SECOND_720P_USD * VIDEO_CLIP_SECONDS },
         agnes_video: { provider: "Agnes AI", model: AGNES_VIDEO_MODEL, adapter_deployed: true, enabled: env.AGNES_VIDEO_ENABLED === "true" && env.AGNES_VIDEO_FREE_CONFIRMED === "true" && Boolean(env.AGNES_API_KEY), requires_manual_free_price_confirmation: true, promotional_price_usd_per_second: 0, resolution: "720P", duration_seconds: 5 },
+        minimax_h3_video: { provider: "MiniMax", model: "MiniMax-H3", adapter_deployed: true, enabled: env.MINIMAX_H3_ENABLED === "true" && env.MINIMAX_H3_BILLING_CONFIRMED === "true" && Boolean(env.MINIMAX_H3_API_KEY), requires_manual_billing_approval: true, default_resolution: "768P", default_duration_seconds: 5, estimated_cost_usd_per_second: 0.08, max_duration_seconds: 6 },
       });
     }
 
@@ -340,6 +341,193 @@ export default {
       }
     }
 
+
+    // MiniMax H3: official hosted API adapter. Locked by default; no generation without explicit billing approval.
+    if (url.pathname === "/minimax-h3-video" && request.method === "POST") {
+      const auth = request.headers.get("authorization") || "";
+      const studioPassword = request.headers.get("x-glora-studio-password") || "";
+      const authorized =
+        (env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`) ||
+        (env.GLORA_CI_TOKEN && auth === `Bearer ${env.GLORA_CI_TOKEN}`) ||
+        (env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
+      if (!authorized) return json({ error: "Unauthorized" }, 401);
+      if (env.MINIMAX_H3_ENABLED !== "true" || env.MINIMAX_H3_BILLING_CONFIRMED !== "true") {
+        return json({
+          error: "MiniMax H3 is locked. Confirm API account balance and billing before enabling generation.",
+          provider: "MiniMax",
+          model: "MiniMax-H3",
+          resolution: "768P",
+          default_duration_seconds: 5,
+          estimated_cost_usd_per_second: 0.08,
+          requires_manual_billing_approval: true,
+        }, 403);
+      }
+      if (!env.MINIMAX_H3_API_KEY) return json({ error: "MINIMAX_H3_API_KEY secret is missing from Cloudflare Worker." }, 503);
+      if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
+
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "Expected a JSON request body." }, 400); }
+      const sourceAssetId = typeof input.source_asset_id === "string" ? input.source_asset_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
+      const duration = Number.isInteger(input.duration_seconds) ? input.duration_seconds : 5;
+      if (duration < 4 || duration > 6) return json({ error: "For the initial controlled rollout, duration_seconds must be between 4 and 6." }, 400);
+      const prompt = typeof input.prompt === "string" && input.prompt.trim()
+        ? input.prompt.trim()
+        : "Create a premium GLORA THE CITY EDIT fashion film from the supplied first frame. Preserve the exact sunglasses design, frame geometry, dimensions, material and lens color throughout. Subtle natural model movement, gentle cinematic camera push-in, warm Mediterranean late-afternoon light and refined contemporary urban editorial atmosphere. Keep the glasses sharp, clearly visible and unchanged; no morphing, no redesign, no text, no watermark.";
+      if (prompt.length > 2500) return json({ error: "prompt must not exceed 2500 characters." }, 400);
+
+      try {
+        const lookup = await supabaseRequest(env,
+          `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_bucket,storage_path`
+        );
+        if (!lookup.ok) return json({ error: "Could not validate the source image." }, 502);
+        const rows = await lookup.json();
+        if (!Array.isArray(rows) || !rows.length || rows[0].storage_bucket !== BUCKET) {
+          return json({ error: "Source image not found in GLORA storage." }, 404);
+        }
+
+        const signedResponse = await supabaseRequest(env,
+          `/storage/v1/object/sign/${BUCKET}/${rows[0].storage_path}`,
+          { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 1800 }) }
+        );
+        if (!signedResponse.ok) return json({ error: "Could not create a temporary private image URL." }, 502);
+        const signed = await signedResponse.json();
+        const signedPath = signed.signedURL || signed.signedUrl;
+        if (typeof signedPath !== "string" || !signedPath) return json({ error: "Supabase did not return a signed image URL." }, 502);
+        const firstFrameUrl = new URL(signedPath, env.SUPABASE_URL).toString();
+
+        const createResponse = await fetch("https://api.minimax.io/v2/video_generation", {
+          method: "POST",
+          headers: { "authorization": `Bearer ${env.MINIMAX_H3_API_KEY}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: "MiniMax-H3",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: firstFrameUrl, role: "first_frame" },
+            ],
+            resolution: "768P",
+            duration,
+            ratio: "adaptive",
+          }),
+        });
+        const createText = await createResponse.text();
+        let created;
+        try { created = JSON.parse(createText); } catch { created = null; }
+        if (!createResponse.ok) {
+          return json({ error: "MiniMax rejected the H3 video request.", provider_status: createResponse.status, detail: createText.slice(0, 1000) }, createResponse.status === 402 ? 402 : 502);
+        }
+        const taskId = created?.task_id;
+        if (typeof taskId !== "string" || !taskId) return json({ error: "MiniMax returned no task_id.", provider_response: created }, 502);
+        return json({
+          ok: true, status: "queued", provider: "MiniMax", model: "MiniMax-H3",
+          task_id: taskId, source_asset_id: sourceAssetId, duration_seconds: duration,
+          resolution: "768P", estimated_cost_usd: Number((duration * 0.08).toFixed(4)),
+          billing_note: "Estimated output cost; verify actual usage in MiniMax API Usage.",
+        }, 202);
+      } catch (error) {
+        return json({ error: "MiniMax H3 task creation failed.", detail: String(error?.message || error) }, 502);
+      }
+    }
+
+    // Poll MiniMax H3 task and save the completed MP4 to the private GLORA bucket.
+    if (url.pathname === "/minimax-h3-video-status" && request.method === "GET") {
+      const auth = request.headers.get("authorization") || "";
+      const studioPassword = request.headers.get("x-glora-studio-password") || "";
+      const authorized =
+        (env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`) ||
+        (env.GLORA_CI_TOKEN && auth === `Bearer ${env.GLORA_CI_TOKEN}`) ||
+        (env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
+      if (!authorized) return json({ error: "Unauthorized" }, 401);
+      if (!env.MINIMAX_H3_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
+        return json({ error: "MiniMax H3 or Supabase secrets are not configured." }, 503);
+      }
+      const taskId = url.searchParams.get("task_id") || "";
+      const sourceAssetId = url.searchParams.get("source_asset_id") || "";
+      if (!/^[0-9]{6,32}$/.test(taskId) || !/^[0-9a-f-]{36}$/i.test(sourceAssetId)) {
+        return json({ error: "Valid task_id and source_asset_id parameters are required." }, 400);
+      }
+      try {
+        const poll = await fetch(`https://api.minimax.io/v2/query/video_generation/${encodeURIComponent(taskId)}`, {
+          headers: { "authorization": `Bearer ${env.MINIMAX_H3_API_KEY}` },
+        });
+        const pollText = await poll.text();
+        let result;
+        try { result = JSON.parse(pollText); } catch { result = null; }
+        if (!poll.ok) return json({ error: "MiniMax task lookup failed.", provider_status: poll.status, detail: pollText.slice(0, 800) }, 502);
+        const task = result?.task || result;
+        const status = String(task?.status || "unknown").toLowerCase();
+        if (status !== "succeeded" && status !== "success" && status !== "completed") {
+          if (status === "failed" || status === "cancelled" || status === "error") {
+            return json({ ok: false, status, error: task?.error?.message || task?.message || "MiniMax video generation failed." }, 502);
+          }
+          return json({ ok: true, status, task_id: taskId });
+        }
+        const videoUrl = task?.content?.url || task?.video_url;
+        if (typeof videoUrl !== "string") return json({ error: "MiniMax completed the task but returned no video URL." }, 502);
+        const parsedVideoUrl = new URL(videoUrl);
+        if (parsedVideoUrl.protocol !== "https:" || parsedVideoUrl.username || parsedVideoUrl.password) {
+          return json({ error: "MiniMax returned an invalid video URL." }, 502);
+        }
+
+        const sourceLookup = await supabaseRequest(env,
+          `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_path`
+        );
+        if (!sourceLookup.ok) return json({ error: "Could not validate the source image." }, 502);
+        const sourceRows = await sourceLookup.json();
+        if (!Array.isArray(sourceRows) || !sourceRows.length) return json({ error: "Source image not found." }, 404);
+
+        const videoResponse = await fetch(parsedVideoUrl.toString());
+        if (!videoResponse.ok) return json({ error: "Could not download the completed MiniMax video." }, 502);
+        const contentType = (videoResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
+        if (contentType && !["video/mp4", "application/octet-stream"].includes(contentType)) {
+          return json({ error: "MiniMax returned an unsupported content type.", content_type: contentType }, 415);
+        }
+        const bytes = new Uint8Array(await videoResponse.arrayBuffer());
+        if (!bytes.byteLength || bytes.byteLength > 20 * 1024 * 1024) {
+          return json({ error: "Generated video exceeds Supabase's 20 MB limit." }, 413);
+        }
+
+        const assetId = crypto.randomUUID();
+        const now = new Date();
+        const storagePath = `generated/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${assetId}.mp4`;
+        const upload = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, {
+          method: "POST", headers: { "content-type": "video/mp4", "x-upsert": "false" }, body: bytes,
+        });
+        if (!upload.ok) return json({ error: "MiniMax video could not be saved to Supabase Storage.", detail: (await upload.text()).slice(0, 800) }, 502);
+
+        const duration = Number.isInteger(task?.duration) ? task.duration : 5;
+        const cost = Number((duration * 0.08).toFixed(4));
+        const metadata = {
+          id: assetId, project_id: PROJECT_ID, asset_type: "video", status: "stored",
+          prompt: "GLORA THE CITY EDIT — MiniMax H3 image-to-video generation.",
+          model: "MiniMax-H3", storage_bucket: BUCKET, storage_path: storagePath,
+          content_type: "video/mp4", file_size_bytes: bytes.byteLength, width: null, height: null,
+          reference_assets: [{ id: sourceAssetId, source: "supabase_glora_media_assets", storage_path: sourceRows[0].storage_path, category: "source_image" }],
+          generation_metadata: {
+            provider: "MiniMax", requested_at: now.toISOString(), source_asset_id: sourceAssetId,
+            minimax_task_id: taskId, resolution: task?.resolution || "768P",
+            duration_seconds: duration, estimated_cost_usd: cost, currency: "USD",
+            pricing_basis: "MiniMax official H3 768P rate: $0.08/output second; first 5 input images per task free.",
+          },
+        };
+        const saved = await supabaseRequest(env, "/rest/v1/glora_media_assets", {
+          method: "POST", headers: { "content-type": "application/json", "prefer": "return=representation" }, body: JSON.stringify(metadata),
+        });
+        if (!saved.ok) {
+          const detail = (await saved.text()).slice(0, 800);
+          await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, { method: "DELETE" });
+          return json({ error: "MiniMax video metadata save failed; uploaded object was rolled back.", detail }, 502);
+        }
+        return json({
+          ok: true, status: "stored", asset_id: assetId, source_asset_id: sourceAssetId,
+          provider: "MiniMax", model: "MiniMax-H3", storage_bucket: BUCKET,
+          storage_path: storagePath, file_size_bytes: bytes.byteLength,
+          duration_seconds: duration, resolution: task?.resolution || "768P", estimated_cost_usd: cost,
+        });
+      } catch (error) {
+        return json({ error: "MiniMax task status or storage failed.", detail: String(error?.message || error) }, 502);
+      }
+    }
 
     // Agnes Video 2.5 Flash: promotional free tier, but fail closed unless explicitly enabled.
     if (url.pathname === "/agnes-video" && request.method === "POST") {
