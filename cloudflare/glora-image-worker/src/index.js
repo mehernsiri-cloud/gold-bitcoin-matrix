@@ -14,18 +14,37 @@ const MAX_INPUT_IMAGE_BYTES = 2_000_000;
 const MAX_DAILY_IMAGE_GENERATIONS = 4;
 
 const REFERENCE_CATALOG_URL = "https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/glora_assets/reference_catalog.json";
-const REFERENCE_COLLECTION = "THE CITY EDIT";
-const REFERENCE_PRODUCT = "Retro Rectangular";
 const ALLOWED_REFERENCE_ROOTS = ["glora_assets/art_direction/", "data/glora_design_images/"];
+
+const PRODUCT_MODELS = {
+  retro_rectangular: {
+    collection: "THE CITY EDIT",
+    product: "Retro Rectangular",
+    label: "THE CITY EDIT — Retro Rectangular",
+    visual_lock: "Reference appearance: glossy deep-black rectangular frame with softened rectangular lens corners and warm amber/orange tinted lenses. Match the reference pixels exactly; do not shift frame or lens hue, saturation, transparency or darkness.",
+  },
+  oval: {
+    collection: "THE SOFT STATEMENT",
+    product: "Oval",
+    label: "THE SOFT STATEMENT — Oval",
+    visual_lock: "Reference appearance: deep burgundy/plum oval frame with translucent mauve/rose-pink tinted lenses. Match the reference pixels exactly; do not shift frame or lens hue, saturation, transparency or darkness.",
+  },
+  bold_tortoise: {
+    collection: "THE OBJECT",
+    product: "Bold Tortoise",
+    label: "THE OBJECT — Bold Tortoise",
+    visual_lock: "Match the exact dark espresso/near-black frame and pale warm-yellow lenses visible in the supplied product references. Preserve any tortoiseshell pattern only to the extent it is actually visible in those references; do not invent or amplify a pattern, and do not change lens tint.",
+  },
+};
 
 const REFERENCE_PROFILES = {
   product_geometry: {
-    label: "Retro Rectangular — géométrie produit",
-    instructions: "PRODUCT FIDELITY IS THE TOP PRIORITY. Treat all product reference photographs as the source of truth. Preserve the exact recognizable frame silhouette, lens outline, bridge, rim thickness, temple width, hinge placement and proportions. Do not redesign, simplify, add decoration or invent logos. Use front, three-quarter and detail references together to preserve geometry and construction. Create a premium, highly detailed commercial product photograph with crisp edges, realistic acetate depth, subtle material reflections, visible construction details and professional studio lighting.",
+    label: "Product geometry — maximum fidelity",
+    instructions: "NON-NEGOTIABLE PRODUCT LOCK. The supplied GLORA product photographs are the sole source of truth for the sunglasses. Reproduce the same physical product, not a similar design. Preserve exact frame silhouette, lens outline and aspect ratio, bridge shape and width, rim thickness, end pieces, hinge position, temple width/curve/length, scale and all visible details. Preserve the exact frame colour, material appearance, gloss level, translucency and lens colour, tint, transparency and reflectivity from the product photographs. Do not recolour, stylise, beautify, modernise, simplify, exaggerate, add decoration or invent branding. Do not let lighting, skin tone, wardrobe, environment or colour grading alter the perceived product colours. Keep the glasses large, sharp, unobstructed and physically plausible. If a trade-off is necessary, simplify the scene and preserve the product.",
   },
   lifestyle_campaign: {
-    label: "Retro Rectangular — campagne lifestyle",
-    instructions: "NON-NEGOTIABLE PRODUCT SPECIFICATION — PRODUCT FIDELITY OVERRIDES ART DIRECTION. Reproduce the GLORA Retro Rectangular sunglasses from the PRODUCT reference photographs, not from imagination. The frame MUST be a compact-to-medium RECTANGULAR silhouette with softly softened corners, a clearly defined straight upper brow line, and the same lens width/height ratio, bridge, hinge placement and temple proportions as the references. The frame MUST be glossy deep BLACK acetate with a BOLD substantial rim; never olive, tortoiseshell, beige, transparent, thin, oversized, round, oval, cat-eye or aviator. The lenses MUST be LIGHT TRANSLUCENT ORANGE / AMBER, visibly see-through with the model's eyes clearly visible; never olive, grey, brown, dark, black, opaque or mirrored. Do not change the product color, shape, scale or construction. Lifestyle references are SECONDARY and may influence only location, styling, pose, lighting, color grading and editorial composition; they must never influence eyewear design or colors. Do not copy any person's identity or reproduce a reference photograph. Keep the sunglasses clearly visible, correctly fitted and physically plausible. If a trade-off is necessary, preserve the exact eyewear design and accept a less elaborate background.",
+    label: "Lifestyle campaign — product locked",
+    instructions: "NON-NEGOTIABLE PRODUCT LOCK — THE PRODUCT REFERENCES OVERRIDE ALL OTHER INPUTS. Reproduce the exact GLORA sunglasses shown in the product photographs. Preserve frame shape, lens shape, dimensions, bridge, rim thickness, temples, hinges, frame colour, material appearance, gloss, lens colour, tint and transparency exactly. Do not reinterpret or recolour the glasses. Lifestyle references are secondary and may influence only setting, model styling, pose, lighting and composition; never eyewear design or product colours. Keep the glasses prominent, sharp, unobstructed and correctly fitted. Avoid reflections or shadows that make the lens tint or frame colour appear different. Do not copy a reference person's identity or reproduce a reference photograph. If needed, use a simpler background rather than compromise product fidelity.",
   },
 };
 
@@ -37,9 +56,11 @@ function referenceUrl(path) {
   return `https://raw.githubusercontent.com/mehernsiri-cloud/gold-bitcoin-matrix/main/${clean.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-async function loadReferenceImages(profileId) {
+async function loadReferenceImages(profileId, productModelId) {
   const profile = REFERENCE_PROFILES[profileId];
+  const productModel = PRODUCT_MODELS[productModelId];
   if (!profile) throw new Error("Unknown GLORA reference profile.");
+  if (!productModel) throw new Error("Unknown GLORA product model.");
 
   const catalogResponse = await fetch(REFERENCE_CATALOG_URL, { cf: { cacheTtl: 300, cacheEverything: true } });
   if (!catalogResponse.ok) throw new Error(`Could not load GLORA reference catalogue: HTTP ${catalogResponse.status}`);
@@ -49,8 +70,8 @@ async function loadReferenceImages(profileId) {
   const eligible = catalog.references.filter(item =>
     item &&
     ["candidate", "approved"].includes(item.status) &&
-    item.related_collection === REFERENCE_COLLECTION &&
-    item.related_product_model === REFERENCE_PRODUCT &&
+    item.related_collection === productModel.collection &&
+    item.related_product_model === productModel.product &&
     Array.isArray(item.intended_use) &&
     typeof item.path === "string"
   );
@@ -60,24 +81,29 @@ async function loadReferenceImages(profileId) {
     .sort((a, b) => {
       const rank = item => item.intended_use.includes("front_view") ? 0
         : item.intended_use.includes("three_quarter_view") ? 1
-        : item.intended_use.includes("detail_view") ? 2 : 3;
+        : item.intended_use.includes("side_view") ? 2
+        : item.intended_use.includes("detail_view") ? 3 : 4;
       return rank(a) - rank(b);
     });
 
+  if (!productRefs.length) throw new Error(`No product references found for ${productModel.label}.`);
+
   let selected;
   if (profileId === "product_geometry") {
-    selected = productRefs.slice(0, 3);
+    // Use up to four product-only references: no lifestyle image can displace product evidence.
+    selected = productRefs.slice(0, 4);
   } else {
     const lifestyleRefs = eligible
       .filter(item => item.category === "art_direction" && item.intended_use.includes("on_model_lifestyle"))
       .sort((a, b) => String(a.id).localeCompare(String(b.id)))
       .slice(0, 1);
-    // Product geometry receives three of the four available reference slots.
-    // Lifestyle receives one slot and is explicitly subordinate in the prompt.
-    selected = [...productRefs.slice(0, 3), ...lifestyleRefs];
+    // Keep three product views plus at most one mood reference. If no model-specific
+    // lifestyle reference exists, use all four product slots for product fidelity.
+    selected = lifestyleRefs.length
+      ? [...productRefs.slice(0, 3), ...lifestyleRefs]
+      : productRefs.slice(0, 4);
   }
 
-  if (!selected.length) throw new Error("No eligible references found in the GLORA catalogue for this profile.");
   if (selected.length > 4) throw new Error("GLORA catalogue selection exceeds the four-reference model limit.");
 
   const images = await Promise.all(selected.map(async item => {
@@ -85,7 +111,7 @@ async function loadReferenceImages(profileId) {
       cf: {
         cacheTtl: 3600,
         cacheEverything: true,
-        image: { width: 511, height: 511, fit: "scale-down", format: "jpeg", quality: 88 },
+        image: { width: 768, height: 768, fit: "scale-down", format: "jpeg", quality: 92 },
       },
     });
     if (!response.ok) throw new Error(`Could not load GLORA reference ${item.id}: HTTP ${response.status}`);
@@ -106,7 +132,13 @@ async function loadReferenceImages(profileId) {
     };
   }));
 
-  return { profile, images, catalog_version: catalog.schema_version || null };
+  return {
+    profile: { ...profile, label: `${productModel.label} — ${profile.label}`, instructions: `${productModel.visual_lock} ${profile.instructions}` },
+    images,
+    catalog_version: catalog.schema_version || null,
+    collection: productModel.collection,
+    product_model: productModel.product,
+  };
 }
 
 function json(data, status = 200) {
@@ -798,6 +830,10 @@ export default {
       return json({ error: "A maximum of 4 reference images is supported." }, 400);
     }
     const referenceProfileId = typeof input.reference_profile === "string" ? input.reference_profile : "product_geometry";
+    const productModelId = typeof input.product_model === "string" ? input.product_model : "retro_rectangular";
+    if (!PRODUCT_MODELS[productModelId]) {
+      return json({ error: "product_model must be retro_rectangular, oval or bold_tortoise." }, 400);
+    }
 
     try {
       // Keep the 9B model within a conservative daily budget on the Workers AI free allocation.
@@ -823,7 +859,7 @@ export default {
         }, 429);
       }
 
-      const loadedReferences = await loadReferenceImages(referenceProfileId);
+      const loadedReferences = await loadReferenceImages(referenceProfileId, productModelId);
       const allReferences = [...loadedReferences.images, ...refs];
       if (allReferences.length > 4) {
         return json({ error: "A maximum of 4 reference images is supported, including GLORA library references." }, 400);
@@ -925,8 +961,9 @@ export default {
           provider: "Cloudflare Workers AI",
           reference_profile: referenceProfileId,
           reference_catalog_version: loadedReferences.catalog_version,
-          reference_collection: REFERENCE_COLLECTION,
-          reference_product_model: REFERENCE_PRODUCT,
+          reference_collection: loadedReferences.collection,
+          reference_product_model: loadedReferences.product_model,
+          product_model_id: productModelId,
           reference_count: allReferences.length,
         },
       };
@@ -960,6 +997,9 @@ export default {
         file_size_bytes: output.byteLength,
         width,
         height,
+        product_model: productModelId,
+        reference_count: allReferences.length,
+        reference_assets: loadedReferences.images.map(ref => ({ id: ref.id, path: ref.path, category: ref.category })),
       });
     } catch (error) {
       return json({ error: "Image generation or storage failed.", detail: String(error?.message || error) }, 502);
