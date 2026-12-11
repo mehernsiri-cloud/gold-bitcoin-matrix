@@ -61,7 +61,7 @@ Use the actual product-reference images as the source of truth for geometry AND 
 ## Shared image-generation constraints
 
 1. Use Cloudflare Workers AI FLUX 2 Klein 9B for still images; never call MiniMax for this phase.
-2. Send the maximum useful number of matching product references (up to the model's four-image limit); do not sacrifice a product reference for lifestyle mood unless the product already has at least three geometry views.
+2. Send the maximum useful number of matching product references (up to the model's four-image limit); never sacrifice a product reference for a lifestyle image; lifestyle mood is described in text.
 3. Use the actual product-reference images as image inputs, not merely textual descriptions or filenames.
 4. Use lifestyle references only as art-direction inspiration.
 3. Generate one candidate per model initially. No batches or alternate variations.
