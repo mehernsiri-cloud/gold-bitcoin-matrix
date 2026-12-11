@@ -1,0 +1,1 @@
+One approved single-image retry: THE OBJECT (bold_tortoise). Use the existing campaign prompt and confirmed product references. Do not generate any other model.
