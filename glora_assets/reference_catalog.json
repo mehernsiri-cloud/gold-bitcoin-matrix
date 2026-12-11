@@ -225,6 +225,132 @@
       "source_sha": "ee38df795c8cce5c61c6c47e70e5dc55091c7387",
       "status": "candidate",
       "review_note": "Founder identified the existing Design Studio image set as the desired product design reference. Use these images to preserve the frame design, proportions and details; do not treat lifestyle references as product geometry references."
+    },
+    {
+      "id": "product_oval_front",
+      "path": "data/glora_design_images/model_02_oval/01_front.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "front_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE SOFT STATEMENT",
+      "related_product_model": "Oval",
+      "source": "founder_uploaded_github",
+      "source_sha": "bbd28868874ec8d0ce355616a1bb1f1308b89f74",
+      "status": "candidate",
+      "review_note": "Existing GLORA Design Studio product reference. Use to preserve frame geometry, proportions, silhouette and details for creative generation. This is a design reference, not supplier confirmation of manufacturability or technical compliance."
+    },
+    {
+      "id": "product_oval_three_quarter",
+      "path": "data/glora_design_images/model_02_oval/02_three_quarter.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "three_quarter_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE SOFT STATEMENT",
+      "related_product_model": "Oval",
+      "source": "founder_uploaded_github",
+      "source_sha": "62c660b85063edfedbe2536580655d08eef2437a",
+      "status": "candidate",
+      "review_note": "Existing GLORA Design Studio product reference. Use to preserve frame geometry, proportions, silhouette and details for creative generation. This is a design reference, not supplier confirmation of manufacturability or technical compliance."
+    },
+    {
+      "id": "product_bold_tortoise_front",
+      "path": "data/glora_design_images/model_04_bold_tortoise/01_front.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "front_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE OBJECT",
+      "related_product_model": "Bold Tortoise",
+      "source": "founder_uploaded_github",
+      "source_sha": "003d959df973420a5565a552ee4e61190798607d",
+      "status": "candidate",
+      "review_note": "Existing GLORA Design Studio product reference. Use to preserve frame geometry, proportions, silhouette and details for creative generation. This is a design reference, not supplier confirmation of manufacturability or technical compliance."
+    },
+    {
+      "id": "product_bold_tortoise_three_quarter",
+      "path": "data/glora_design_images/model_04_bold_tortoise/02_three_quarter.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "three_quarter_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE OBJECT",
+      "related_product_model": "Bold Tortoise",
+      "source": "founder_uploaded_github",
+      "source_sha": "c8b0d9e58fc0ee9dc2459ca9fb9d4b4c2a537d47",
+      "status": "candidate",
+      "review_note": "Existing GLORA Design Studio product reference. Use to preserve frame geometry, proportions, silhouette and details for creative generation. This is a design reference, not supplier confirmation of manufacturability or technical compliance."
+    },
+    {
+      "id": "product_bold_tortoise_side",
+      "path": "data/glora_design_images/model_04_bold_tortoise/03_side.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "side_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE OBJECT",
+      "related_product_model": "Bold Tortoise",
+      "source": "founder_uploaded_github",
+      "source_sha": "61733878b5f19c2b54af9da9d25c972e9db15d54",
+      "status": "candidate",
+      "review_note": "Existing GLORA Design Studio product reference. Use to preserve frame geometry, proportions, silhouette and details for creative generation. This is a design reference, not supplier confirmation of manufacturability or technical compliance."
+    },
+    {
+      "id": "product_bold_tortoise_detail",
+      "path": "data/glora_design_images/model_04_bold_tortoise/04_detail.jpg.jpeg",
+      "file_type": "image/jpeg",
+      "category": "product_reference",
+      "art_direction": [
+        "product_geometry",
+        "product_details"
+      ],
+      "intended_use": [
+        "detail_view",
+        "shape_and_proportion_control",
+        "product_visual_generation"
+      ],
+      "related_collection": "THE OBJECT",
+      "related_product_model": "Bold Tortoise",
+      "source": "founder_uploaded_github",
+      "source_sha": "36b345b2377b072fa5c649adbb8b2fc9a411e5ce",
+      "status": "candidate",
+      "review_note": "Existing GLORA Design Studio product reference. Use to preserve frame geometry, proportions, silhouette and details for creative generation. This is a design reference, not supplier confirmation of manufacturability or technical compliance."
     }
   ]
 }
