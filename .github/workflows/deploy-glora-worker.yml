@@ -63,17 +63,26 @@ jobs:
         run: |
           set -euo pipefail
           WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
-          health="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$WORKER/health")"
-          echo "$health" | node -e '
-            let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
-              const x=JSON.parse(s);
-              const expected=["retro_rectangular","oval","bold_tortoise"];
-              for (const id of expected) if (!x.supported_product_models?.includes(id)) throw Error("Missing GLORA model support: "+id);
-              if (x.max_reference_images!==4) throw Error("Unexpected reference-image limit: "+x.max_reference_images);
-              if (!String(x.reference_selection||"").includes("product-only")) throw Error("Product-only reference selection is not active");
-              console.log("Verified product-specific Cloudflare reference profiles:", expected.join(", "));
-            });
-          '
+          verified=false
+          for attempt in $(seq 1 10); do
+            health="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-all-errors "$WORKER/health")"
+            if echo "$health" | node -e '
+              let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
+                const x=JSON.parse(s);
+                const expected=["retro_rectangular","oval","bold_tortoise"];
+                for (const id of expected) if (!x.supported_product_models?.includes(id)) throw Error("Missing GLORA model support: "+id);
+                if (x.max_reference_images!==4) throw Error("Unexpected reference-image limit: "+x.max_reference_images);
+                if (!String(x.reference_selection||"").includes("product-only")) throw Error("Product-only reference selection is not active");
+                console.log("Verified product-specific Cloudflare reference profiles:", expected.join(", "));
+              });
+            '; then
+              verified=true
+              break
+            fi
+            echo "Waiting for Worker deployment propagation (attempt $attempt/10)..."
+            sleep 3
+          done
+          test "$verified" = "true" || (echo "::error::New product-only Worker version did not become visible"; exit 1)
           status="$(curl --silent --output /tmp/glora-image-auth.json --write-out "%{http_code}" -X POST "$WORKER/generate" -H "Content-Type: application/json" -d '{"product_model":"oval","reference_profile":"lifestyle_campaign","prompt":"smoke test"}')"
           test "$status" = "401" || (echo "::error::Unauthenticated image request returned HTTP $status"; exit 1)
           echo "Multi-model image generation route is deployed; no generation or credits consumed."
