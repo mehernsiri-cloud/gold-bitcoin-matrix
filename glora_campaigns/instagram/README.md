@@ -16,7 +16,7 @@ ChatGPT is the command interface. The founder gives instructions in natural lang
 
 1. **Asset intake** — register an image/video in `glora_media_assets`, preserve its immutable asset ID and source path.
 2. **Content draft** — create one `glora_social_posts` row per publication. Multiple posts can point to the same product model; each new creative is a new post/version, not an overwrite.
-3. **Preflight** — verify file availability, aspect ratio, format, caption, exact indicative test price, concept disclosure and product-model mapping.
+3. **Preflight** — verify file availability, aspect ratio, format, caption, exact indicative test price, product-model mapping and accuracy of all product/availability claims.
 4. **Founder approval** — status remains `draft` or `ready_for_review` until explicit approval. Approval is required before external publication.
 5. **Scheduling** — after connector setup, create a scheduled item in the publishing provider and persist provider ID and scheduled time. No auto-publish while connector setup or approval is incomplete.
 6. **Publication** — record provider response, Instagram media ID, permalink, timestamp and any error. Use an idempotency key to prevent duplicate posts on retries.
@@ -36,8 +36,9 @@ All three new social tables have RLS enabled, and API access is revoked from `an
 
 - Organic only for the initial test; no ads or boosts.
 - A founder approval is required for every first publication. A later policy can allow recurring approved templates, but not silently publish new creatives.
-- Every concept post must say clearly that the visual is a concept and is not currently available for purchase.
-- The displayed price is an **indicative test price**, not an offer to buy.
+- Initial posts are collection-launch teasers: use “Coming soon”, “Discover the new collection” and “Be first to know”. Do not describe the eyewear as a concept or prototype in customer-facing captions.
+- Do not display prices in the first teaser posts. Keep planned USD 99 / USD 120 price points internal until the price-reveal phase.
+- Do not say that pre-orders are open or accept payment until supplier, production slot, delivery window, shipping/returns/refund terms and applicable UAE consumer requirements are verified. A later phase may reveal prices and open genuine pre-orders once fulfilment is ready.
 - Do not claim UV protection, polarisation, materials, certification, durability or availability unless verified.
 - Keep the original media asset unchanged. Produce platform-specific derivatives as separate assets.
 - The current pilot masters are 1024 × 1024. Before Feed publication, create a 4:5 export (recommended 1080 × 1350) using a crop/pad workflow that does not stretch or distort the subject. Check glasses and face remain fully visible.
@@ -62,12 +63,12 @@ Capture raw values and snapshots at approximately 24h, 72h and 7d after publicat
 - Link clicks (once a landing page is active)
 - For future Reels: views, average watch time and retention/completion where available
 
-Do not call low reach a product rejection. Separate creative attention from commercial demand. A later landing-page/waitlist test at the exact indicative price is needed before manufacturing decisions.
+Do not call low reach a product rejection. Separate creative attention from commercial demand. After the teaser cycle, use a launch landing page or early-access list to measure qualified demand. Test the final price before opening genuine pre-orders.
 
 ## Current implementation state
 
 - Supabase schema migration applied.
-- Three pilot feed-image drafts seeded and linked to the three latest stored model assets.
+- Three pilot feed-image drafts seeded and linked to the three latest stored model assets. Captions now use collection-launch teaser language; public price is hidden and planned prices remain internal.
 - Metricool plugin suggested; the user must connect the account before any real scheduling or publishing.
 - No posts published or scheduled; no Instagram account credentials stored.
 - No paid generation or ad spend authorized.
