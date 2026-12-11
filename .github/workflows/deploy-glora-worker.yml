@@ -8,6 +8,8 @@ on:
       - "cloudflare/glora-image-worker/**"
       - ".github/workflows/deploy-glora-worker.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "5 0 12 12 *" # One-time campaign generation window: 12 Dec 2026 at 00:05 UTC; date guard prevents future annual runs.
 
 permissions:
   contents: read
@@ -211,12 +213,16 @@ jobs:
           '
 
       - name: Generate three approved GLORA campaign stills and verify Supabase persistence
-        if: contains(github.event.head_commit.message, '[generate-test]')
+        if: contains(github.event.head_commit.message, '[generate-test]') || (github.event_name == 'schedule' && github.event.schedule == '5 0 12 12 *')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%F)" != "2026-12-12" ]; then
+            echo "One-time GLORA generation date has passed; skipping scheduled run."
+            exit 0
+          fi
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           GLORA_CI_TOKEN="$(openssl rand -hex 32)"
