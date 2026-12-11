@@ -1,6 +1,6 @@
 # GLORA — UAE creative test / still-image production brief
 
-Status: CREATIVE_DIRECTION_REVISED — first generation reviewed by founder (6/10); revised summer art direction prepared, awaiting approval before regeneration  
+Status: CREATIVE_DIRECTION_REVISED — founder feedback incorporated: distinct summer worlds, unique poses and stronger photographic detail; awaiting approval before regeneration  
 Created: 2026-12-11  
 Purpose: prepare one campaign still per concept for the first UAE Instagram test. This document is a production brief, not evidence that any product is manufactured or available for sale.
 
@@ -99,3 +99,22 @@ Each 6-second Reel uses its approved still as the first frame. Motion should be 
 ## Measurement reminder
 
 Measure image and Reel results separately. Record reach, impressions, saves, shares, profile visits, follows, link clicks, video views and average watch time where available. Low reach is inconclusive. Attention metrics indicate creative interest; commercial demand requires a subsequent transparent landing-page / waitlist / qualified-intent test at the exact model-specific price.
+
+
+## Founder review — avoid the repeated AI portrait pattern
+
+The founder also observed that the first three images reused nearly the same head angle, gaze direction and portrait posture, making the set look obviously AI-generated. This must be corrected in the next generation.
+
+Each model gets a deliberately different photographic direction; do not reuse the same pose, camera axis, gaze or framing across the three outputs:
+
+- **THE CITY EDIT — Retro Rectangular:** candid movement, male subject walking slowly along a sunlit coastal promenade or terrace; torso angled away from camera, head turned naturally toward the sea/horizon, gaze off-camera. Three-quarter-to-profile energy, captured mid-moment rather than a static catalogue pose. Keep both lenses readable.
+- **THE SOFT STATEMENT — Oval:** retain the calm contemporary UAE lifestyle, but use a composed near-frontal portrait with direct, relaxed eye contact, shoulders softly angled, intimate natural-light framing. This is the quiet, composed image in the set.
+- **THE OBJECT — Bold Tortoise:** distinctly editorial resort moment; seated or leaning against a sun-warmed architectural surface, body angled, head turned in the opposite direction from THE CITY EDIT, gaze slightly downward or past camera. Use a more dynamic crop and stronger environmental context; avoid another centred head-and-shoulders portrait. Both lenses and the full frame remain clearly visible.
+
+Do not force exaggerated or anatomically awkward poses. Natural variation is more important than dramatic posing. Vary camera height, camera distance, subject placement and negative space as well as head direction. Do not duplicate the same face orientation across the campaign set.
+
+## Detail and image-to-video readiness
+
+Prioritise high-frequency, believable photographic detail without sacrificing product fidelity: natural skin pores and fine texture, individual hair strands, fabric weave and folds, realistic jewellery only where understated, tactile stone/wood/foliage textures, nuanced sunlight and shadow, realistic lens reflections, and clearly separated foreground, subject and background. Keep the glasses and face in the sharp focus plane. Avoid over-smoothing, plastic skin, fake bokeh, excessive HDR, painterly textures and artificial sharpening.
+
+Compose each still as a credible frame from a premium fashion film: enough space around the subject, environmental layers and plausible motion cues (hair, linen, leaves, light) for later image-to-video animation. The three images must have distinct pose, gaze, camera angle and scene identity. The product remains unchanged and is always the visual hero.
