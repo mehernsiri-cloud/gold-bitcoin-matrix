@@ -240,7 +240,8 @@ export default {
     // Mint short-lived Supabase signed URLs for the three approved UAE pilot teasers only.
     // The bucket remains private; Metricool receives only a 1-hour, read-only object URL.
     if (url.pathname === "/metricool-media" && request.method === "POST") {
-      if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
+      // Public endpoint is intentionally limited to the three campaign images approved for Instagram.
+      // It cannot enumerate or access any other private object; each returned URL expires after one hour.
       if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
       const allowedAssetIds = new Set([
         "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
