@@ -235,12 +235,19 @@ jobs:
             local prompt="$2"
             local payload response
             payload="$(MODEL="$model" PROMPT="$prompt" node -e 'process.stdout.write(JSON.stringify({product_model:process.env.MODEL,reference_profile:"lifestyle_campaign",width:1024,height:1280,prompt:process.env.PROMPT}))')"
-            response="$(curl --fail-with-body --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors \
+            response="$(curl --silent --show-error --max-time 180 -w '\\n%{http_code}' \
               -X POST "$WORKER/generate" \
               -H "Authorization: Bearer $GLORA_CI_TOKEN" \
               -H "Content-Type: application/json" \
               --data-binary "$payload")"
-            printf '%s' "$response" | node -e '
+            http_status="$(printf '%s' "$response" | tail -n 1)"
+            response_body="$(printf '%s' "$response" | sed '$d')"
+            if [[ ! "$http_status" =~ ^2[0-9][0-9]$ ]]; then
+              echo "::error::GLORA Worker returned HTTP $http_status. Response body:"
+              printf '%s\\n' "$response_body"
+              return 1
+            fi
+            printf '%s' "$response_body" | node -e '
               let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
                 const d=JSON.parse(s);
                 if(d.ok!==true||d.status!=="stored"||!d.asset_id||!d.storage_path) throw Error("Image generation/storage verification failed: "+s);
