@@ -42,8 +42,8 @@ def load_reference_catalog(
 
 def select_references(
     catalog: dict[str, Any],
-    collection: str = "THE CITY EDIT",
-    product_model: str = "Retro Rectangular",
+    collection: str = "COASTLINE",
+    product_model: str = "COASTLINE",
     categories: tuple[str, ...] = ("product_reference", "art_direction"),
     statuses: tuple[str, ...] = ("candidate", "approved"),
 ) -> list[dict[str, Any]]:
