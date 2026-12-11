@@ -10,6 +10,13 @@ DATA_DIR = Path("data")
 STATE_FILE = DATA_DIR / "glora_design_studio.json"
 IMAGE_DIR = DATA_DIR / "glora_design_images"
 
+# Keep the original on-disk folders stable when customer-facing model names change.
+MODEL_IMAGE_DIRS = {
+    "01": "model_01_retro_rectangular",
+    "02": "model_02_oval",
+    "04": "model_04_bold_tortoise",
+}
+
 MODELS = [
     {
         "id": "01",
@@ -291,7 +298,7 @@ def render_glora_design_studio():
         with st.expander(f"MODEL {mid}  ·  {item['name']}  —  {item.get('subtitle','')}", expanded=(mid == "01")):
             left, right = st.columns([1, 1.65], gap="large")
             with left:
-                model_image_dir = IMAGE_DIR / f"model_{mid}_{item['name'].lower().replace(' ', '_')}"
+                model_image_dir = IMAGE_DIR / MODEL_IMAGE_DIRS.get(mid, f"model_{mid}_{item['name'].lower().replace(' ', '_')}")
                 model_image_dir.mkdir(parents=True, exist_ok=True)
                 uploaded_files = st.file_uploader(
                     f"Add photos · Model {mid}", type=["jpg", "jpeg", "png", "webp"],
