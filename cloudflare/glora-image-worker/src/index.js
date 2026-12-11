@@ -4,6 +4,7 @@
 // Campaign retest: lifestyle references drive art direction; product reference preserves frame geometry.
 const DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const VIDEO_MODEL = "alibaba/hh1.1-i2v";
+const AGNES_VIDEO_MODEL = "agnes-video-2.5-flash";
 const VIDEO_PRICE_PER_SECOND_720P_USD = 0.14;
 const VIDEO_CLIP_SECONDS = 5;
 const PROJECT_ID = "76ef8a4d-fe79-4cee-bca1-add13d164989";
@@ -182,6 +183,7 @@ export default {
         model: DEFAULT_MODEL,
         storage_configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY),
         video_ai: { provider: "Cloudflare Workers AI", model: VIDEO_MODEL, enabled: env.GLORA_VIDEO_AI_ENABLED === "true", requires_paid_usage: true, resolution: "720P", duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: VIDEO_PRICE_PER_SECOND_720P_USD * VIDEO_CLIP_SECONDS },
+        agnes_video: { provider: "Agnes AI", model: AGNES_VIDEO_MODEL, adapter_deployed: true, enabled: env.AGNES_VIDEO_ENABLED === "true" && env.AGNES_VIDEO_FREE_CONFIRMED === "true" && Boolean(env.AGNES_API_KEY), requires_manual_free_price_confirmation: true, promotional_price_usd_per_second: 0, resolution: "720P", duration_seconds: 5 },
       });
     }
 
@@ -335,6 +337,166 @@ export default {
         return json({ ok: true, status: "stored", asset_id: assetId, source_asset_id: sourceAssetId, model: VIDEO_MODEL, storage_bucket: BUCKET, storage_path: storagePath, file_size_bytes: bytes.byteLength, width: 1280, height: 720, duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: cost });
       } catch (error) {
         return json({ error: "AI video generation or storage failed.", detail: String(error?.message || error) }, 502);
+      }
+    }
+
+
+    // Agnes Video 2.5 Flash: promotional free tier, but fail closed unless explicitly enabled.
+    if (url.pathname === "/agnes-video" && request.method === "POST") {
+      const auth = request.headers.get("authorization") || "";
+      const studioPassword = request.headers.get("x-glora-studio-password") || "";
+      const authorized =
+        (env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`) ||
+        (env.GLORA_CI_TOKEN && auth === `Bearer ${env.GLORA_CI_TOKEN}`) ||
+        (env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
+      if (!authorized) return json({ error: "Unauthorized" }, 401);
+      if (env.AGNES_VIDEO_ENABLED !== "true" || env.AGNES_VIDEO_FREE_CONFIRMED !== "true") {
+        return json({
+          error: "Agnes video is locked. Enable it only after confirming the current account pricing is still $0.",
+          provider: "Agnes AI",
+          model: AGNES_VIDEO_MODEL,
+          promotional_price_usd_per_second: 0,
+          requires_manual_free_price_confirmation: true,
+        }, 403);
+      }
+      if (!env.AGNES_API_KEY) return json({ error: "AGNES_API_KEY secret is missing from Cloudflare Worker." }, 503);
+      if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "Expected a JSON request body." }, 400); }
+      const sourceAssetId = typeof input.source_asset_id === "string" ? input.source_asset_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
+      const prompt = typeof input.prompt === "string" && input.prompt.trim()
+        ? input.prompt.trim()
+        : "Create a premium 5-second GLORA THE CITY EDIT fashion film from the supplied first frame. Preserve the exact sunglasses frame shape, dimensions, material and lens color without redesign or morphing. Use subtle natural model movement and a gentle cinematic camera push-in, warm Mediterranean daylight and refined contemporary urban editorial atmosphere. Keep the glasses sharp and clearly visible. No text, no watermark.";
+      if (prompt.length > 2500) return json({ error: "prompt must not exceed 2500 characters." }, 400);
+      try {
+        const lookup = await supabaseRequest(env,
+          `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_bucket,storage_path`
+        );
+        if (!lookup.ok) return json({ error: "Could not validate the source image." }, 502);
+        const rows = await lookup.json();
+        if (!Array.isArray(rows) || !rows.length || rows[0].storage_bucket !== BUCKET) return json({ error: "Source image not found in GLORA storage." }, 404);
+
+        const signedResponse = await supabaseRequest(env,
+          `/storage/v1/object/sign/${BUCKET}/${rows[0].storage_path}`,
+          { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 1800 }) }
+        );
+        if (!signedResponse.ok) return json({ error: "Could not create a temporary private image URL." }, 502);
+        const signed = await signedResponse.json();
+        const signedPath = signed.signedURL || signed.signedUrl;
+        if (typeof signedPath !== "string" || !signedPath) return json({ error: "Supabase did not return a signed image URL." }, 502);
+        const firstFrameUrl = new URL(signedPath, env.SUPABASE_URL).toString();
+
+        const createResponse = await fetch("https://apihub.agnes-ai.com/v1/videos", {
+          method: "POST",
+          headers: { "authorization": `Bearer ${env.AGNES_API_KEY}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: AGNES_VIDEO_MODEL,
+            prompt,
+            mode: "keyframe",
+            first_frame: firstFrameUrl,
+            seconds: "5",
+            size: "720P",
+            n: 1,
+          }),
+        });
+        const createText = await createResponse.text();
+        let created;
+        try { created = JSON.parse(createText); } catch { created = null; }
+        if (!createResponse.ok) {
+          return json({ error: "Agnes rejected the video request.", provider_status: createResponse.status, detail: createText.slice(0, 1000) }, 502);
+        }
+        const videoId = created?.video_id || created?.id;
+        if (typeof videoId !== "string" || !videoId) return json({ error: "Agnes returned no video_id.", provider_response: created }, 502);
+        return json({
+          ok: true,
+          status: created.status || "queued",
+          provider: "Agnes AI",
+          model: AGNES_VIDEO_MODEL,
+          video_id: videoId,
+          source_asset_id: sourceAssetId,
+          duration_seconds: 5,
+          resolution: "720P",
+          estimated_cost_usd: 0,
+          note: "Promotional $0 price; confirm it remains active in the Agnes account before each activation.",
+        }, 202);
+      } catch (error) {
+        return json({ error: "Agnes video task creation failed.", detail: String(error?.message || error) }, 502);
+      }
+    }
+
+    // Poll an Agnes task and persist its completed MP4 in the private GLORA bucket.
+    if (url.pathname === "/agnes-video-status" && request.method === "GET") {
+      const auth = request.headers.get("authorization") || "";
+      const studioPassword = request.headers.get("x-glora-studio-password") || "";
+      const authorized =
+        (env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`) ||
+        (env.GLORA_CI_TOKEN && auth === `Bearer ${env.GLORA_CI_TOKEN}`) ||
+        (env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
+      if (!authorized) return json({ error: "Unauthorized" }, 401);
+      if (!env.AGNES_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Agnes or Supabase secrets are not configured." }, 503);
+      const videoId = url.searchParams.get("video_id") || "";
+      const sourceAssetId = url.searchParams.get("source_asset_id") || "";
+      if (!videoId || videoId.length > 256 || !/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "Valid video_id and source_asset_id parameters are required." }, 400);
+      try {
+        const pollUrl = new URL("https://apihub.agnes-ai.com/agnesapi");
+        pollUrl.searchParams.set("video_id", videoId);
+        pollUrl.searchParams.set("model_name", AGNES_VIDEO_MODEL);
+        const poll = await fetch(pollUrl, { headers: { "authorization": `Bearer ${env.AGNES_API_KEY}` } });
+        const pollText = await poll.text();
+        let state;
+        try { state = JSON.parse(pollText); } catch { state = null; }
+        if (!poll.ok) return json({ error: "Agnes status lookup failed.", provider_status: poll.status, detail: pollText.slice(0, 800) }, 502);
+        const status = String(state?.status || "unknown").toLowerCase();
+        if (status !== "completed" && status !== "succeeded" && status !== "success") {
+          if (status === "failed" || status === "error") return json({ ok: false, status, error: state?.error || state?.message || "Agnes video generation failed." }, 502);
+          return json({ ok: true, status, progress: state?.progress ?? null, video_id: videoId });
+        }
+        const videoUrl = state?.url || state?.metadata?.url;
+        if (typeof videoUrl !== "string") return json({ error: "Agnes marked the task complete but returned no video URL." }, 502);
+        const parsedVideoUrl = new URL(videoUrl);
+        if (parsedVideoUrl.protocol !== "https:" || parsedVideoUrl.username || parsedVideoUrl.password) return json({ error: "Agnes returned an invalid video URL." }, 502);
+
+        const sourceLookup = await supabaseRequest(env,
+          `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_path`
+        );
+        if (!sourceLookup.ok) return json({ error: "Could not validate the source image." }, 502);
+        const sourceRows = await sourceLookup.json();
+        if (!Array.isArray(sourceRows) || !sourceRows.length) return json({ error: "Source image not found." }, 404);
+
+        const videoResponse = await fetch(parsedVideoUrl.toString());
+        if (!videoResponse.ok) return json({ error: "Could not download the completed Agnes video." }, 502);
+        const type = (videoResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
+        if (type && !["video/mp4", "application/octet-stream"].includes(type)) return json({ error: "Agnes returned an unsupported content type.", content_type: type }, 415);
+        const bytes = new Uint8Array(await videoResponse.arrayBuffer());
+        if (!bytes.byteLength || bytes.byteLength > 20 * 1024 * 1024) return json({ error: "Generated video exceeds Supabase's 20 MB limit." }, 413);
+
+        const assetId = crypto.randomUUID();
+        const now = new Date();
+        const storagePath = `generated/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${assetId}.mp4`;
+        const upload = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, {
+          method: "POST", headers: { "content-type": "video/mp4", "x-upsert": "false" }, body: bytes,
+        });
+        if (!upload.ok) return json({ error: "Agnes video could not be saved to Supabase Storage.", detail: (await upload.text()).slice(0, 800) }, 502);
+        const metadata = {
+          id: assetId, project_id: PROJECT_ID, asset_type: "video", status: "stored",
+          prompt: "GLORA THE CITY EDIT — Agnes Video 2.5 Flash image-to-video generation.",
+          model: AGNES_VIDEO_MODEL, storage_bucket: BUCKET, storage_path: storagePath,
+          content_type: "video/mp4", file_size_bytes: bytes.byteLength, width: 1280, height: 720,
+          reference_assets: [{ id: sourceAssetId, source: "supabase_glora_media_assets", storage_path: sourceRows[0].storage_path, category: "source_image" }],
+          generation_metadata: { provider: "Agnes AI", requested_at: now.toISOString(), source_asset_id: sourceAssetId, agnes_video_id: videoId, resolution: "720P", duration_seconds: 5, promotional_cost_usd: 0, pricing_note: "Limited-time promotional price; verify in Agnes console." },
+        };
+        const saved = await supabaseRequest(env, "/rest/v1/glora_media_assets", {
+          method: "POST", headers: { "content-type": "application/json", "prefer": "return=representation" }, body: JSON.stringify(metadata),
+        });
+        if (!saved.ok) {
+          const detail = (await saved.text()).slice(0, 800);
+          await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, { method: "DELETE" });
+          return json({ error: "Video metadata save failed; uploaded object was rolled back.", detail }, 502);
+        }
+        return json({ ok: true, status: "stored", asset_id: assetId, source_asset_id: sourceAssetId, provider: "Agnes AI", model: AGNES_VIDEO_MODEL, storage_bucket: BUCKET, storage_path: storagePath, file_size_bytes: bytes.byteLength, width: 1280, height: 720, duration_seconds: 5, estimated_cost_usd: 0 });
+      } catch (error) {
+        return json({ error: "Agnes video status or storage failed.", detail: String(error?.message || error) }, 502);
       }
     }
 
