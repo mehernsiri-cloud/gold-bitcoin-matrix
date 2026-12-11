@@ -3,6 +3,9 @@
 // Retry test run after allowing edge propagation of the temporary CI secret.
 // Campaign retest: lifestyle references drive art direction; product reference preserves frame geometry.
 const DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
+const VIDEO_MODEL = "alibaba/hh1.1-i2v";
+const VIDEO_PRICE_PER_SECOND_720P_USD = 0.14;
+const VIDEO_CLIP_SECONDS = 5;
 const PROJECT_ID = "76ef8a4d-fe79-4cee-bca1-add13d164989";
 const BUCKET = "glora-generated-media";
 const MAX_PROMPT_LENGTH = 6000;
@@ -178,6 +181,7 @@ export default {
         service: "glora-image-worker",
         model: DEFAULT_MODEL,
         storage_configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY),
+        video_ai: { provider: "Cloudflare Workers AI", model: VIDEO_MODEL, enabled: env.GLORA_VIDEO_AI_ENABLED === "true", requires_paid_usage: true, resolution: "720P", duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: VIDEO_PRICE_PER_SECOND_720P_USD * VIDEO_CLIP_SECONDS },
       });
     }
 
@@ -223,6 +227,115 @@ export default {
           "x-glora-source-asset-id": rows[0].id,
         },
       });
+    }
+
+
+    if (url.pathname === "/generate-video" && request.method === "POST") {
+      const auth = request.headers.get("authorization") || "";
+      const studioPassword = request.headers.get("x-glora-studio-password") || "";
+      const authorized =
+        (env.GLORA_API_TOKEN && auth === `Bearer ${env.GLORA_API_TOKEN}`) ||
+        (env.GLORA_CI_TOKEN && auth === `Bearer ${env.GLORA_CI_TOKEN}`) ||
+        (env.GLORA_STUDIO_PASSWORD && studioPassword === env.GLORA_STUDIO_PASSWORD);
+      if (!authorized) return json({ error: "Unauthorized" }, 401);
+
+      // Paid model: fail closed until the owner explicitly enables it.
+      if (env.GLORA_VIDEO_AI_ENABLED !== "true") {
+        return json({
+          error: "AI video generation is disabled to prevent unexpected charges.",
+          provider: "Cloudflare Workers AI",
+          model: VIDEO_MODEL,
+          resolution: "720P",
+          duration_seconds: VIDEO_CLIP_SECONDS,
+          estimated_cost_usd: VIDEO_PRICE_PER_SECOND_720P_USD * VIDEO_CLIP_SECONDS,
+        }, 403);
+      }
+      if (!env.AI || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
+        return json({ error: "Cloudflare AI or Supabase storage is not configured." }, 503);
+      }
+
+      let input;
+      try { input = await request.json(); }
+      catch { return json({ error: "Expected a JSON request body." }, 400); }
+      const sourceAssetId = typeof input.source_asset_id === "string" ? input.source_asset_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
+      const prompt = typeof input.prompt === "string" && input.prompt.trim()
+        ? input.prompt.trim()
+        : "Premium GLORA THE CITY EDIT campaign film. Preserve the exact eyewear design and frame geometry from the source image. Subtle natural model movement, gentle camera push-in, warm Mediterranean late-afternoon light, sophisticated urban editorial atmosphere. Keep the glasses sharp, clearly visible and unchanged; no morphing, no redesign, no text, no watermark.";
+      if (prompt.length > 2500) return json({ error: "prompt must not exceed 2500 characters." }, 400);
+
+      try {
+        const lookup = await supabaseRequest(env,
+          `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_bucket,storage_path`
+        );
+        if (!lookup.ok) return json({ error: "Could not validate the source image." }, 502);
+        const rows = await lookup.json();
+        if (!Array.isArray(rows) || !rows.length || rows[0].storage_bucket !== BUCKET) {
+          return json({ error: "Source image not found in GLORA storage." }, 404);
+        }
+
+        // Short-lived signed URL keeps the Supabase bucket private.
+        const signedResponse = await supabaseRequest(env,
+          `/storage/v1/object/sign/${BUCKET}/${rows[0].storage_path}`,
+          { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 600 }) }
+        );
+        if (!signedResponse.ok) return json({ error: "Could not create a temporary private image URL." }, 502);
+        const signed = await signedResponse.json();
+        const signedPath = signed.signedURL || signed.signedUrl;
+        if (typeof signedPath !== "string" || !signedPath) return json({ error: "Supabase did not return a signed image URL." }, 502);
+
+        const generated = await env.AI.run(VIDEO_MODEL, {
+          image: new URL(signedPath, env.SUPABASE_URL).toString(),
+          prompt,
+          resolution: "720P",
+          duration: VIDEO_CLIP_SECONDS,
+          watermark: false,
+        });
+        const videoUrl = generated?.result?.video || generated?.video;
+        if (typeof videoUrl !== "string" || !videoUrl.startsWith("https://")) {
+          return json({ error: "Video model returned no downloadable video.", provider_state: generated?.state || "unknown" }, 502);
+        }
+
+        // Provider URLs expire; copy the result to private Supabase Storage immediately.
+        const videoResponse = await fetch(videoUrl);
+        if (!videoResponse.ok) return json({ error: "Could not download the generated video." }, 502);
+        const providerType = (videoResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
+        if (providerType && !["video/mp4", "application/octet-stream"].includes(providerType)) {
+          return json({ error: "Unsupported video content type.", content_type: providerType }, 415);
+        }
+        const bytes = new Uint8Array(await videoResponse.arrayBuffer());
+        if (!bytes.byteLength || bytes.byteLength > 20 * 1024 * 1024) return json({ error: "Generated video exceeds the 20 MB storage limit." }, 413);
+
+        const assetId = crypto.randomUUID();
+        const now = new Date();
+        const storagePath = `generated/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${assetId}.mp4`;
+        const upload = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, {
+          method: "POST",
+          headers: { "content-type": "video/mp4", "x-upsert": "false" },
+          body: bytes,
+        });
+        if (!upload.ok) return json({ error: "Generated video could not be saved to Supabase Storage.", detail: (await upload.text()).slice(0, 800) }, 502);
+
+        const cost = VIDEO_PRICE_PER_SECOND_720P_USD * VIDEO_CLIP_SECONDS;
+        const metadata = {
+          id: assetId, project_id: PROJECT_ID, asset_type: "video", status: "stored",
+          prompt, model: VIDEO_MODEL, storage_bucket: BUCKET, storage_path: storagePath,
+          content_type: "video/mp4", file_size_bytes: bytes.byteLength, width: 1280, height: 720,
+          reference_assets: [{ id: sourceAssetId, source: "supabase_glora_media_assets", storage_path: rows[0].storage_path, category: "source_image" }],
+          generation_metadata: { requested_at: now.toISOString(), provider: "Cloudflare Workers AI", resolution: "720P", duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: cost, source_asset_id: sourceAssetId },
+        };
+        const saved = await supabaseRequest(env, "/rest/v1/glora_media_assets", {
+          method: "POST", headers: { "content-type": "application/json", "prefer": "return=representation" }, body: JSON.stringify(metadata),
+        });
+        if (!saved.ok) {
+          const detail = (await saved.text()).slice(0, 800);
+          await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, { method: "DELETE" });
+          return json({ error: "Video metadata save failed; uploaded object was rolled back.", detail }, 502);
+        }
+        return json({ ok: true, status: "stored", asset_id: assetId, source_asset_id: sourceAssetId, model: VIDEO_MODEL, storage_bucket: BUCKET, storage_path: storagePath, file_size_bytes: bytes.byteLength, width: 1280, height: 720, duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: cost });
+      } catch (error) {
+        return json({ error: "AI video generation or storage failed.", detail: String(error?.message || error) }, 502);
+      }
     }
 
     if (url.pathname === "/video" && request.method === "POST") {
