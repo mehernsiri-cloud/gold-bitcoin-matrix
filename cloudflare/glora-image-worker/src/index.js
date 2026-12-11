@@ -277,6 +277,34 @@ export default {
       return json({ ok: true, expires_in_seconds: 3600, media });
     }
 
+    // Public delivery is restricted to the three approved campaign images only.
+    // These are intended for public Instagram publication; no other private asset is addressable.
+    if (url.pathname === "/campaign-media" && request.method === "GET") {
+      const assetId = url.searchParams.get("id") || "";
+      const allowedAssetIds = new Set([
+        "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
+        "a04f7e2c-92ec-427b-a6e4-ced1f486a6fe",
+        "493a931c-5550-4f1f-92d1-650a5404b862",
+      ]);
+      if (!allowedAssetIds.has(assetId)) return json({ error: "Campaign asset not found." }, 404);
+      if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
+      const lookup = await supabaseRequest(env,
+        `/rest/v1/glora_media_assets?id=eq.${assetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_bucket,storage_path,content_type`
+      );
+      if (!lookup.ok) return json({ error: "Could not retrieve campaign media metadata." }, 502);
+      const rows = await lookup.json();
+      if (!Array.isArray(rows) || rows.length !== 1 || rows[0].storage_bucket !== BUCKET) return json({ error: "Campaign asset not found." }, 404);
+      const download = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${rows[0].storage_path}`);
+      if (!download.ok) return json({ error: "Could not retrieve campaign image." }, 502);
+      return new Response(await download.arrayBuffer(), {
+        headers: {
+          "content-type": rows[0].content_type || "image/png",
+          "cache-control": "public, max-age=3600",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
+
     if (url.pathname === "/asset" && request.method === "GET") {
       if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
       const assetId = url.searchParams.get("id") || "";
