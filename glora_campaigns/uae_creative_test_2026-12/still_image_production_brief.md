@@ -9,10 +9,10 @@ Purpose: prepare one campaign still per concept for the first UAE Instagram test
 Three distinct product concepts are tested. This is a combined product-concept / audience / positioning test, not a controlled A/B test of a single creative variable.
 
 - Audience: UAE, 20–35, English-first.
-- Indicative price positioning: USD 75–120.
+- Exact test prices (USD): THE CITY EDIT — Retro Rectangular: **$99**; THE SOFT STATEMENT — Oval: **$120**; THE OBJECT — Bold Tortoise: **$120**.
 - Deliverable per concept: one Instagram Feed still, portrait 4:5 (target 1080 × 1350).
 - Each still will later become the first frame of its matching 6-second vertical Reel (9:16).
-- Same brand treatment, CTA and indicative price framing across all three.
+- Use each model's exact price consistently in its caption, landing-page/waitlist test and any other campaign copy. Do not use the former broad USD 75–120 price range.
 - Do not add a visible price to the image; price belongs in the caption/landing-page test so the visual remains premium and uncluttered.
 - Do not generate GLORA lettering/logo inside the image. Add brand typography in post-production to avoid misspellings.
 - No AI-generated text in the image.
@@ -26,6 +26,7 @@ Use the actual product-reference images as the source of truth for geometry AND 
 ## 1. THE CITY EDIT — Retro Rectangular
 
 - Target: men.
+- Exact test price: **USD 99**.
 - Product refs: `product_retro_front`, `product_retro_three_quarter`, `product_retro_side`, `product_retro_detail`.
 - Observed reference colours: glossy deep-black frame; warm amber/orange lenses. Preserve the exact tone and lens transparency from the source images.
 - Lifestyle refs: all seven `lifestyle_*` entries associated with THE CITY EDIT.
@@ -38,6 +39,7 @@ Use the actual product-reference images as the source of truth for geometry AND 
 ## 2. THE SOFT STATEMENT — Oval
 
 - Target: women.
+- Exact test price: **USD 120**.
 - Product refs: `product_oval_front`, `product_oval_three_quarter`.
 - Observed reference colours: deep burgundy/plum frame; translucent mauve/rose-pink lenses. Preserve the exact tone and lens transparency from the source images.
 - Positioning: subtle, sophisticated, effortless femininity.
@@ -49,6 +51,7 @@ Use the actual product-reference images as the source of truth for geometry AND 
 ## 3. THE OBJECT — Bold Tortoise
 
 - Target: women.
+- Exact test price: **USD 120**.
 - Product refs: `product_bold_tortoise_front`, `product_bold_tortoise_three_quarter`, `product_bold_tortoise_side`, `product_bold_tortoise_detail`.
 - Observed reference colours: dark espresso/near-black frame; pale warm-yellow lenses.
 - **Reference mismatch to resolve:** despite the model name “Bold Tortoise”, the current reference images do not clearly show a tortoiseshell pattern; they appear predominantly dark and uniform. Do not invent a tortoise pattern. Keep this model out of generation until the founder confirms that these are the intended references or supplies the correct tortoise-colour reference.
@@ -64,12 +67,12 @@ Use the actual product-reference images as the source of truth for geometry AND 
 2. Send the maximum useful number of matching product references (up to the model's four-image limit); never sacrifice a product reference for a lifestyle image; lifestyle mood is described in text.
 3. Use the actual product-reference images as image inputs, not merely textual descriptions or filenames.
 4. Use lifestyle references only as art-direction inspiration.
-3. Generate one candidate per model initially. No batches or alternate variations.
-4. If frame geometry is visibly inconsistent with the source, reject the candidate; do not spend another generation until the prompt/reference setup is corrected.
-5. Keep the eyewear unobstructed, with both lenses and bridge readable. No hair, hands or reflections covering the frame.
-6. Photorealistic commercial fashion photography; natural anatomy, realistic hands/ears, realistic lens reflections and skin texture.
-7. No brand logo, typography, captions, price or CTA baked into the image. These will be applied in a deterministic post-production step.
-8. Export master at 4:5, highest practical resolution. Create a separate 9:16 crop only after approval for Reel first-frame use.
+5. Generate one candidate per model initially. No batches or alternate variations.
+6. If frame geometry is visibly inconsistent with the source, reject the candidate; do not spend another generation until the prompt/reference setup is corrected.
+7. Keep the eyewear unobstructed, with both lenses and bridge readable. No hair, hands or reflections covering the frame.
+8. Photorealistic commercial fashion photography; natural anatomy, realistic hands/ears, realistic lens reflections and skin texture.
+9. No brand logo, typography, captions, price or CTA baked into the image. These will be applied in a deterministic post-production step.
+10. Export master at 4:5, highest practical resolution. Create a separate 9:16 crop only after approval for Reel first-frame use.
 
 ## Matching Reel direction (for later production)
 
@@ -84,8 +87,9 @@ Each 6-second Reel uses its approved still as the first frame. Motion should be 
 - [ ] Premium but credible UAE context.
 - [ ] No invented technical claims, text, logo or watermark.
 - [ ] Concept status is disclosed in caption/landing page.
+- [ ] Exact model-specific price is consistent in caption and landing-page test.
 - [ ] Still approved before any paid video generation.
 
 ## Measurement reminder
 
-Measure image and Reel results separately. Record reach, impressions, saves, shares, profile visits, follows, link clicks, video views and average watch time where available. Low reach is inconclusive. Attention metrics indicate creative interest; commercial demand requires a subsequent transparent landing-page / waitlist / qualified-intent test at the target price.
+Measure image and Reel results separately. Record reach, impressions, saves, shares, profile visits, follows, link clicks, video views and average watch time where available. Low reach is inconclusive. Attention metrics indicate creative interest; commercial demand requires a subsequent transparent landing-page / waitlist / qualified-intent test at the exact model-specific price.
