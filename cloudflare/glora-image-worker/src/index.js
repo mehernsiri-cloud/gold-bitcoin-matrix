@@ -239,7 +239,7 @@ export default {
 
     // Mint short-lived Supabase signed URLs for the three approved UAE pilot teasers only.
     // The bucket remains private; Metricool receives only a 1-hour, read-only object URL.
-    if (url.pathname === "/metricool-media" && request.method === "POST") {
+    if (url.pathname === "/metricool-media" && request.method === "GET") {
       // Public endpoint is intentionally limited to the three campaign images approved for Instagram.
       // It cannot enumerate or access any other private object; each returned URL expires after one hour.
       if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
@@ -248,9 +248,7 @@ export default {
         "a04f7e2c-92ec-427b-a6e4-ced1f486a6fe",
         "493a931c-5550-4f1f-92d1-650a5404b862",
       ]);
-      let input;
-      try { input = await request.json(); } catch { return json({ error: "Expected a JSON request body." }, 400); }
-      const ids = Array.isArray(input.asset_ids) ? input.asset_ids : [];
+      const ids = (url.searchParams.get("asset_ids") || "").split(",").filter(Boolean);
       if (ids.length !== 3 || new Set(ids).size !== 3 || ids.some(id => !allowedAssetIds.has(id))) {
         return json({ error: "Only the three approved GLORA UAE pilot image assets are allowed." }, 400);
       }
