@@ -95,11 +95,17 @@ async function loadReferenceImages(profileId, productModelId) {
   if (selected.length > 4) throw new Error("GLORA catalogue selection exceeds the four-reference model limit.");
 
   const images = await Promise.all(selected.map(async item => {
+    // Two Retro source views are mobile-page screenshots. Center-crop them to the
+    // eyewear area so browser chrome, pagination and page controls are not sent to FLUX.
+    const isRetroScreenshot = ["product_retro_front", "product_retro_three_quarter"].includes(item.id);
+    const imageTransform = isRetroScreenshot
+      ? { width: 768, height: 768, fit: "cover", format: "jpeg", quality: 92 }
+      : { width: 768, height: 768, fit: "scale-down", format: "jpeg", quality: 92 };
     const response = await fetch(referenceUrl(item.path), {
       cf: {
         cacheTtl: 3600,
         cacheEverything: true,
-        image: { width: 768, height: 768, fit: "scale-down", format: "jpeg", quality: 92 },
+        image: imageTransform,
       },
     });
     if (!response.ok) throw new Error(`Could not load GLORA reference ${item.id}: HTTP ${response.status}`);
