@@ -47,9 +47,9 @@ All three new social tables have RLS enabled, and API access is revoked from `an
 
 ## Pilot sequence
 
-1. THE CITY EDIT — Retro Rectangular — indicative test price USD 99.
-2. THE SOFT STATEMENT — Oval — indicative test price USD 120.
-3. THE OBJECT — Bold Tortoise — indicative test price USD 120.
+1. COASTLINE — Retro Rectangular — indicative test price USD 99.
+2. MUSE — Oval — indicative test price USD 120.
+3. SOLSTICE — Sculptural dark frame — indicative test price USD 120.
 
 Recommended cadence: one feed post every 72 hours, organic, at a consistent UAE local-time window. This is a practical test cadence, not a claim that one posting time is optimal. Use provider/Instagram analytics to refine timing after the first cycle.
 
