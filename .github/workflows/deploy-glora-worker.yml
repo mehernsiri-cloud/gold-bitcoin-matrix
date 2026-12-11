@@ -76,6 +76,24 @@ jobs:
           test "$status" = "401" || (echo "::error::Unauthenticated video request returned HTTP $status"; exit 1)
           echo "AI video adapter is deployed, authenticated, and fail-closed."
 
+      - name: Verify Agnes video adapter remains locked by default
+        run: |
+          set -euo pipefail
+          WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
+          health="$(curl --fail --silent --show-error "$WORKER/health")"
+          echo "$health" | node -e '
+            let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
+              const x=JSON.parse(s);
+              if(x.agnes_video?.adapter_deployed!==true) throw Error("Agnes adapter is not deployed");
+              if(x.agnes_video?.enabled!==false) throw Error("Agnes must remain disabled until key and free-price confirmation are configured");
+              if(x.agnes_video?.requires_manual_free_price_confirmation!==true) throw Error("Agnes price safety guard missing");
+              if(x.agnes_video?.model!=="agnes-video-2.5-flash") throw Error("Unexpected Agnes model");
+            });
+          '
+          status="$(curl --silent --output /tmp/glora-agnes-auth.json --write-out "%{http_code}" -X POST "$WORKER/agnes-video" -H "Content-Type: application/json" -d '{}')"
+          test "$status" = "401" || (echo "::error::Unauthenticated Agnes request returned HTTP $status"; exit 1)
+          echo "Agnes adapter is deployed and remains locked."
+
       - name: Verify Studio endpoint
         run: |
           set -euo pipefail
