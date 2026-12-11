@@ -70,7 +70,7 @@ jobs:
               const expected=["retro_rectangular","oval","bold_tortoise"];
               for (const id of expected) if (!x.supported_product_models?.includes(id)) throw Error("Missing GLORA model support: "+id);
               if (x.max_reference_images!==4) throw Error("Unexpected reference-image limit: "+x.max_reference_images);
-              if (!String(x.reference_selection||"").includes("product-first")) throw Error("Product-first reference selection is not active");
+              if (!String(x.reference_selection||"").includes("product-only")) throw Error("Product-only reference selection is not active");
               console.log("Verified product-specific Cloudflare reference profiles:", expected.join(", "));
             });
           '
