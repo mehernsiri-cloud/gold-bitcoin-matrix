@@ -206,7 +206,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(assetId)) return json({ error: "A valid asset id is required." }, 400);
       const lookup = await supabaseRequest(
         env,
-        `/rest/v1/glora_media_assets?id=eq.${assetId}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_bucket,storage_path,content_type`
+        `/rest/v1/glora_media_assets?id=eq.${assetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,project_id,storage_bucket,storage_path,content_type`
       );
       if (!lookup.ok) return json({ error: "Could not retrieve the source image metadata." }, 502);
       const rows = await lookup.json();
@@ -231,7 +231,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
       const sourceLookup = await supabaseRequest(
         env,
-        `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_path`
+        `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&limit=1&select=id,project_id,storage_path`
       );
       if (!sourceLookup.ok) return json({ error: "Could not validate the source image." }, 502);
       const sourceRows = await sourceLookup.json();
