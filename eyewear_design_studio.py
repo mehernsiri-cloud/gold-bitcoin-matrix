@@ -13,34 +13,34 @@ IMAGE_DIR = DATA_DIR / "glora_design_images"
 MODELS = [
     {
         "id": "01",
-        "name": "Retro Rectangular",
-        "family": "THE CITY EDIT",
+        "name": "COASTLINE",
+        "family": "COASTLINE",
         "subtitle": "A confident everyday icon",
-        "universe": "Urban, clean and quietly confident. A compact rectangular silhouette with a retro reference, designed to work with everyday outfits without looking overly formal.",
+        "universe": "Coastal freedom and relaxed confidence. A black retro-rectangular silhouette with warm amber lenses, designed for sunlit escapes, travel and everyday movement.",
         "customer": "Style-conscious women and men, roughly 20–35, looking for an easy daily statement.",
         "design_dna": "Defined horizontal lines · compact proportions · polished acetate look · understated attitude",
-        "palette": "Gloss black / dark espresso / translucent smoke / warm tortoise",
+        "palette": "Gloss black frame / warm amber-orange lenses",
         "materials": "Acetate-look frame to validate; compare acetate against premium injected alternatives. Check hinge feel and temple comfort.",
-        "lenses": "Smoke, warm brown and optional fashion tint. UV protection and lens category must be documented and verified.",
+        "lenses": "Reference appearance: warm amber-orange tint. Confirm actual lens tint, UV protection and lens category with the supplier.",
         "price": "349–399",
-        "story": "The everyday frame with a little edge.",
+        "story": "Open horizons. Everyday freedom.",
         "supplier_questions": "Which exact SKU is shown? What is the frame material and thickness? Can we compare black, espresso and tortoise? What lens category and UV test documentation are available?",
         "status": "Reference selected",
         "image": "glora_model_01.jpg",
     },
     {
         "id": "02",
-        "name": "Oval",
-        "family": "THE SOFT STATEMENT",
+        "name": "MUSE",
+        "family": "MUSE",
         "subtitle": "A softer fashion silhouette",
-        "universe": "A refined oval shape with a distinctly fashion-led feel. The mood is feminine, expressive and contemporary, while remaining wearable rather than costume-like.",
+        "universe": "Soft, feminine and quietly distinctive. A refined oval silhouette in deep burgundy with translucent mauve-rose lenses; effortless elegance for everyday moments.",
         "customer": "Fashion-forward customers who want a more distinctive silhouette for weekends and city looks.",
         "design_dna": "Soft oval geometry · slim-to-medium rim · balanced bridge · discreet detailing",
-        "palette": "Deep burgundy / black cherry / dark chocolate / translucent plum",
+        "palette": "Deep burgundy-plum frame / translucent mauve-rose lenses",
         "materials": "Compare polished acetate and high-quality acetate alternatives; inspect edge finishing, nose fit and hinge construction.",
-        "lenses": "Smoke, plum-grey or brown tint. Confirm UV protection, visible light transmission and category.",
+        "lenses": "Reference appearance: translucent mauve/rose-pink tint. Confirm UV protection, visible light transmission and category.",
         "price": "349–399",
-        "story": "A softer shape, with a stronger point of view.",
+        "story": "Quiet elegance, naturally expressed.",
         "supplier_questions": "Is the lens shape available in several colours? Can the frame be produced without visible temple branding? What are the exact dimensions and fit range?",
         "status": "Reference selected",
         "image": "glora_model_02.jpg",
@@ -64,17 +64,17 @@ MODELS = [
     },
     {
         "id": "04",
-        "name": "Bold Tortoise",
-        "family": "THE OBJECT",
+        "name": "SOLSTICE",
+        "family": "SOLSTICE",
         "subtitle": "Sculptural and expressive",
-        "universe": "A bolder, more enveloping tortoise frame with sculptural volume. This is the collection's visual hero: expressive, tactile and instantly recognisable by shape rather than branding.",
+        "universe": "A bold sculptural silhouette with a dark espresso frame and pale warm-yellow lenses. An expressive editorial piece designed to stand out through shape, contrast and attitude; do not imply a tortoiseshell pattern.",
         "customer": "Customers who treat eyewear as a key styling accessory and are comfortable with a stronger frame.",
         "design_dna": "Sculptural volume · curved lines · rich tortoise depth · confident proportions",
-        "palette": "Dark havana / amber tortoise / espresso / translucent caramel",
+        "palette": "Dark espresso / near-black frame / pale warm-yellow lenses",
         "materials": "Material quality is especially important here: inspect weight, thickness, polish, hinge reinforcement and comfort over longer wear.",
-        "lenses": "Warm brown gradient or neutral smoke. Verify UV protection and lens category; avoid treating tint as proof of protection.",
+        "lenses": "Reference appearance: pale warm-yellow tint. Verify UV protection and lens category; tint alone is not proof of protection.",
         "price": "499–599",
-        "story": "A statement made through shape, not a logo.",
+        "story": "A distinctive shape. An unmistakable attitude.",
         "supplier_questions": "What is the weight per frame? How are the thick temples reinforced? Can you supply macro photos of the finish, hinges and lens seating? What is the MOQ by colour?",
         "status": "Reference selected",
         "image": "glora_model_04.jpg",
@@ -121,6 +121,15 @@ def _load_state():
             for model in MODELS:
                 item = dict(model)
                 item.update(saved.get(model["id"], {}))
+                # Keep the approved customer-facing collection names canonical even
+                # when an older local state file still contains legacy labels.
+                canonical = {
+                    "01": ("COASTLINE", "COASTLINE"),
+                    "02": ("MUSE", "MUSE"),
+                    "04": ("SOLSTICE", "SOLSTICE"),
+                }
+                if model["id"] in canonical:
+                    item["name"], item["family"] = canonical[model["id"]]
                 result[model["id"]] = item
             return result
         except Exception:
