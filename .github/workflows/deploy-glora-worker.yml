@@ -167,3 +167,13 @@ jobs:
             });
           '
 
+
+      - name: Remove temporary GLORA CI token
+        if: always() && (contains(github.event.head_commit.message, '[create-video]') || contains(github.event.head_commit.message, '[generate-test]'))
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          printf 'y\n' | wrangler secret delete GLORA_CI_TOKEN --config wrangler.toml
+          echo "Temporary GLORA_CI_TOKEN removed from Cloudflare."
