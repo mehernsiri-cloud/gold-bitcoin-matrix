@@ -1,0 +1,85 @@
+# GLORA — UAE creative test / still-image production brief
+
+Status: READY_FOR_IMAGE_PRODUCTION  
+Created: 2026-12-11  
+Purpose: prepare one campaign still per concept for the first UAE Instagram test. This document is a production brief, not evidence that any product is manufactured or available for sale.
+
+## Test design
+
+Three distinct product concepts are tested. This is a combined product-concept / audience / positioning test, not a controlled A/B test of a single creative variable.
+
+- Audience: UAE, 20–35, English-first.
+- Indicative price positioning: USD 75–120.
+- Deliverable per concept: one Instagram Feed still, portrait 4:5 (target 1080 × 1350).
+- Each still will later become the first frame of its matching 6-second vertical Reel (9:16).
+- Same brand treatment, CTA and indicative price framing across all three.
+- Do not add a visible price to the image; price belongs in the caption/landing-page test so the visual remains premium and uncluttered.
+- Do not generate GLORA lettering/logo inside the image. Add brand typography in post-production to avoid misspellings.
+- No AI-generated text in the image.
+- Do not claim UV rating, polarized lenses, material, durability, fit, certification or availability unless independently verified.
+- These are clearly labelled concept visuals. Do not present them as finished stock or supplier-approved products.
+
+## Product geometry — mandatory
+
+Use the product reference images listed below as the source of truth for frame geometry. Preserve silhouette, lens shape, bridge, rim thickness, temple width, hinge position, proportions and tortoise pattern where applicable. Do not redesign, embellish, simplify, or substitute the frame. Lifestyle references guide mood and composition only; they must never override product geometry.
+
+## 1. THE CITY EDIT — Retro Rectangular
+
+- Target: men.
+- Product refs: `product_retro_front`, `product_retro_three_quarter`, `product_retro_side`, `product_retro_detail`.
+- Lifestyle refs: all seven `lifestyle_*` entries associated with THE CITY EDIT.
+- Positioning: urban, contemporary, understated confidence.
+- Visual: premium candid editorial portrait of a stylish man aged 25–32 in a modern Dubai urban setting; warm late-afternoon light, architectural lines, restrained neutral wardrobe, natural expression. Sunglasses clearly visible and in sharp focus. Frame must match the Retro Rectangular references exactly.
+- Composition: subject occupies the right or central third with clean negative space; crop-safe for 4:5 feed.
+- Campaign line for later typesetting: “Your city. Your style.”
+- Avoid: cliché luxury props, supercars, exaggerated fashion posing, overly futuristic architecture, visible logos, text, watermarks.
+
+## 2. THE SOFT STATEMENT — Oval
+
+- Target: women.
+- Product refs: `product_oval_front`, `product_oval_three_quarter`.
+- Positioning: subtle, sophisticated, effortless femininity.
+- Visual: premium natural-light editorial portrait of a stylish woman aged 23–32; soft warm daylight, calm contemporary UAE setting, refined minimal styling, natural skin texture and expression. Oval sunglasses clearly visible and in sharp focus. Frame must match the Oval references exactly.
+- Composition: close or medium close-up, flattering but authentic; calm background and crop-safe 4:5.
+- Campaign line for later typesetting: “Quiet style. Strong presence.”
+- Avoid: beauty-filter skin, heavy makeup, bridal cues, exaggerated luxury signals, visible logos, text, watermarks.
+
+## 3. THE OBJECT — Bold Tortoise
+
+- Target: women.
+- Product refs: `product_bold_tortoise_front`, `product_bold_tortoise_three_quarter`, `product_bold_tortoise_side`, `product_bold_tortoise_detail`.
+- Positioning: bold, creative, fashion-forward statement accessory.
+- Visual: high-end fashion editorial portrait of a confident woman aged 24–34; graphic but tasteful light/shadow, contemporary art/design environment, strong clean styling. Bold tortoise sunglasses are the hero and must match the references exactly, including frame thickness, silhouette and tortoise character.
+- Composition: distinctive but not theatrical; sunglasses prominent; crop-safe 4:5.
+- Campaign line for later typesetting: “Not just an accessory.”
+- Avoid: costume styling, exaggerated oversized redesign, altered tortoise pattern, visible logos, text, watermarks.
+
+## Shared image-generation constraints
+
+1. Use the actual product-reference images as image inputs, not merely textual descriptions or filenames.
+2. Use lifestyle references only as art-direction inspiration.
+3. Generate one candidate per model initially. No batches or alternate variations.
+4. If frame geometry is visibly inconsistent with the source, reject the candidate; do not spend another generation until the prompt/reference setup is corrected.
+5. Keep the eyewear unobstructed, with both lenses and bridge readable. No hair, hands or reflections covering the frame.
+6. Photorealistic commercial fashion photography; natural anatomy, realistic hands/ears, realistic lens reflections and skin texture.
+7. No brand logo, typography, captions, price or CTA baked into the image. These will be applied in a deterministic post-production step.
+8. Export master at 4:5, highest practical resolution. Create a separate 9:16 crop only after approval for Reel first-frame use.
+
+## Matching Reel direction (for later production)
+
+Each 6-second Reel uses its approved still as the first frame. Motion should be subtle and preserve the glasses: gentle camera push-in or slight subject movement, no frame morphing, no lens-shape changes, no cuts that alter product appearance. Add typography, logo, sound and CTA in post-production. No AI video generation until the stills have been reviewed and the user explicitly approves paid generation.
+
+## Review checklist
+
+- [ ] Frame silhouette matches product references.
+- [ ] Lens shape, bridge, rims and temples remain faithful.
+- [ ] Correct target audience and campaign mood.
+- [ ] Sunglasses are clearly visible and unobstructed.
+- [ ] Premium but credible UAE context.
+- [ ] No invented technical claims, text, logo or watermark.
+- [ ] Concept status is disclosed in caption/landing page.
+- [ ] Still approved before any paid video generation.
+
+## Measurement reminder
+
+Measure image and Reel results separately. Record reach, impressions, saves, shares, profile visits, follows, link clicks, video views and average watch time where available. Low reach is inconclusive. Attention metrics indicate creative interest; commercial demand requires a subsequent transparent landing-page / waitlist / qualified-intent test at the target price.
