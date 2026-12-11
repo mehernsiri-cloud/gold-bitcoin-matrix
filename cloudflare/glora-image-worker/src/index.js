@@ -180,6 +180,115 @@ export default {
       });
     }
 
+    const authHeader = request.headers.get("authorization") || "";
+    const ciAuthorized = Boolean(
+      (env.GLORA_CI_TOKEN && authHeader === `Bearer ${env.GLORA_CI_TOKEN}`) ||
+      (env.GLORA_API_TOKEN && authHeader === `Bearer ${env.GLORA_API_TOKEN}`)
+    );
+
+    if (url.pathname === "/latest-image" && request.method === "GET") {
+      if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
+      const latest = await supabaseRequest(
+        env,
+        `/rest/v1/glora_media_assets?project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&order=created_at.desc&limit=1&select=id,storage_bucket,storage_path,width,height,created_at`
+      );
+      if (!latest.ok) return json({ error: "Could not retrieve the latest GLORA image." }, 502);
+      const rows = await latest.json();
+      if (!Array.isArray(rows) || !rows.length || rows[0].storage_bucket !== BUCKET) {
+        return json({ error: "No stored GLORA source image was found." }, 404);
+      }
+      return json({ ok: true, asset: rows[0] });
+    }
+
+    if (url.pathname === "/asset" && request.method === "GET") {
+      if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
+      const assetId = url.searchParams.get("id") || "";
+      if (!/^[0-9a-f-]{36}$/i.test(assetId)) return json({ error: "A valid asset id is required." }, 400);
+      const lookup = await supabaseRequest(
+        env,
+        `/rest/v1/glora_media_assets?id=eq.${assetId}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_bucket,storage_path,content_type`
+      );
+      if (!lookup.ok) return json({ error: "Could not retrieve the source image metadata." }, 502);
+      const rows = await lookup.json();
+      if (!Array.isArray(rows) || !rows.length || rows[0].storage_bucket !== BUCKET) {
+        return json({ error: "Source image not found." }, 404);
+      }
+      const download = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${rows[0].storage_path}`);
+      if (!download.ok) return json({ error: "Could not download the source image." }, 502);
+      return new Response(await download.arrayBuffer(), {
+        headers: {
+          "content-type": rows[0].content_type || "image/png",
+          "cache-control": "no-store",
+          "x-glora-source-asset-id": rows[0].id,
+        },
+      });
+    }
+
+    if (url.pathname === "/video" && request.method === "POST") {
+      if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
+      if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
+      const sourceAssetId = url.searchParams.get("source_asset_id") || "";
+      if (!/^[0-9a-f-]{36}$/i.test(sourceAssetId)) return json({ error: "A valid source_asset_id is required." }, 400);
+      const sourceLookup = await supabaseRequest(
+        env,
+        `/rest/v1/glora_media_assets?id=eq.${sourceAssetId}&asset_type=eq.image&status=eq.stored&limit=1&select=id,storage_path`
+      );
+      if (!sourceLookup.ok) return json({ error: "Could not validate the source image." }, 502);
+      const sourceRows = await sourceLookup.json();
+      if (!Array.isArray(sourceRows) || !sourceRows.length) return json({ error: "Source image does not exist." }, 404);
+      const contentType = (request.headers.get("content-type") || "").split(";")[0].toLowerCase();
+      if (contentType !== "video/mp4") return json({ error: "Only video/mp4 uploads are accepted." }, 415);
+      const videoBytes = new Uint8Array(await request.arrayBuffer());
+      if (!videoBytes.byteLength || videoBytes.byteLength > 20 * 1024 * 1024) {
+        return json({ error: "Video must be between 1 byte and 20 MB." }, 413);
+      }
+      const assetId = crypto.randomUUID();
+      const now = new Date();
+      const storagePath = `generated/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${assetId}.mp4`;
+      const upload = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, {
+        method: "POST",
+        headers: { "content-type": "video/mp4", "x-upsert": "false" },
+        body: videoBytes,
+      });
+      if (!upload.ok) return json({ error: "Video could not be uploaded to Supabase Storage.", detail: (await upload.text()).slice(0, 800) }, 502);
+      const metadata = {
+        id: assetId,
+        project_id: PROJECT_ID,
+        asset_type: "video",
+        status: "stored",
+        prompt: "GLORA first Instagram Reel montage: vertical 9:16 Ken Burns camera movement, blurred ambient background, GLORA / THE CITY EDIT typography; created from an existing approved campaign image without AI video generation.",
+        model: "ffmpeg-ken-burns",
+        storage_bucket: BUCKET,
+        storage_path: storagePath,
+        content_type: "video/mp4",
+        file_size_bytes: videoBytes.byteLength,
+        width: 1080,
+        height: 1920,
+        reference_assets: [{ id: sourceAssetId, source: "supabase_glora_media_assets", storage_path: sourceRows[0].storage_path, category: "source_image" }],
+        generation_metadata: {
+          provider: "GitHub Actions + FFmpeg",
+          requested_at: now.toISOString(),
+          source_asset_id: sourceAssetId,
+          duration_seconds: 8,
+          fps: 25,
+          format: "9:16",
+          audio: "none",
+          animation: "slow_centered_zoom_with_blurred_background",
+        },
+      };
+      const saved = await supabaseRequest(env, "/rest/v1/glora_media_assets", {
+        method: "POST",
+        headers: { "content-type": "application/json", "prefer": "return=representation" },
+        body: JSON.stringify(metadata),
+      });
+      if (!saved.ok) {
+        const detail = (await saved.text()).slice(0, 800);
+        await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${storagePath}`, { method: "DELETE" });
+        return json({ error: "Video uploaded but metadata persistence failed; object was rolled back.", detail }, 502);
+      }
+      return json({ ok: true, status: "stored", asset_id: assetId, source_asset_id: sourceAssetId, storage_bucket: BUCKET, storage_path: storagePath, file_size_bytes: videoBytes.byteLength, width: 1080, height: 1920, duration_seconds: 8 });
+    }
+
     if (url.pathname !== "/generate" || request.method !== "POST") {
       return json({ error: "Not found" }, 404);
     }
