@@ -40,11 +40,11 @@ const PRODUCT_MODELS = {
 const REFERENCE_PROFILES = {
   product_geometry: {
     label: "Product geometry — maximum fidelity",
-    instructions: "NON-NEGOTIABLE PRODUCT LOCK. The supplied GLORA product photographs are the sole source of truth for the sunglasses. Reproduce the same physical product, not a similar design. Preserve exact frame silhouette, lens outline and aspect ratio, bridge shape and width, rim thickness, end pieces, hinge position, temple width/curve/length, scale and all visible details. Preserve the exact frame colour, material appearance, gloss level, translucency and lens colour, tint, transparency and reflectivity from the product photographs. Do not recolour, stylise, beautify, modernise, simplify, exaggerate, add decoration or invent branding. Do not let lighting, skin tone, wardrobe, environment or colour grading alter the perceived product colours. Keep the glasses large, sharp, unobstructed and physically plausible. If a trade-off is necessary, simplify the scene and preserve the product.",
+    instructions: "NON-NEGOTIABLE PRODUCT LOCK. The supplied GLORA product photographs are the sole source of truth for the sunglasses. Reproduce the same physical product, not a similar design. Preserve exact frame silhouette, lens outline and aspect ratio, bridge shape and width, rim thickness, end pieces, hinge position, temple width/curve/length, scale and all visible details. Preserve the exact frame colour, material appearance, gloss level, translucency and lens colour, tint, transparency and reflectivity from the product photographs. Do not recolour, stylise, beautify, modernise, simplify, exaggerate, add decoration or invent branding. Do not let lighting, skin tone, wardrobe, environment or colour grading alter the perceived product colours. Remove or ignore all third-party brand marks, logos, wordmarks, watermarks and interface elements visible in source screenshots; render the eyewear clean and unbranded. Keep the glasses large, sharp, unobstructed and physically plausible. If a trade-off is necessary, simplify the scene and preserve the product.",
   },
   lifestyle_campaign: {
     label: "Lifestyle campaign — product locked",
-    instructions: "NON-NEGOTIABLE PRODUCT LOCK — THE PRODUCT REFERENCES OVERRIDE ALL OTHER INPUTS. Reproduce the exact GLORA sunglasses shown in the product photographs. Preserve frame shape, lens shape, dimensions, bridge, rim thickness, temples, hinges, frame colour, material appearance, gloss, lens colour, tint and transparency exactly. Do not reinterpret or recolour the glasses. Lifestyle references are secondary and may influence only setting, model styling, pose, lighting and composition; never eyewear design or product colours. Keep the glasses prominent, sharp, unobstructed and correctly fitted. Avoid reflections or shadows that make the lens tint or frame colour appear different. Do not copy a reference person's identity or reproduce a reference photograph. If needed, use a simpler background rather than compromise product fidelity.",
+    instructions: "NON-NEGOTIABLE PRODUCT LOCK — THE PRODUCT REFERENCES OVERRIDE ALL OTHER INPUTS. Reproduce the exact GLORA sunglasses shown in the product photographs. Preserve frame shape, lens shape, dimensions, bridge, rim thickness, temples, hinges, frame colour, material appearance, gloss, lens colour, tint and transparency exactly. Do not reinterpret or recolour the glasses. Lifestyle mood is described by the user prompt only; product-reference images are the only image inputs. Remove or ignore all third-party brand marks, logos, wordmarks, watermarks and interface elements visible in source screenshots; render clean, unbranded eyewear. Keep the glasses prominent, sharp, unobstructed and correctly fitted. Avoid reflections or shadows that make the lens tint or frame colour appear different. Do not copy a reference person's identity or reproduce a reference photograph. If needed, use a simpler background rather than compromise product fidelity.",
   },
 };
 
@@ -88,21 +88,9 @@ async function loadReferenceImages(profileId, productModelId) {
 
   if (!productRefs.length) throw new Error(`No product references found for ${productModel.label}.`);
 
-  let selected;
-  if (profileId === "product_geometry") {
-    // Use up to four product-only references: no lifestyle image can displace product evidence.
-    selected = productRefs.slice(0, 4);
-  } else {
-    const lifestyleRefs = eligible
-      .filter(item => item.category === "art_direction" && item.intended_use.includes("on_model_lifestyle"))
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-      .slice(0, 1);
-    // Keep three product views plus at most one mood reference. If no model-specific
-    // lifestyle reference exists, use all four product slots for product fidelity.
-    selected = lifestyleRefs.length
-      ? [...productRefs.slice(0, 3), ...lifestyleRefs]
-      : productRefs.slice(0, 4);
-  }
+  // All four available input slots are reserved for product-specific references.
+  // Lifestyle mood is described in the prompt and never displaces geometry evidence.
+  const selected = productRefs.slice(0, 4);
 
   if (selected.length > 4) throw new Error("GLORA catalogue selection exceeds the four-reference model limit.");
 
@@ -215,7 +203,7 @@ export default {
         model: DEFAULT_MODEL,
         supported_product_models: Object.keys(PRODUCT_MODELS),
         max_reference_images: 4,
-        reference_selection: "product-first; up to four model-specific product references, with one lifestyle reference only when available",
+        reference_selection: "product-only; up to four model-specific product references; no lifestyle image displaces product evidence",
         storage_configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY),
         video_ai: { provider: "Cloudflare Workers AI", model: VIDEO_MODEL, enabled: env.GLORA_VIDEO_AI_ENABLED === "true", requires_paid_usage: true, resolution: "720P", duration_seconds: VIDEO_CLIP_SECONDS, estimated_cost_usd: VIDEO_PRICE_PER_SECOND_720P_USD * VIDEO_CLIP_SECONDS },
         agnes_video: { provider: "Agnes AI", model: AGNES_VIDEO_MODEL, adapter_deployed: true, enabled: env.AGNES_VIDEO_ENABLED === "true" && env.AGNES_VIDEO_FREE_CONFIRMED === "true" && Boolean(env.AGNES_API_KEY), requires_manual_free_price_confirmation: true, promotional_price_usd_per_second: 0, resolution: "720P", duration_seconds: 5 },
