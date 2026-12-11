@@ -237,6 +237,47 @@ export default {
       return json({ ok: true, asset: rows[0] });
     }
 
+    // Mint short-lived Supabase signed URLs for the three approved UAE pilot teasers only.
+    // The bucket remains private; Metricool receives only a 1-hour, read-only object URL.
+    if (url.pathname === "/metricool-media" && request.method === "POST") {
+      if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
+      if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Supabase storage is not configured." }, 503);
+      const allowedAssetIds = new Set([
+        "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
+        "a04f7e2c-92ec-427b-a6e4-ced1f486a6fe",
+        "493a931c-5550-4f1f-92d1-650a5404b862",
+      ]);
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "Expected a JSON request body." }, 400); }
+      const ids = Array.isArray(input.asset_ids) ? input.asset_ids : [];
+      if (ids.length !== 3 || new Set(ids).size !== 3 || ids.some(id => !allowedAssetIds.has(id))) {
+        return json({ error: "Only the three approved GLORA UAE pilot image assets are allowed." }, 400);
+      }
+      const lookup = await supabaseRequest(env,
+        `/rest/v1/glora_media_assets?id=in.(${ids.join(",")})&project_id=eq.${PROJECT_ID}&asset_type=eq.image&status=eq.stored&select=id,storage_bucket,storage_path,content_type`
+      );
+      if (!lookup.ok) return json({ error: "Could not validate GLORA campaign media." }, 502);
+      const rows = await lookup.json();
+      if (!Array.isArray(rows) || rows.length !== 3 || rows.some(row => row.storage_bucket !== BUCKET)) {
+        return json({ error: "One or more approved campaign images were not found in the private GLORA bucket." }, 404);
+      }
+      const media = [];
+      for (const id of ids) {
+        const row = rows.find(item => item.id === id);
+        const signed = await supabaseRequest(env, `/storage/v1/object/sign/${BUCKET}/${row.storage_path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expiresIn: 3600 }),
+        });
+        if (!signed.ok) return json({ error: "Could not create a temporary media link." }, 502);
+        const data = await signed.json();
+        const signedPath = data.signedURL || data.signedUrl;
+        if (typeof signedPath !== "string" || !signedPath) return json({ error: "Supabase returned no signed media URL." }, 502);
+        media.push({ asset_id: id, url: new URL(signedPath, env.SUPABASE_URL).toString(), content_type: row.content_type || "image/png", expires_in_seconds: 3600 });
+      }
+      return json({ ok: true, expires_in_seconds: 3600, media });
+    }
+
     if (url.pathname === "/asset" && request.method === "GET") {
       if (!ciAuthorized) return json({ error: "Unauthorized" }, 401);
       const assetId = url.searchParams.get("id") || "";
