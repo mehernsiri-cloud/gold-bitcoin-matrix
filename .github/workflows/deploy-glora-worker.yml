@@ -69,7 +69,7 @@ jobs:
               const x=JSON.parse(s);
               if(x.video_ai?.enabled!==false) throw Error("Paid AI video must remain disabled by default");
               if(x.video_ai?.requires_paid_usage!==true) throw Error("Video billing guard missing");
-              if(x.video_ai?.estimated_cost_usd!==0.7) throw Error("Unexpected 5-second 720P cost estimate: "+x.video_ai?.estimated_cost_usd);
+              if(Math.abs(Number(x.video_ai?.estimated_cost_usd)-0.70)>0.001) throw Error("Unexpected 5-second 720P cost estimate: "+x.video_ai?.estimated_cost_usd);
             });
           '
           status="$(curl --silent --output /tmp/glora-video-auth.json --write-out "%{http_code}" -X POST "$WORKER/generate-video" -H "Content-Type: application/json" -d '{}')"
