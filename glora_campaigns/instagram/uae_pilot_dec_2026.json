@@ -1,51 +1,57 @@
 {
   "campaign_key": "uae_pilot_2026_12",
-  "name": "GLORA UAE — Instagram pilot",
+  "name": "GLORA UAE — First collection teaser",
   "platform": "instagram",
   "market": "UAE",
   "audience": "Adults 20–35, English-first",
-  "objective": "Validate creative interest and early price response before manufacturing",
+  "objective": "Build anticipation and identify early audience interest ahead of the first GLORA collection launch",
   "mode": "organic_only",
   "paid_media": false,
   "cadence_hours": 72,
   "timezone": "Asia/Dubai",
+  "public_price_reveal": false,
+  "internal_price_targets": {
+    "retro_rectangular": {"amount": 99, "currency": "USD"},
+    "oval": {"amount": 120, "currency": "USD"},
+    "bold_tortoise": {"amount": 120, "currency": "USD"}
+  },
   "publication_order": [
     {
       "product_model_id": "retro_rectangular",
       "collection_name": "THE CITY EDIT",
       "asset_id": "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
       "format": "feed_image",
-      "indicative_test_price": { "amount": 99, "currency": "USD" },
-      "caption": "Your city. Your style.\n\nMeet THE CITY EDIT — Retro Rectangular, a GLORA eyewear concept for days that move with you.\n\nIndicative test price: $99.\n\nConcept visual only — this design is not currently available for purchase.\n\nWould this be part of your summer rotation?",
-      "hashtags": ["GLORA", "TheCityEdit", "RetroSunglasses", "SummerStyle", "UAEStyle"],
-      "cta": "Tell us below."
+      "caption": "Your city. Your style.\n\nTHE CITY EDIT is coming soon.\nA fresh take on everyday eyewear, made for days that move with you.\n\nBe among the first to discover the collection. Follow GLORA for the launch.",
+      "hashtags": ["GLORA", "TheCityEdit", "EyewearStyle", "ComingSoon", "UAEStyle"],
+      "cta": "Follow GLORA for first access."
     },
     {
       "product_model_id": "oval",
       "collection_name": "THE SOFT STATEMENT",
       "asset_id": "a04f7e2c-92ec-427b-a6e4-ced1f486a6fe",
       "format": "feed_image",
-      "indicative_test_price": { "amount": 120, "currency": "USD" },
-      "caption": "Quiet style. Strong presence.\n\nMeet THE SOFT STATEMENT — Oval, a GLORA eyewear concept built around understated confidence.\n\nIndicative test price: $120.\n\nConcept visual only — this design is not currently available for purchase.\n\nIs this your kind of everyday frame?",
-      "hashtags": ["GLORA", "TheSoftStatement", "OvalSunglasses", "EverydayStyle", "UAEStyle"],
-      "cta": "Save this if it speaks to you."
+      "caption": "Quiet style. Strong presence.\n\nTHE SOFT STATEMENT is coming soon.\nA softer expression of everyday style, with a confident point of view.\n\nDiscover the new GLORA collection soon. Follow us to be first to know.",
+      "hashtags": ["GLORA", "TheSoftStatement", "OvalSunglasses", "ComingSoon", "UAEStyle"],
+      "cta": "Follow GLORA for the collection reveal."
     },
     {
       "product_model_id": "bold_tortoise",
       "collection_name": "THE OBJECT",
       "asset_id": "493a931c-5550-4f1f-92d1-650a5404b862",
       "format": "feed_image",
-      "indicative_test_price": { "amount": 120, "currency": "USD" },
-      "caption": "A statement, without saying a word.\n\nMeet THE OBJECT — Bold Tortoise, a GLORA eyewear concept for expressive summer days.\n\nIndicative test price: $120.\n\nConcept visual only — this design is not currently available for purchase.\n\nWould you wear it?",
-      "hashtags": ["GLORA", "TheObject", "EyewearDesign", "SummerStyle", "UAEStyle"],
-      "cta": "Tell us what you think."
+      "caption": "A statement, without saying a word.\n\nTHE OBJECT is coming soon.\nFor those who see eyewear as more than an accessory.\n\nThe new GLORA collection is almost here. Follow us for the first look.",
+      "hashtags": ["GLORA", "TheObject", "EyewearStyle", "ComingSoon", "UAEStyle"],
+      "cta": "Follow GLORA for the first look."
     }
   ],
   "publication_guardrails": {
     "requires_founder_approval": true,
     "requires_4x5_derivative": true,
     "publish_reels_now": false,
-    "concept_disclosure_required": true,
+    "customer_facing_concept_disclosure": false,
+    "show_price_in_teaser": false,
+    "preorders_open": false,
+    "open_preorders_only_after_fulfilment_readiness": true,
     "ads_enabled": false
   }
 }
