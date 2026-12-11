@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "cloudflare/glora-image-worker/**"
+      - ".github/workflows/deploy-glora-worker.yml"
   workflow_dispatch:
 
 permissions:
