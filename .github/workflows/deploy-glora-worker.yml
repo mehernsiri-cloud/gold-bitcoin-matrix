@@ -176,5 +176,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          printf 'y\n' | wrangler secret delete GLORA_CI_TOKEN --config wrangler.toml
-          echo "Temporary GLORA_CI_TOKEN removed from Cloudflare."
+          set +e
+          delete_output="$(printf 'y\n' | wrangler secret delete GLORA_CI_TOKEN --config wrangler.toml 2>&1)"
+          delete_status=$?
+          set -e
+          printf '%s\n' "$delete_output"
+          if [ "$delete_status" -ne 0 ] && ! grep -q "Binding 'GLORA_CI_TOKEN' not found" <<< "$delete_output"; then
+            echo "::error::Could not remove temporary GLORA_CI_TOKEN."
+            exit "$delete_status"
+          fi
+          echo "Temporary GLORA_CI_TOKEN is absent from Cloudflare."
