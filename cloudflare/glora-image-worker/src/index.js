@@ -282,7 +282,7 @@ export default {
 
     // Public delivery is restricted to the three approved campaign images only.
     // These are intended for public Instagram publication; no other private asset is addressable.
-    if (url.pathname === "/campaign-media" && request.method === "GET") {
+    if (url.pathname === "/campaign-media" && ["GET", "HEAD"].includes(request.method)) {
       const assetId = url.searchParams.get("id") || "";
       const allowedAssetIds = new Set([
         "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
@@ -299,13 +299,14 @@ export default {
       if (!Array.isArray(rows) || rows.length !== 1 || rows[0].storage_bucket !== BUCKET) return json({ error: "Campaign asset not found." }, 404);
       const download = await supabaseRequest(env, `/storage/v1/object/${BUCKET}/${rows[0].storage_path}`);
       if (!download.ok) return json({ error: "Could not retrieve campaign image." }, 502);
-      return new Response(await download.arrayBuffer(), {
-        headers: {
-          "content-type": rows[0].content_type || "image/png",
-          "cache-control": "public, max-age=3600",
-          "x-content-type-options": "nosniff",
-        },
-      });
+      const headers = {
+        "content-type": rows[0].content_type || "image/png",
+        "content-length": download.headers.get("content-length") || undefined,
+        "cache-control": "public, max-age=3600",
+        "x-content-type-options": "nosniff",
+      };
+      if (request.method === "HEAD") return new Response(null, { headers });
+      return new Response(await download.arrayBuffer(), { headers });
     }
 
     if (url.pathname === "/asset" && request.method === "GET") {
