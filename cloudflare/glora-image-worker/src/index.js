@@ -248,6 +248,8 @@ export default {
         "6b11ba2a-390a-4580-8eb4-2c6fd2af9a72",
         "a04f7e2c-92ec-427b-a6e4-ced1f486a6fe",
         "493a931c-5550-4f1f-92d1-650a5404b862",
+        "3585aa27-5914-490f-b3d5-28e46cdc6284",
+        "5678b110-4aaf-4511-bb57-ff76cb29abce",
       ]);
       const ids = (url.searchParams.get("asset_ids") || "").split(",").filter(Boolean);
       if (ids.length !== 3 || new Set(ids).size !== 3 || ids.some(id => !allowedAssetIds.has(id))) {
