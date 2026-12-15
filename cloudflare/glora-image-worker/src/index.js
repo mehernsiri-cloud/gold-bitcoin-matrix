@@ -1074,3 +1074,5 @@ export default {
 };
 
 // First GLORA Reel montage pipeline trigger [create-video].
+
+// GLORA daily generation workflow trigger: [generate-test]
