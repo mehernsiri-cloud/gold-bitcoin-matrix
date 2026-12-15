@@ -226,10 +226,39 @@ jobs:
           printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config wrangler.toml
           sleep 8
           WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
+          # Seven-day creative rotation: keep the GLORA universe coherent while changing each model's scene, pose and camera treatment.
+          DAY_SLOT=$((10#$(date -u +%j) % 7))
           generate_one() {
             local model="$1"
             local prompt="$2"
+            local variation=""
             local payload response
+            case "$DAY_SLOT:$model" in
+              0:oval) variation="Daily direction: intimate close portrait, softly angled shoulders, relaxed direct gaze, warm morning window light, delicate architectural background." ;;
+              0:bold_tortoise) variation="Daily direction: sculptural resort architecture, strong diagonal sunlight and graphic shadow, seated three-quarter pose, wider editorial crop." ;;
+              0:retro_rectangular) variation="Daily direction: coastal promenade in early morning, candid walking pose, low eye-level camera, generous sea and sky negative space." ;;
+              1:oval) variation="Daily direction: candid café terrace moment, gaze just past camera, natural hand gesture, gentle side light and an off-centre composition." ;;
+              1:bold_tortoise) variation="Daily direction: lush garden textures, confident standing pose, camera slightly above eye level, saturated natural greens balanced with warm stone." ;;
+              1:retro_rectangular) variation="Daily direction: sunlit waterfront terrace, torso turned toward the horizon, profile gaze, linen fabric caught in a light breeze." ;;
+              2:oval) variation="Daily direction: refined city walkway, mid-shot portrait, head gently turned, soft reflected daylight, understated contemporary styling." ;;
+              2:bold_tortoise) variation="Daily direction: bold colour-blocked resort setting, leaning pose, strong side light, tactile fabric and architectural geometry." ;;
+              2:retro_rectangular) variation="Daily direction: Mediterranean street near the coast, relaxed pause mid-walk, three-quarter profile, layered environmental framing." ;;
+              3:oval) variation="Daily direction: golden-hour portrait, gentle backlight, natural smile, close crop with soft warm architecture in the background." ;;
+              3:bold_tortoise) variation="Daily direction: poolside editorial, seated pose with body angled away, gaze lowered, crisp sunlight and distinctive shadow shapes." ;;
+              3:retro_rectangular) variation="Daily direction: late-afternoon coastal walk, side profile looking out to sea, low camera angle and warm rim light." ;;
+              4:oval) variation="Daily direction: quiet sunlit interior, portrait beside a large window, thoughtful gaze away from camera, calm tonal palette." ;;
+              4:bold_tortoise) variation="Daily direction: tropical foliage and textured stone, close three-quarter portrait, assertive gaze, contrast-rich natural light." ;;
+              4:retro_rectangular) variation="Daily direction: modern seaside café, candid seated pose, head turned toward a companion off-camera, relaxed summer atmosphere." ;;
+              5:oval) variation="Daily direction: natural movement through a bright contemporary space, mid-shot framing, soft side light, effortless feminine expression." ;;
+              5:bold_tortoise) variation="Daily direction: resort walkway, dynamic over-the-shoulder pose, off-centre framing, bright sun with elegant hard shadows." ;;
+              5:retro_rectangular) variation="Daily direction: coastal city escape, walking toward camera but looking aside, environmental wide shot, breezy linen styling." ;;
+              6:oval) variation="Daily direction: intimate profile portrait on a terrace, gaze toward the horizon, diffused late-day light and delicate background detail." ;;
+              6:bold_tortoise) variation="Daily direction: graphic architectural setting with sculptural greenery, leaning pose, camera slightly low, rich editorial contrast." ;;
+              6:retro_rectangular) variation="Daily direction: golden-hour waterfront, relaxed standing pose, three-quarter view, warm sunlight and open coastal background." ;;
+            esac
+            prompt="$prompt
+
+GLORA DAILY CREATIVE ROTATION (day slot $DAY_SLOT): $variation Keep the same premium warm-sunlit GLORA universe. Change the scene composition and pose from previous days; preserve the exact product design and colours from the product references."
             payload="$(MODEL="$model" PROMPT="$prompt" node -e 'process.stdout.write(JSON.stringify({product_model:process.env.MODEL,reference_profile:"lifestyle_campaign",width:1024,height:1280,prompt:process.env.PROMPT}))')"
             response="$(curl --silent --show-error --max-time 180 -w '\\n%{http_code}' \
               -X POST "$WORKER/generate" \
