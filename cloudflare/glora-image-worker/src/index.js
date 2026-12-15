@@ -1,4 +1,5 @@
 // GLORA Worker: production image generation and Supabase persistence.
+// Free FFmpeg still-to-Reel workflow is triggered separately; paid AI video adapters remain disabled.
 // Daily three-model campaign generation and seven-day creative rotation are orchestrated by GitHub Actions.
 // End-to-end generation validation is gated by the [generate-test] commit marker in GitHub Actions.
 // Retry test run after allowing edge propagation of the temporary CI secret.
