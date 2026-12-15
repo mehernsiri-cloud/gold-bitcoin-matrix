@@ -258,10 +258,10 @@ jobs:
             esac
             prompt="$prompt | GLORA DAILY CREATIVE ROTATION (day slot $DAY_SLOT): $variation Keep the same premium warm-sunlit GLORA universe. Change the scene composition and pose from previous days; preserve the exact product design and colours from the product references."
             payload="$(MODEL="$model" PROMPT="$prompt" node -e 'process.stdout.write(JSON.stringify({product_model:process.env.MODEL,reference_profile:"lifestyle_campaign",width:1024,height:1280,prompt:process.env.PROMPT}))')"
-            http_status="$(curl --silent --show-error --max-time 180 --output /tmp/glora-response.json --write-out '%{http_code}' \\
-              -X POST "$WORKER/generate" \\
-              -H "Authorization: Bearer $GLORA_CI_TOKEN" \\
-              -H "Content-Type: application/json" \\
+            http_status="$(curl --silent --show-error --max-time 180 --output /tmp/glora-response.json --write-out '%{http_code}' \
+              -X POST "$WORKER/generate" \
+              -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+              -H "Content-Type: application/json" \
               --data-binary "$payload")"
             response_body="$(cat /tmp/glora-response.json)"
             if [[ ! "$http_status" =~ ^2[0-9][0-9]$ ]]; then
