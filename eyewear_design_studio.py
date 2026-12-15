@@ -15,6 +15,7 @@ MODEL_IMAGE_DIRS = {
     "01": "model_01_retro_rectangular",
     "02": "model_02_oval",
     "04": "model_04_bold_tortoise",
+    "06": "model_06_olivine",
 }
 
 MODELS = [
@@ -87,6 +88,23 @@ MODELS = [
         "image": "glora_model_04.jpg",
     },
     {
+        "id": "06",
+        "name": "OLIVINE",
+        "family": "THE CITY EDIT",
+        "subtitle": "Understated Mediterranean elegance",
+        "universe": "A refined urban-natural identity rooted in Mediterranean architecture, olive-toned light and quiet confidence. Contemporary city settings, warm stone, soft shadows and restrained styling. The model should feel distinctive without being loud.",
+        "customer": "Style-conscious women and men who prefer understated, versatile eyewear with a subtle colour signature.",
+        "design_dna": "Retro rectangular silhouette · softly rounded corners · balanced everyday proportions · understated presence",
+        "palette": "Soft olive-grey translucent lenses / frame colour and material to be confirmed from dedicated product photographs and supplier sample",
+        "materials": "Commercial model selected by founder based on campaign reference. Confirm exact frame material, colour, dimensions, weight, hinge construction and fit against the physical supplier sample before production.",
+        "lenses": "Reference appearance: light translucent warm-grey / soft olive tint, approximately 25–35% visual tint as a creative estimate only. Confirm UV protection, visible light transmission and lens category with supplier documentation.",
+        "price": "349–399",
+        "story": "Naturally out of the ordinary.",
+        "supplier_questions": "Please identify the exact frame SKU shown in the approved OLIVINE reference. Confirm frame colour/material, lens tint and VLT, UV400 test documentation, dimensions, weight, available colourways, MOQ and sample availability. Provide front, three-quarter, side and hinge close-up photographs.",
+        "status": "Selected for commercialisation · supplier SKU validation pending",
+        "image": "glora_model_06.jpg",
+    },
+    {
         "id": "05",
         "name": "Soft Sport",
         "family": "THE OFF-DUTY EDIT",
@@ -134,6 +152,7 @@ def _load_state():
                     "01": ("COASTLINE", "COASTLINE"),
                     "02": ("MUSE", "MUSE"),
                     "04": ("SOLSTICE", "SOLSTICE"),
+                    "06": ("OLIVINE", "THE CITY EDIT"),
                 }
                 if model["id"] in canonical:
                     item["name"], item["family"] = canonical[model["id"]]
@@ -271,7 +290,7 @@ def render_glora_design_studio():
     <div class="glora-hero">
       <div class="glora-kicker">GLORA · Product & Creative Direction</div>
       <div class="glora-title">The Design Studio</div>
-      <div class="glora-sub">Five product territories. Five distinct design universes. One coherent brand language:
+      <div class="glora-sub">Six product territories. Six distinct design universes. One coherent brand language:
       contemporary fashion eyewear, understated branding and a product-led identity.</div>
       <span class="glora-chip">UAE first</span><span class="glora-chip">Contemporary fashion</span>
       <span class="glora-chip">Discreet branding</span><span class="glora-chip">Product-first launch</span>
@@ -281,7 +300,7 @@ def render_glora_design_studio():
     _render_generated_media_gallery()
 
     st.subheader("Collection overview")
-    cols = st.columns(5)
+    cols = st.columns(6)
     for col, model in zip(cols, MODELS):
         col.metric(f"MODEL {model['id']}", state[model["id"]]["name"])
         col.caption(model["family"])
@@ -379,7 +398,7 @@ def render_glora_design_studio():
     st.markdown("---")
     st.subheader("Brand-wide design rules")
     st.markdown("""
-    - **No visible logo requirement:** the frame should be desirable through its shape, colour, material and finish. GLORA identity lives primarily in the case, box, cloth, website and visual language.
+    - **OLIVINE product lock:** the founder-selected campaign reference defines the intended retro-rectangular direction and light translucent olive-grey lens appearance. Do not infer frame colour, material or technical lens compliance until the supplier sample is confirmed.\n    - **No visible logo requirement:** the frame should be desirable through its shape, colour, material and finish. GLORA identity lives primarily in the case, box, cloth, website and visual language.
     - **Cohesive collection:** every model should feel like part of the same contemporary fashion brand, even when silhouettes differ.
     - **Quality before decoration:** validate fit, hinges, finish, weight and lens documentation before committing to stock.
     - **Small first selection:** shortlist five real D Marjan SKUs, sample them, then choose the strongest two or three for a controlled first test.
@@ -388,7 +407,7 @@ def render_glora_design_studio():
 
     if st.button("Save all design changes", type="primary", use_container_width=True):
         _save_state(state)
-        st.success("All five design briefs saved.")
+        st.success("All six design briefs saved.")
 
     st.download_button(
         "Export GLORA design briefs (JSON)",
