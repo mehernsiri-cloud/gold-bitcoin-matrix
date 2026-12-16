@@ -2,7 +2,6 @@ name: GLORA Daily Campaign Images
 
 on:
   schedule:
-    - cron: "0 10 16 12 *" # One-time catch-up for 16 Dec 2026; remove after execution.
     - cron: "5 0 * * *" # Daily at 00:05 UTC.
 
 permissions:
