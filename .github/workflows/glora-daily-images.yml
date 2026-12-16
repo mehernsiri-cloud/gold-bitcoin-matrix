@@ -1,0 +1,126 @@
+name: GLORA Daily Campaign Images
+
+on:
+  schedule:
+    - cron: "5 0 * * *" # Daily at 00:05 UTC.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glora-daily-campaign-images
+  cancel-in-progress: false
+
+jobs:
+  generate-daily-campaign:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/glora-image-worker
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Generate three GLORA campaign images
+        if: github.run_attempt == 1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COMMIT_MESSAGE: ''
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          GLORA_CI_TOKEN="$(openssl rand -hex 32)"
+          printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config wrangler.toml
+          sleep 8
+          WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
+          # Seven-day creative rotation: keep the GLORA universe coherent while changing each model's scene, pose and camera treatment.
+          DAY_SLOT=$((10#$(date -u +%j) % 7))
+          generate_one() {
+            local model="$1"
+            local prompt="$2"
+            local variation=""
+            local payload response
+            case "$DAY_SLOT:$model" in
+              0:oval) variation="Daily direction: intimate close portrait, softly angled shoulders, relaxed direct gaze, warm morning window light, delicate architectural background." ;;
+              0:bold_tortoise) variation="Daily direction: sculptural resort architecture, strong diagonal sunlight and graphic shadow, seated three-quarter pose, wider editorial crop." ;;
+              0:retro_rectangular) variation="Daily direction: coastal promenade in early morning, candid walking pose, low eye-level camera, generous sea and sky negative space." ;;
+              1:oval) variation="Daily direction: candid café terrace moment, gaze just past camera, natural hand gesture, gentle side light and an off-centre composition." ;;
+              1:bold_tortoise) variation="Daily direction: lush garden textures, confident standing pose, camera slightly above eye level, saturated natural greens balanced with warm stone." ;;
+              1:retro_rectangular) variation="Daily direction: sunlit waterfront terrace, torso turned toward the horizon, profile gaze, linen fabric caught in a light breeze." ;;
+              2:oval) variation="Daily direction: refined city walkway, mid-shot portrait, head gently turned, soft reflected daylight, understated contemporary styling." ;;
+              2:bold_tortoise) variation="Daily direction: bold colour-blocked resort setting, leaning pose, strong side light, tactile fabric and architectural geometry." ;;
+              2:retro_rectangular) variation="Daily direction: Mediterranean street near the coast, relaxed pause mid-walk, three-quarter profile, layered environmental framing." ;;
+              3:oval) variation="Daily direction: golden-hour portrait, gentle backlight, natural smile, close crop with soft warm architecture in the background." ;;
+              3:bold_tortoise) variation="Daily direction: poolside editorial, seated pose with body angled away, gaze lowered, crisp sunlight and distinctive shadow shapes." ;;
+              3:retro_rectangular) variation="Daily direction: late-afternoon coastal walk, side profile looking out to sea, low camera angle and warm rim light." ;;
+              4:oval) variation="Daily direction: quiet sunlit interior, portrait beside a large window, thoughtful gaze away from camera, calm tonal palette." ;;
+              4:bold_tortoise) variation="Daily direction: tropical foliage and textured stone, close three-quarter portrait, assertive gaze, contrast-rich natural light." ;;
+              4:retro_rectangular) variation="Daily direction: modern seaside café, candid seated pose, head turned toward a companion off-camera, relaxed summer atmosphere." ;;
+              5:oval) variation="Daily direction: natural movement through a bright contemporary space, mid-shot framing, soft side light, effortless feminine expression." ;;
+              5:bold_tortoise) variation="Daily direction: resort walkway, dynamic over-the-shoulder pose, off-centre framing, bright sun with elegant hard shadows." ;;
+              5:retro_rectangular) variation="Daily direction: coastal city escape, walking toward camera but looking aside, environmental wide shot, breezy linen styling." ;;
+              6:oval) variation="Daily direction: intimate profile portrait on a terrace, gaze toward the horizon, diffused late-day light and delicate background detail." ;;
+              6:bold_tortoise) variation="Daily direction: graphic architectural setting with sculptural greenery, leaning pose, camera slightly low, rich editorial contrast." ;;
+              6:retro_rectangular) variation="Daily direction: golden-hour waterfront, relaxed standing pose, three-quarter view, warm sunlight and open coastal background." ;;
+            esac
+            prompt="$prompt | GLORA DAILY CREATIVE ROTATION (day slot $DAY_SLOT): $variation Keep the same premium warm-sunlit GLORA universe. Change the scene composition and pose from previous days; preserve the exact product design and colours from the product references."
+            payload="$(MODEL="$model" PROMPT="$prompt" node -e 'process.stdout.write(JSON.stringify({product_model:process.env.MODEL,reference_profile:"lifestyle_campaign",width:1024,height:1280,prompt:process.env.PROMPT}))')"
+            http_status="$(curl --silent --show-error --max-time 180 --output /tmp/glora-response.json --write-out '%{http_code}' \
+              -X POST "$WORKER/generate" \
+              -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary "$payload")"
+            response_body="$(cat /tmp/glora-response.json)"
+            if [[ ! "$http_status" =~ ^2[0-9][0-9]$ ]]; then
+              echo "::error::GLORA Worker returned HTTP $http_status. Response body:"
+              printf '%s\\n' "$response_body"
+              return 1
+            fi
+            printf '%s' "$response_body" | node -e '
+              let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
+                const d=JSON.parse(s);
+                if(d.ok!==true||d.status!=="stored"||!d.asset_id||!d.storage_path) throw Error("Image generation/storage verification failed: "+s);
+                if(!String(d.model||"").includes("flux-2-klein-9b")) throw Error("Unexpected model: "+d.model);
+                console.log(JSON.stringify({ok:d.ok,status:d.status,asset_id:d.asset_id,model:d.model,storage_bucket:d.storage_bucket,storage_path:d.storage_path,file_size_bytes:d.file_size_bytes,width:d.width,height:d.height},null,2));
+              });
+            '
+          }
+          if [[ "$COMMIT_MESSAGE" == *"[generate-object]"* ]]; then
+            generate_one "bold_tortoise" "High-end photorealistic 4:5 exotic-summer fashion editorial of a confident woman aged 24–34 in a refined tropical/coastal escape. Distinct pose direction: a candid seated or leaning resort moment against a sun-warmed architectural surface, body angled, head turned in the opposite direction from THE CITY EDIT, gaze slightly downward or past camera. Use a more dynamic environmental crop, camera slightly above shoulder height, and off-centre subject placement; do not create another centred head-and-shoulders portrait. Both pale-yellow lenses and the complete frame must remain clearly visible. Scene: lush palms or sculptural greenery, sun-warmed natural textures, a striking pool or sea colour in the distance, bright sun and beautiful natural shadow. Modern resort styling with a confident creative edge; rich but tasteful colour, premium editorial detail, believable skin texture and strong sense of place. Distinct from a corporate Dubai setting and from THE CITY EDIT coastal menswear story. She wears the exact GLORA THE OBJECT sunglasses in the product references. Preserve the dark espresso/near-black frame and pale warm-yellow lenses exactly as shown; do not invent or add a tortoiseshell pattern. Preserve exact frame silhouette, lens outline, bridge, rim and proportions. Glasses and face large, tack-sharp and unobstructed. Rich realistic detail in skin, hair, fabric, greenery and environment; clear foreground/midground/background depth and natural movement cues for later image-to-video animation. No fake bokeh, plastic skin, artificial HDR, text, logo, watermark, redesign or colour shift."
+          else
+            generate_one "retro_rectangular" "Premium photorealistic 4:5 summer fashion editorial campaign for a 20–35 UAE audience. A stylish man aged 25–32 captured in a candid mid-walk moment along an exotic-but-credible sun-drenched coastal promenade. Distinct pose direction: torso angled away from camera, head naturally turned toward the sea/horizon, gaze off-camera; three-quarter-to-profile energy, not a static front-facing portrait. Camera at slightly lower chest/eye level, subject placed off-centre with environmental negative space. Both amber lenses must remain readable. Coastal escape: warm Mediterranean/UAE shoreline, sunlit stone terrace, a glimpse of turquoise sea, layered coastal architecture and natural summer atmosphere. Refined light linen/resort-casual wardrobe, relaxed confident expression, subtle wind in fabric, warm direct sunlight with controlled highlights. This is summer freedom and travel style, NOT a corporate/business-district/Dubai-office scene. He wears the exact GLORA Retro Rectangular sunglasses in the product references. Preserve glossy deep-black rectangular frame, softened rectangular corners, bridge, rim thickness and proportions, and warm translucent amber/orange lenses exactly. Glasses and face large, tack-sharp and unobstructed. Rich realistic detail in skin, hair, linen weave, stone, sea and environment; clear foreground/midground/background depth for later image-to-video animation. Natural premium commercial photography, believable anatomy, no artificial HDR, no plastic skin, no excessive blur. No text, logo, watermark, redesign or colour shift."
+            generate_one "oval" "Premium photorealistic natural-light editorial portrait of a stylish woman aged 23–32 in a calm contemporary UAE lifestyle setting, soft warm daylight, refined minimal styling, authentic skin texture and expression. Retain the calm modern urban lifestyle mood from the first approved direction; do not turn this into a tropical resort scene. Distinct pose direction: composed near-frontal portrait, relaxed direct eye contact, shoulders softly angled, intimate natural-light framing. This is the quiet, composed portrait in the three-image set; do not reuse the walking/profile pose or camera angle of THE CITY EDIT. She wears the exact GLORA Oval sunglasses in the product references. Preserve the deep burgundy/plum oval frame and translucent mauve/rose-pink lenses, exact lens outline, bridge, rim and proportions. Eyewear prominent, sharp and unobstructed. Subtle sophisticated femininity, effortless style. Rich realistic detail in skin, hair, wardrobe and environment, natural depth for later image-to-video animation. No text, logo, watermark, no redesign or colour shift."
+            # The three prompts intentionally enforce distinct head pose, gaze, camera angle and framing.
+            generate_one "bold_tortoise" "High-end photorealistic 4:5 exotic-summer fashion editorial of a confident woman aged 24–34 in a refined tropical/coastal escape. Distinct pose direction: a candid seated or leaning resort moment against a sun-warmed architectural surface, body angled, head turned in the opposite direction from THE CITY EDIT, gaze slightly downward or past camera. Use a more dynamic environmental crop, camera slightly above shoulder height, and off-centre subject placement; do not create another centred head-and-shoulders portrait. Both pale-yellow lenses and the complete frame must remain clearly visible. Scene: lush palms or sculptural greenery, sun-warmed natural textures, a striking pool or sea colour in the distance, bright sun and beautiful natural shadow. Modern resort styling with a confident creative edge; rich but tasteful colour, premium editorial detail, believable skin texture and strong sense of place. Distinct from a corporate Dubai setting and from THE CITY EDIT coastal menswear story. She wears the exact GLORA THE OBJECT sunglasses in the product references. Preserve the dark espresso/near-black frame and pale warm-yellow lenses exactly as shown; do not invent or add a tortoiseshell pattern. Preserve exact frame silhouette, lens outline, bridge, rim and proportions. Glasses and face large, tack-sharp and unobstructed. Rich realistic detail in skin, hair, fabric, greenery and environment; clear foreground/midground/background depth and natural movement cues for later image-to-video animation. No fake bokeh, plastic skin, artificial HDR, text, logo, watermark, redesign or colour shift."
+          fi
+
+
+
+      - name: Remove temporary GLORA CI token
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          set +e
+          delete_output="$(printf 'y\n' | wrangler secret delete GLORA_CI_TOKEN --config wrangler.toml 2>&1)"
+          delete_status=$?
+          set -e
+          printf '%s\n' "$delete_output"
+          if [ "$delete_status" -ne 0 ] && ! grep -q "Binding 'GLORA_CI_TOKEN' not found" <<< "$delete_output"; then
+            echo "::error::Could not remove temporary GLORA_CI_TOKEN."
+            exit "$delete_status"
+          fi
+          echo "Temporary GLORA_CI_TOKEN is absent from Cloudflare."
