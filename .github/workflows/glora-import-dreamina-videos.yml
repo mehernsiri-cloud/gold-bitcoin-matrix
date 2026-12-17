@@ -1,0 +1,91 @@
+name: GLORA Import Dreamina Videos
+
+on:
+  push:
+    paths:
+      - ".github/workflows/glora-import-dreamina-videos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glora-import-dreamina-videos
+  cancel-in-progress: false
+
+jobs:
+  import-dreamina-videos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Download Dreamina MP4s and store them in Supabase
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+
+          GLORA_CI_TOKEN="$(openssl rand -hex 32)"
+          printf '%s' "$GLORA_CI_TOKEN" | wrangler secret put GLORA_CI_TOKEN --config cloudflare/glora-image-worker/wrangler.toml
+          sleep 8
+          WORKER="https://gold-bitcoin-matrix.meher-nsiri.workers.dev"
+
+          import_one() {
+            local name="$1"
+            local source_asset_id="$2"
+            local video_url="$3"
+            local file="/tmp/glora-${name}.mp4"
+            local response="/tmp/glora-${name}-response.json"
+
+            echo "Downloading ${name} from Dreamina..."
+            curl --fail --location --silent --show-error --max-time 180 "$video_url" -o "$file"
+            local bytes
+            bytes="$(wc -c < "$file" | tr -d ' ')"
+            if [ "$bytes" -le 0 ] || [ "$bytes" -gt 20971520 ]; then
+              echo "::error::${name} video size ${bytes} bytes is outside the Worker 20 MB limit."
+              return 1
+            fi
+            echo "${name} MP4 size: ${bytes} bytes"
+
+            curl --fail --silent --show-error --max-time 180 \
+              -X POST "$WORKER/video?source_asset_id=$source_asset_id" \
+              -H "Authorization: Bearer $GLORA_CI_TOKEN" \
+              -H "Content-Type: video/mp4" \
+              --data-binary "@$file" -o "$response"
+
+            node -e '
+              const fs=require("fs");
+              const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+              if(d.ok!==true || d.status!=="stored" || !d.asset_id || !d.storage_path) throw new Error(JSON.stringify(d));
+              console.log(JSON.stringify({name:process.argv[2],asset_id:d.asset_id,source_asset_id:d.source_asset_id,storage_bucket:d.storage_bucket,storage_path:d.storage_path,file_size_bytes:d.file_size_bytes},null,2));
+            ' "$response" "$name"
+          }
+
+          import_one "coastline" "d7813c50-a194-4d1a-9d41-df0917da85cb" "https://v16-cc.capcut.com/1ece7cfb6a0bd7875dfcd1015bb3a88f/6b241351/video/tos/alisg/tos-alisg-ve-14178-sg/oA4kBf0m7ituEFvKNQ1wiAMjIoEdG39gkAKF5z/?a=513641&bti=d3ZkZGxkdTF4cmd5ZmJwK2tqYmFxYGJmOg%3D%3D&&bt=6512&ft=GAAO2Inz7Thp~OCVXq8Zmo&mime_type=video_mp4&rc=ZzpmOzdlOWU6NGhnODc4aUBpM2Q6bW45cm11ZjYzODU6NEA1MC00X2IyNi4xL2AwYGIyYSNkbjQzMmRjbGVhLS1kM2Bzcw%3D%3D&vvpl=1&l=202612171852258D841E46BD802A1D18F2&btag=e010b0000"
+          import_one "muse" "548b218c-484a-4b77-9f61-138f71d8e9b2" "https://v16-cc.capcut.com/e6c365d4e5cf8f2e46f70cb3dd5d2e50/6b241351/video/tos/alisg/tos-alisg-ve-14178-sg/oodAkxvjbbqs3d4WTkeCDkfNVIEYIQLj0wFReG/?a=513641&bti=d3ZkZGxkdTF4cmd5ZmJwK2tqYmFxYGJmOg%3D%3D&&bt=6462&ft=GAAO2Inz7Thp~OCVXq8Zmo&mime_type=video_mp4&rc=aWlkZzpmZmU6ZmY0ZTdlN0BpM3J5aHE5cm51ZjYzODU6NEBiYS8vY2E0NTUxLi0yNl5fYSNzMTZfMmRjbmVhLS1kM2Bzcw%3D%3D&vvpl=1&l=202612171852258D841E46BD802A1D18F2&btag=e010b0000"
+          import_one "solstice" "aef4434c-fd28-4c7b-bb48-5664c4f40566" "https://v16-cc.capcut.com/1b329c8daea2480a516d47cab10872b1/6b241351/video/tos/alisg/tos-alisg-ve-14178-sg/oQiuxFE7IAGfkE4jQ1ywo8sKuAi8xvkBdrljc1/?a=513641&bti=d3ZkZGxkdTF4cmd5ZmJwK2tqYmFxYGJmOg%3D%3D&&bt=6430&ft=GAAO2Inz7Thp~OCVXq8Zmo&mime_type=video_mp4&rc=ZmdlOzpoZTtpODMzZWY0NUBpM2s3ZG85cmt1ZjYzODU6NEBgYTVgX2EyXmAxYzAuNTIxYSNyaTNqMmRzcGVhLS1kM2Bzcw%3D%3D&vvpl=1&l=202612171852258D841E46BD802A1D18F2&btag=e010b0000"
+
+      - name: Remove temporary GLORA CI token
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          set +e
+          delete_output="$(printf 'y\\n' | wrangler secret delete GLORA_CI_TOKEN --config cloudflare/glora-image-worker/wrangler.toml 2>&1)"
+          delete_status=$?
+          set -e
+          printf '%s\\n' "$delete_output"
+          if [ "$delete_status" -ne 0 ] && ! grep -q "Binding 'GLORA_CI_TOKEN' not found" <<< "$delete_output"; then
+            echo "::error::Could not remove temporary GLORA_CI_TOKEN."
+            exit "$delete_status"
+          fi
+          echo "Temporary GLORA_CI_TOKEN is absent from Cloudflare."
