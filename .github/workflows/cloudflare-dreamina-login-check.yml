@@ -1,0 +1,80 @@
+name: Cloudflare Browser Run - Dreamina login check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dreamina-session-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check Dreamina in a temporary Cloudflare browser
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
+        run: |
+          node <<'NODE'
+          const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/browser-run`;
+          const headers = {
+            Authorization: `Bearer ${process.env.CF_BROWSER_RUN_TOKEN}`,
+            "Content-Type": "application/json"
+          };
+
+          if (!process.env.CF_ACCOUNT_ID || !process.env.CF_BROWSER_RUN_TOKEN) {
+            throw new Error("Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_BROWSER_RUN_TOKEN GitHub secret.");
+          }
+
+          let sessionId;
+          let result;
+          try {
+            const response = await fetch(`${base}/script?keep_alive=60000`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                library: "playwright",
+                timeout: 30000,
+                code: `async ({ page }) => {
+                  await page.goto("https://dreamina.capcut.com/", {
+                    waitUntil: "domcontentloaded",
+                    timeout: 25000
+                  });
+                  await page.waitForTimeout(2500);
+                  const url = page.url();
+                  const title = await page.title();
+                  const loginForm = await page.locator('input[type="password"], input[name*="email" i], input[placeholder*="email" i]').count().catch(() => 0);
+                  const bodyText = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
+                  const loginText = /log in|sign in|se connecter|connexion/.test(bodyText);
+                  const appIndicators = /ai image|ai video|generate|canvas|workspace/.test(bodyText);
+                  return {
+                    title,
+                    url,
+                    loginFormDetected: loginForm > 0,
+                    loginTextDetected: loginText,
+                    appInterfaceDetected: appIndicators,
+                    reachedDreaminaDomain: /(^|\\.)dreamina\\.capcut\\.com$/.test(new URL(url).hostname)
+                  };
+                }`
+              })
+            });
+            sessionId = response.headers.get("cf-browser-session-id");
+            const raw = await response.text();
+            if (!response.ok) {
+              throw new Error(`Browser Run returned HTTP ${response.status}: ${raw.slice(0, 1000)}`);
+            }
+            const payload = JSON.parse(raw);
+            if (!payload.success) throw new Error(JSON.stringify(payload.errors || payload));
+            result = payload.result;
+            console.log("Dreamina browser check:", JSON.stringify(result, null, 2));
+          } finally {
+            if (sessionId) {
+              const close = await fetch(`${base}/devtools/browser/${sessionId}`, {
+                method: "DELETE",
+                headers
+              });
+              console.log("Browser session close HTTP:", close.status);
+            }
+          }
+          NODE
