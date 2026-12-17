@@ -1,12 +1,9 @@
 name: Cloudflare Browser Run - Verify signed-in Dreamina session
 
 on:
-  workflow_dispatch:
-    inputs:
-      session_id:
-        description: "Cloudflare browser session ID from the Dreamina handoff"
-        required: true
-        default: "c5d4d755-f6d5-42e8-b79d-70fba7ef087f"
+  push:
+    branches:
+      - cloudflare-browser-run-pilot
 
 permissions:
   contents: read
@@ -20,7 +17,7 @@ jobs:
         env:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
-          SESSION_ID: ${{ inputs.session_id }}
+          SESSION_ID: c5d4d755-f6d5-42e8-b79d-70fba7ef087f
         run: |
           node <<'NODE'
           const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/browser-run`;
