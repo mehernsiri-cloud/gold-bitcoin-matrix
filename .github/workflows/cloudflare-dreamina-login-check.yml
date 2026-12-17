@@ -1,4 +1,4 @@
-name: Cloudflare Browser Run - Dreamina login check
+name: Cloudflare Browser Run - Dreamina account access check
 
 on:
   workflow_dispatch:
@@ -10,11 +10,11 @@ permissions:
   contents: read
 
 jobs:
-  dreamina-session-check:
+  dreamina-account-check:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check Dreamina in a temporary Cloudflare browser
+      - name: Open Dreamina image generator and inspect account access
         env:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
@@ -25,58 +25,54 @@ jobs:
             Authorization: `Bearer ${process.env.CF_BROWSER_RUN_TOKEN}`,
             "Content-Type": "application/json"
           };
-
           if (!process.env.CF_ACCOUNT_ID || !process.env.CF_BROWSER_RUN_TOKEN) {
-            throw new Error("Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_BROWSER_RUN_TOKEN GitHub secret.");
+            throw new Error("Missing Cloudflare GitHub secrets.");
           }
 
           let sessionId;
-          let result;
           try {
             const response = await fetch(`${base}/script?keep_alive=60000`, {
               method: "POST",
               headers,
               body: JSON.stringify({
                 library: "playwright",
-                timeout: 30000,
+                timeout: 45000,
                 code: `async ({ page }) => {
-                  await page.goto("https://dreamina.capcut.com/", {
+                  await page.goto("https://dreamina.capcut.com/ai-tool/home?enter_from=landing_page&type=image", {
                     waitUntil: "domcontentloaded",
-                    timeout: 25000
+                    timeout: 30000
                   });
-                  await page.waitForTimeout(2500);
+                  await page.waitForTimeout(5000);
                   const url = page.url();
                   const title = await page.title();
-                  const loginForm = await page.locator('input[type="password"], input[name*="email" i], input[placeholder*="email" i]').count().catch(() => 0);
-                  const bodyText = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
-                  const loginText = /log in|sign in|se connecter|connexion/.test(bodyText);
-                  const appIndicators = /ai image|ai video|generate|canvas|workspace/.test(bodyText);
+                  const body = await page.locator("body").innerText().catch(() => "");
+                  const buttons = await page.locator("button").allTextContents().catch(() => []);
+                  const signInPrompt = /sign in to start creating|log in to start|sign in|log in|se connecter|connexion/i.test(body);
+                  const generatorVisible = /describe your image|seedream|generate canvas|ai image/i.test(body);
+                  const loginUrl = /login|signin|sign-in|passport/i.test(url);
+                  const accountMarkers = await page.locator('[class*="avatar" i], [class*="profile" i], [aria-label*="account" i]').count().catch(() => 0);
                   return {
                     title,
                     url,
-                    loginFormDetected: loginForm > 0,
-                    loginTextDetected: loginText,
-                    appInterfaceDetected: appIndicators,
-                    reachedDreaminaDomain: /(^|\\.)dreamina\\.capcut\\.com$/.test(new URL(url).hostname)
+                    generatorVisible,
+                    signInPrompt,
+                    loginUrl,
+                    accountUiMarkers: accountMarkers,
+                    visibleButtonLabels: buttons.slice(0, 15),
+                    pageTextExcerpt: body.replace(/\\s+/g, " ").slice(0, 900)
                   };
                 }`
               })
             });
             sessionId = response.headers.get("cf-browser-session-id");
             const raw = await response.text();
-            if (!response.ok) {
-              throw new Error(`Browser Run returned HTTP ${response.status}: ${raw.slice(0, 1000)}`);
-            }
+            if (!response.ok) throw new Error(`Browser Run HTTP ${response.status}: ${raw.slice(0, 1000)}`);
             const payload = JSON.parse(raw);
             if (!payload.success) throw new Error(JSON.stringify(payload.errors || payload));
-            result = payload.result;
-            console.log("Dreamina browser check:", JSON.stringify(result, null, 2));
+            console.log("DREAMINA_ACCESS_RESULT:", JSON.stringify(payload.result, null, 2));
           } finally {
             if (sessionId) {
-              const close = await fetch(`${base}/devtools/browser/${sessionId}`, {
-                method: "DELETE",
-                headers
-              });
+              const close = await fetch(`${base}/devtools/browser/${sessionId}`, { method: "DELETE", headers });
               console.log("Browser session close HTTP:", close.status);
             }
           }
