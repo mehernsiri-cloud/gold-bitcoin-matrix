@@ -23,75 +23,24 @@ jobs:
         run: |
           node <<'NODE'
           const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/browser-run`;
-          const headers = {
-            Authorization: `Bearer ${process.env.CF_BROWSER_RUN_TOKEN}`,
-            "Content-Type": "application/json"
-          };
-          if (!process.env.CF_ACCOUNT_ID || !process.env.CF_BROWSER_RUN_TOKEN) {
-            throw new Error("Missing Cloudflare Browser Run GitHub secrets.");
-          }
-
+          const headers = { Authorization: `Bearer ${process.env.CF_BROWSER_RUN_TOKEN}`, "Content-Type": "application/json" };
+          if (!process.env.CF_ACCOUNT_ID || !process.env.CF_BROWSER_RUN_TOKEN) throw new Error("Missing Cloudflare Browser Run GitHub secrets.");
           const response = await fetch(`${base}/script?keep_alive=60000&targets=true`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              library: "playwright",
-              timeout: 60000,
-              code: `async ({ page }) => {
-                const failedRequests = [];
-                page.on("requestfailed", request => {
-                  failedRequests.push({
-                    url: request.url().slice(0, 180),
-                    error: request.failure()?.errorText || "unknown"
-                  });
-                });
-                let navigationStatus = null;
-                let navigationError = null;
-                try {
-                  const nav = await page.goto("https://dreamina.capcut.com/ai-tool/home?enter_from=landing_page&type=image", {
-                    waitUntil: "domcontentloaded",
-                    timeout: 45000
-                  });
-                  navigationStatus = nav?.status() ?? null;
-                } catch (e) {
-                  navigationError = String(e).slice(0, 500);
-                }
-                await page.waitForTimeout(5000);
-                const title = await page.title().catch(() => "");
-                const url = page.url();
-                const body = await page.locator("body").innerText().catch(() => "");
-                const text = body.replace(/\\s+/g, " ").slice(0, 1200);
-                const loginPrompt = /sign in|log in|se connecter|connexion/i.test(body);
-                const generatorMarkers = /describe your image|generate|seedream|image generator|ai image/i.test(body);
-                return {
-                  title,
-                  finalUrl: url,
-                  navigationStatus,
-                  navigationError,
-                  dreaminaDomainReached: url.includes("dreamina.capcut.com"),
-                  pageHasContent: body.length > 100,
-                  loginPrompt,
-                  generatorMarkers,
-                  bodyExcerpt: text,
-                  failedRequestCount: failedRequests.length,
-                  failedRequests: failedRequests.slice(0, 8)
-                };
-              }`
-            })
+            method: "POST", headers,
+            body: JSON.stringify({ library: "playwright", timeout: 60000, code: `async ({ page }) => {
+              const failedRequests = [];
+              page.on("requestfailed", request => failedRequests.push({ url: request.url().slice(0, 180), error: request.failure()?.errorText || "unknown" }));
+              let navigationStatus = null, navigationError = null;
+              try { const nav = await page.goto("https://dreamina.capcut.com/ai-tool/home?enter_from=landing_page&type=image", { waitUntil: "domcontentloaded", timeout: 45000 }); navigationStatus = nav?.status() ?? null; }
+              catch (e) { navigationError = String(e).slice(0, 500); }
+              await page.waitForTimeout(5000);
+              const title = await page.title().catch(() => ""), url = page.url(), body = await page.locator("body").innerText().catch(() => "");
+              return { title, finalUrl: url, navigationStatus, navigationError, dreaminaDomainReached: url.includes("dreamina.capcut.com"), pageHasContent: body.length > 100, loginPrompt: /sign in|log in|se connecter|connexion/i.test(body), generatorMarkers: /describe your image|generate|seedream|image generator|ai image/i.test(body), bodyExcerpt: body.replace(/\\s+/g, " ").slice(0, 1200), failedRequestCount: failedRequests.length, failedRequests: failedRequests.slice(0, 8) };
+            }` })
           });
-
-          const sessionId = response.headers.get("cf-browser-session-id");
-          const raw = await response.text();
+          const sessionId = response.headers.get("cf-browser-session-id"), raw = await response.text();
           if (!response.ok) throw new Error(`Browser Run HTTP ${response.status}: ${raw.slice(0, 1500)}`);
-          const payload = JSON.parse(raw);
-          if (!payload.success) throw new Error(JSON.stringify(payload.errors || payload));
+          const payload = JSON.parse(raw); if (!payload.success) throw new Error(JSON.stringify(payload.errors || payload));
           console.log("DREAMINA_ACCESS_DIAGNOSTIC:", JSON.stringify(payload.result, null, 2));
-
-          if (sessionId) {
-            const close = await fetch(`${base}/devtools/browser/${sessionId}`, {
-              method: "DELETE",
-              headers
-            });
-            console.log("Cloudflare browser session close HTTP:", close.status);
-          }
+          if (sessionId) { const close = await fetch(`${base}/devtools/browser/${sessionId}`, { method: "DELETE", headers }); console.log("Cloudflare browser session close HTTP:", close.status); }
           NODE
