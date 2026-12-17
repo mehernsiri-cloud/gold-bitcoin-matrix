@@ -2,6 +2,9 @@ name: Cloudflare Browser Run - Dreamina login check
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - cloudflare-browser-run-pilot
 
 permissions:
   contents: read
