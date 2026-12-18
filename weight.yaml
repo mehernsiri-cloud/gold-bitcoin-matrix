@@ -6,11 +6,11 @@ bitcoin:
   equity_flows: 0.3848568888888889
   geopolitics: 0.020000000000000004
   inflation: 0.048666666666666664
-  liquidity: -0.0128
+  liquidity: -0.049600000000000005
   real_rates: -0.03400000000000008
   recession_probability: 0.05124955555555556
-  regulation: 0.0032
-  tail_risk_event: -0.009
+  regulation: 0.012400000000000001
+  tail_risk_event: -0.011700000000000002
   usd_strength: -0.07548060000000001
 gold:
   adoption: 0.0
@@ -20,9 +20,9 @@ gold:
   equity_flows: 0.10995911111111112
   geopolitics: 0.12
   inflation: 0.24333333333333332
-  liquidity: -0.008
+  liquidity: -0.031
   real_rates: -0.17000000000000037
   recession_probability: 0.1281238888888889
   regulation: -0.0
-  tail_risk_event: -0.063
+  tail_risk_event: -0.0819
   usd_strength: -0.20128160000000006
