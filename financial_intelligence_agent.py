@@ -1229,6 +1229,7 @@ def render_portfolio_enrichment() -> None:
     with info_col:
         st.caption("Données publiques Yahoo Finance / StockAnalysis · cours et consensus · cache 6 h.")
     if refresh:
+        _bitcoin_market_data.clear()
         _load_enrichment_data.clear()
         _candidate_market_data.clear()
         _owned_etf_holdings.clear()
