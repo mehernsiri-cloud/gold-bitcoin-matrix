@@ -1290,9 +1290,9 @@ def render_portfolio_enrichment() -> None:
                             if pd.notna(row.get("next_earnings")):
                                 st.caption(f"📅 Prochains résultats estimés : {pd.Timestamp(row['next_earnings']).strftime('%d/%m/%Y')}")
                             st.caption("Repères simplifiés et seuils indicatifs, non comparables parfaitement entre secteurs. Les objectifs analystes ne sont pas des probabilités ; les données manquantes ou incohérentes ne sont pas considérées comme favorables.")
-                            with st.expander("Comprendre les indicateurs (facultatif)"):
-                                st.caption("Valorisation : P/E prévisionnel faible = prix plus raisonnable au regard des bénéfices attendus, mais le secteur et la croissance comptent. Croissance : évolution du chiffre d’affaires et des bénéfices. Santé financière : capacité à générer du cash et à supporter la dette. Risque : volatilité historique et scénario bas des analystes, qui ne constitue pas une perte maximale.")
-                                st.caption(f"Score analystes : {score:.1f}/100 · potentiel {float(row['return_score']):.1f}/60 · consensus {float(row['analyst_score']):.1f}/40. Ce score est un filtre distinct et ne garantit pas une hausse.")
+                            st.markdown("**Repères rapides**")
+                            st.caption("Valorisation : P/E prévisionnel faible = prix potentiellement plus raisonnable, selon le secteur et la croissance. Croissance : évolution du chiffre d’affaires et des bénéfices. Santé financière : capacité à générer du cash et à supporter la dette. Risque : volatilité historique et scénario bas des analystes, qui ne constitue pas une perte maximale.")
+                            st.caption(f"Score analystes : {score:.1f}/100 · potentiel {float(row['return_score']):.1f}/60 · consensus {float(row['analyst_score']):.1f}/40. Ce score est un filtre distinct et ne garantit pas une hausse.")
                             if not market.get("error"):
                                 st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=110)
                                 st.caption(f"Dernière séance : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
