@@ -1185,59 +1185,119 @@ def render_portfolio_enrichment() -> None:
                         else:
                             st.caption("Aucune présence identifiée dans les principales positions publiées des ETF détenus (cela ne garantit pas une exposition nulle : les petites lignes peuvent ne pas être publiées).")
                         st.metric("Exposition totale identifiée", f"{total_exposure:.2f} €", f"{total_exposure / PORTFOLIO_TOTAL_EUR * 100:.2f}% du portefeuille")
-                        with st.expander(f"Analyse du point d’entrée · {row['symbol']}"):
-                            st.markdown("**1. Valorisation**")
-                            v1, v2, v3 = st.columns(3)
-                            v1.metric("P/E historique", f"{row['trailing_pe']:.1f}x" if pd.notna(row.get("trailing_pe")) else "N/D")
-                            v2.metric("P/E prévisionnel", f"{row['forward_pe']:.1f}x" if pd.notna(row.get("forward_pe")) else "N/D")
-                            v3.metric("Valeur / EBITDA", f"{row['ev_to_ebitda']:.1f}x" if pd.notna(row.get("ev_to_ebitda")) else "N/D")
-                            st.caption(f"Price / Book : {row['price_to_book']:.1f}x" if pd.notna(row.get("price_to_book")) else "Price / Book : N/D")
-                            st.markdown("**2. Croissance et rentabilité**")
-                            g1, g2, g3 = st.columns(3)
-                            g1.metric("Croissance CA", f"{row['revenue_growth']*100:+.1f}%" if pd.notna(row.get("revenue_growth")) else "N/D")
-                            g2.metric("Croissance bénéfices", f"{row['earnings_growth']*100:+.1f}%" if pd.notna(row.get("earnings_growth")) else "N/D")
-                            g3.metric("Marge nette", f"{row['profit_margin']*100:.1f}%" if pd.notna(row.get("profit_margin")) else "N/D")
-                            g4, g5 = st.columns(2)
-                            g4.metric("Marge opérationnelle", f"{row['operating_margin']*100:.1f}%" if pd.notna(row.get("operating_margin")) else "N/D")
-                            g5.metric("ROE", f"{row['return_on_equity']*100:.1f}%" if pd.notna(row.get("return_on_equity")) else "N/D")
-                            st.markdown("**3. Dette, liquidité et génération de trésorerie**")
-                            b1, b2, b3 = st.columns(3)
-                            b1.metric("Dette / capitaux propres", f"{row['debt_to_equity']:.1f}%" if pd.notna(row.get("debt_to_equity")) else "N/D")
-                            b2.metric("Dette totale", f"{row['total_debt']/1e9:.2f} Md" if pd.notna(row.get("total_debt")) else "N/D")
-                            b3.metric("Trésorerie", f"{row['total_cash']/1e9:.2f} Md" if pd.notna(row.get("total_cash")) else "N/D")
-                            f1, f2 = st.columns(2)
-                            f1.metric("Free cash-flow", f"{row['free_cashflow']/1e9:.2f} Md" if pd.notna(row.get("free_cashflow")) else "N/D")
-                            f2.metric("Cash-flow opérationnel", f"{row['operating_cashflow']/1e9:.2f} Md" if pd.notna(row.get("operating_cashflow")) else "N/D")
-                            st.caption(f"Ratio de liquidité générale : {row['current_ratio']:.2f}x" if pd.notna(row.get("current_ratio")) else "Ratio de liquidité générale : N/D")
-                            st.markdown("**4. Risque de baisse et dispersion des objectifs**")
-                            r1, r2, r3 = st.columns(3)
-                            r1.metric("Beta 5 ans", f"{row['beta']:.2f}" if pd.notna(row.get("beta")) else "N/D")
-                            r2.metric("Objectif analyste bas", f"{row['target_low']:,.2f}" if pd.notna(row.get("target_low")) else "N/D")
-                            r3.metric("Objectif analyste haut", f"{row['target_high']:,.2f}" if pd.notna(row.get("target_high")) else "N/D")
-                            if pd.notna(row.get("next_earnings")):
-                                st.caption(f"Prochaine publication estimée : {pd.Timestamp(row['next_earnings']).strftime('%d/%m/%Y')}")
+                        with st.expander(f"Lecture rapide · {row['symbol']}", expanded=True):
+                            # Compact, color-coded screening. These are broad heuristics,
+                            # not a valuation model or an automatic buy/sell recommendation.
+                            def _v(key):
+                                value = row.get(key)
+                                try:
+                                    value = float(value)
+                                    return value if pd.notna(value) else None
+                                except (TypeError, ValueError):
+                                    return None
+
+                            def _signal(label, status, message):
+                                colors = {"Favorable": "#168653", "À surveiller": "#B7791F",
+                                          "Défavorable": "#C74646", "Données insuffisantes": "#68727D"}
+                                color = colors.get(status, "#68727D")
+                                st.markdown(
+                                    f"<div style='display:flex;align-items:center;gap:9px;padding:8px 10px;"
+                                    f"border-radius:8px;background:{color}12;border-left:4px solid {color};margin:5px 0'>"
+                                    f"<div style='min-width:125px;font-weight:700'>{label}</div>"
+                                    f"<div style='color:{color};font-weight:700;min-width:125px'>{status}</div>"
+                                    f"<div style='font-size:0.88rem'>{message}</div></div>",
+                                    unsafe_allow_html=True,
+                                )
+
+                            # Valuation: use forward P/E as a simple first-pass indicator.
+                            # Extreme EV/EBITDA or P/B values are treated as data-quality warnings.
+                            fpe, tpe = _v("forward_pe"), _v("trailing_pe")
+                            ev_ebitda, pb = _v("ev_to_ebitda"), _v("price_to_book")
+                            if fpe is not None and fpe > 0:
+                                if fpe <= 20:
+                                    val_status = "Favorable"
+                                elif fpe <= 30:
+                                    val_status = "À surveiller"
+                                else:
+                                    val_status = "Défavorable"
+                                val_msg = f"P/E prévisionnel : {fpe:.1f}x"
+                                if tpe is not None and tpe > 0:
+                                    val_msg += f" · contre {tpe:.1f}x actuellement"
                             else:
-                                st.caption("Date des prochains résultats : non communiquée par la source.")
-                            st.caption("La direction / guidance : les prévisions chiffrées de la direction ne sont pas fournies de façon homogène par cette source. À défaut, consulter le dernier communiqué et la présentation de résultats ; ne pas assimiler l’objectif des analystes à la guidance de la direction.")
+                                val_status, val_msg = "Données insuffisantes", "Multiple prévisionnel indisponible ou non exploitable."
+                            if (ev_ebitda is not None and ev_ebitda > 100) or (pb is not None and pb > 100):
+                                val_status = "À surveiller"
+                                val_msg += " · autre multiple extrême : donnée à vérifier, non interprétée."
+
+                            rev, earn = _v("revenue_growth"), _v("earnings_growth")
+                            opm, margin = _v("operating_margin"), _v("profit_margin")
+                            if rev is None or earn is None:
+                                growth_status, growth_msg = "Données insuffisantes", "Croissance du chiffre d’affaires ou des bénéfices indisponible."
+                            elif rev < 0 or earn < 0:
+                                growth_status, growth_msg = "Défavorable", f"CA {rev*100:+.1f}% · bénéfices {earn*100:+.1f}% : au moins un indicateur recule."
+                            elif rev >= .05 and earn > 0 and (opm is None or opm > 0) and (margin is None or margin > 0):
+                                growth_status, growth_msg = "Favorable", f"CA {rev*100:+.1f}% · bénéfices {earn*100:+.1f}% : dynamique positive."
+                            else:
+                                growth_status, growth_msg = "À surveiller", f"CA {rev*100:+.1f}% · bénéfices {earn*100:+.1f}% : croissance positive mais modérée."
+                            
+                            debt, cash, fcf, current = _v("debt_to_equity"), _v("total_cash"), _v("total_debt"), _v("current_ratio")
+                            free_cf = _v("free_cashflow")
+                            if free_cf is None or debt is None:
+                                health_status, health_msg = "Données insuffisantes", "Trésorerie ou niveau d’endettement incomplet."
+                            elif free_cf < 0 or debt > 200 or (current is not None and current < .8):
+                                health_status, health_msg = "Défavorable", "Cash-flow négatif, dette élevée ou liquidité courte."
+                            elif free_cf > 0 and debt < 100 and (cash is None or fcf is None or cash >= fcf) and (current is None or current >= 1.2):
+                                health_status, health_msg = "Favorable", "Génère du cash et présente un endettement / une liquidité plutôt maîtrisés."
+                            else:
+                                health_status, health_msg = "À surveiller", "Situation intermédiaire : vérifier dette, trésorerie et liquidité."
+                            
+                            beta, target_low, price = _v("beta"), _v("target_low"), _v("price")
+                            if beta is None and (target_low is None or price is None or price <= 0):
+                                risk_status, risk_msg = "Données insuffisantes", "Indicateurs de risque incomplets."
+                            else:
+                                downside = ((target_low / price) - 1) * 100 if target_low is not None and price is not None and price > 0 else None
+                                if (beta is not None and beta > 1.7) or (downside is not None and downside <= -20):
+                                    risk_status = "Défavorable"
+                                elif (beta is not None and beta > 1.0) or (downside is not None and downside < 0):
+                                    risk_status = "À surveiller"
+                                else:
+                                    risk_status = "Favorable"
+                                risk_parts = []
+                                if beta is not None: risk_parts.append(f"volatilité {beta:.2f} (marché = 1)")
+                                if downside is not None: risk_parts.append(f"objectif analyste bas {downside:+.1f}% vs cours")
+                                risk_msg = " · ".join(risk_parts) or "Risque non quantifiable avec les données disponibles."
+
+                            signals = [val_status, growth_status, health_status, risk_status]
+                            green_count, red_count = signals.count("Favorable"), signals.count("Défavorable")
+                            if red_count >= 2 or (red_count == 1 and green_count == 0):
+                                overall, overall_color = "À ÉVITER POUR LE MOMENT", "#C74646"
+                            elif green_count >= 3 and red_count == 0:
+                                overall, overall_color = "PROFIL PLUTÔT FAVORABLE", "#168653"
+                            else:
+                                overall, overall_color = "À SURVEILLER · PAS DE SIGNAL CLAIR", "#B7791F"
+                            st.markdown(
+                                f"<div style='padding:12px;border-radius:9px;background:{overall_color}12;"
+                                f"border:1px solid {overall_color};margin-bottom:10px'>"
+                                f"<div style='font-size:0.75rem;font-weight:700;color:{overall_color}'>LECTURE GLOBALE</div>"
+                                f"<div style='font-size:1.05rem;font-weight:800;color:{overall_color}'>{overall}</div>"
+                                f"<div style='font-size:0.8rem'>Synthèse de 4 familles d’indicateurs · ne remplace pas l’analyse du prix d’achat.</div></div>",
+                                unsafe_allow_html=True,
+                            )
+                            _signal("Valorisation", val_status, val_msg)
+                            _signal("Croissance", growth_status, growth_msg)
+                            _signal("Santé financière", health_status, health_msg)
+                            _signal("Risque / baisse", risk_status, risk_msg)
+                            if pd.notna(row.get("next_earnings")):
+                                st.caption(f"📅 Prochains résultats estimés : {pd.Timestamp(row['next_earnings']).strftime('%d/%m/%Y')}")
+                            st.caption("Repères simplifiés et seuils indicatifs, non comparables parfaitement entre secteurs. Les objectifs analystes ne sont pas des probabilités ; les données manquantes ou incohérentes ne sont pas considérées comme favorables.")
+                            with st.expander("Comprendre les indicateurs (facultatif)"):
+                                st.caption("Valorisation : P/E prévisionnel faible = prix plus raisonnable au regard des bénéfices attendus, mais le secteur et la croissance comptent. Croissance : évolution du chiffre d’affaires et des bénéfices. Santé financière : capacité à générer du cash et à supporter la dette. Risque : volatilité historique et scénario bas des analystes, qui ne constitue pas une perte maximale.")
+                                st.caption(f"Score analystes : {score:.1f}/100 · potentiel {float(row['return_score']):.1f}/60 · consensus {float(row['analyst_score']):.1f}/40. Ce score est un filtre distinct et ne garantit pas une hausse.")
                             if not market.get("error"):
-                                st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=145)
+                                st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=110)
                                 st.caption(f"Dernière séance : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
                             else:
                                 st.caption(market["error"])
-                            if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")):
-                                st.write(f"Consensus Buy / Strong Buy : {float(row['buy_share'])*100:.0f}% sur {int(row['ratings_total'])} recommandations.")
-                            st.markdown("**Décomposition du score**")
-                            st.write(f"Potentiel analystes : {float(row['return_score']):.1f}/60 · Consensus : {float(row['analyst_score']):.1f}/40 · Score total : {score:.1f}/100.")
-                            st.write("Le potentiel analystes compare l’objectif moyen à 12 mois au cours actuel : (objectif ÷ cours − 1) × 100. Cette hausse implicite est convertie en 0 à 60 points : −10 % ou moins = 0 point ; +30 % ou plus = 60 points ; interpolation linéaire entre les deux.")
-                            st.write("Le consensus vaut jusqu’à 40 points : part des recommandations Buy + Strong Buy × 40, pondérée par le nombre d’analystes (fiabilité plafonnée à 10 analystes). À 10 analystes ou plus, le facteur de fiabilité vaut 100 %.")
-                            st.write("Le seuil strict >70 combine donc potentiel de hausse et consensus ; il ne mesure pas directement la solidité financière, le risque de baisse ni la probabilité d’atteindre l’objectif.")
-                            st.write("À vérifier avant achat ou renforcement : valorisation, croissance, marges, dette, cash-flow, prévisions de la direction et date des prochains résultats.")
-                            if six_month is not None and six_month <= -15:
-                                st.warning("Correction marquée : elle peut offrir une marge de sécurité, mais peut aussi signaler une détérioration des fondamentaux.")
-                            elif six_month is not None and six_month < 0:
-                                st.info("Le titre recule sur six mois : comparer le mouvement du cours à celui des bénéfices et des prévisions.")
-                            else:
-                                st.info("Pas de correction significative sur six mois : éviter de payer une prime sans marge de sécurité.")
     with st.expander("Méthode de calcul du score et des projections"):
         st.write("Projection de cours : objectif moyen à 12 mois publié par les analystes, comparé au dernier cours disponible. Potentiel implicite = (objectif moyen ÷ cours actuel − 1) × 100. Ce n’est ni une prévision maison ni un rendement garanti ; l’objectif peut être révisé et n’intègre pas nécessairement dividendes, frais ou fiscalité.")
         st.write("Score sur 100 = composante potentiel (0–60) + composante consensus (0–40). Potentiel : ((potentiel implicite + 10) ÷ 40) × 60, borné entre 0 et 60. Consensus : part Buy + Strong Buy × 40 × min(nombre d’analystes ÷ 10, 1). Le score est calculé uniquement si cours, objectif et consensus/nombre d’analystes sont disponibles.")
