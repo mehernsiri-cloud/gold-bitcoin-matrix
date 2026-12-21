@@ -969,209 +969,136 @@ def render_alphabet_analysis() -> None:
     st.markdown("**Approche prudente :** si tu souhaites ouvrir une ligne, privilégier une entrée fractionnée en 2 ou 3 achats plutôt qu'un achat intégral immédiat, et définir à l'avance le montant maximal d'exposition directe + ETF. Ne pas renforcer automatiquement avant d'avoir vérifié les résultats et les dépenses 2027.")
 
 
+# Company context for a compact, sector-first equity shortlist.
+EQUITY_CONTEXT = {
+    "MSFT": ("Technology · Software & cloud", "United States", "Microsoft develops Windows, Office/Microsoft 365, Azure cloud and enterprise AI tools. Recurring software and cloud revenues support a diversified business model."),
+    "GOOGL": ("Communication services · Internet & cloud", "United States", "Alphabet owns Google Search, YouTube, Android and Google Cloud. Advertising remains a major cash engine while cloud and AI are growth drivers."),
+    "SAP": ("Technology · Enterprise software", "Germany", "SAP supplies ERP and business software used by large companies worldwide. Cloud migration and recurring subscriptions are key growth drivers."),
+    "V": ("Financials · Payments", "United States", "Visa operates a global card-payment network; it generally earns fees on payment volumes rather than lending directly to consumers."),
+    "DBK.DE": ("Financials · Banking", "Germany", "Deutsche Bank is a global bank focused on corporate banking, investment banking, private banking and asset management."),
+    "ALV.DE": ("Financials · Insurance", "Germany", "Allianz is a major insurer and asset manager, with property/casualty, life/health and investment-management activities."),
+    "CARL-B.CO": ("Consumer staples · Beverages", "Denmark", "Carlsberg brews and distributes beer and other beverages across Europe and Asia; brand strength and input costs influence margins."),
+    "NOVO-B.CO": ("Healthcare · Pharmaceuticals", "Denmark", "Novo Nordisk develops medicines for diabetes, obesity and other chronic diseases; product launches, capacity and competition matter."),
+    "LLY": ("Healthcare · Pharmaceuticals", "United States", "Eli Lilly develops medicines including treatments for diabetes, obesity, oncology and immunology; clinical execution and competition are important."),
+    "JNJ": ("Healthcare · Pharmaceuticals & medtech", "United States", "Johnson & Johnson combines innovative medicines with medical technology, giving it diversified healthcare exposure."),
+    "TSM": ("Technology · Semiconductor foundry", "Taiwan", "TSMC manufactures advanced chips designed by other companies. It is central to the global semiconductor supply chain, with geopolitical concentration risk."),
+    "AVGO": ("Technology · Semiconductors & software", "United States", "Broadcom supplies networking, connectivity and custom silicon, alongside enterprise infrastructure software."),
+    "AMD": ("Technology · Semiconductors", "United States", "AMD designs CPUs, GPUs and data-centre accelerators; growth depends on execution and competition in computing and AI."),
+    "AMZN": ("Consumer discretionary · E-commerce & cloud", "United States", "Amazon combines online retail, logistics, subscriptions and AWS cloud infrastructure; AWS is a major profit driver."),
+    "ORCL": ("Technology · Enterprise software & cloud", "United States", "Oracle sells databases, enterprise applications and cloud infrastructure, with a large installed base of corporate customers."),
+    "COST": ("Consumer staples · Retail", "United States", "Costco operates membership warehouses. Membership renewal and high sales volumes support its value-focused retail model."),
+    "WMT": ("Consumer staples · Retail", "United States", "Walmart is a global mass retailer with grocery, general merchandise, e-commerce and logistics operations."),
+    "KO": ("Consumer staples · Beverages", "United States", "Coca-Cola owns beverage brands and a global distribution system, with relatively defensive consumer demand."),
+    "SHEL": ("Energy · Integrated oil & gas", "United Kingdom", "Shell operates across oil, gas, LNG, trading and energy solutions; earnings remain sensitive to commodity prices and investment cycles."),
+    "NEE": ("Utilities · Electricity & renewables", "United States", "NextEra combines regulated electricity networks in Florida with large-scale renewable power development."),
+    "RTX": ("Industrials · Aerospace & defence", "United States", "RTX supplies aircraft engines, avionics, missiles and air-defence systems through its major aerospace and defence businesses."),
+    "AIR.PA": ("Industrials · Aerospace", "France", "Airbus manufactures commercial aircraft, helicopters and defence/aerospace systems; production rates and supply-chain execution are key."),
+    "MC.PA": ("Consumer discretionary · Luxury", "France", "LVMH owns luxury brands across fashion, leather goods, wines, jewellery and retail; demand in China and pricing power matter."),
+    "OR.PA": ("Consumer staples · Beauty", "France", "L’Oréal develops and sells cosmetics, skincare, haircare and fragrances across mass-market and premium channels."),
+}
+PORTFOLIO_SYMBOL_ALIASES = {
+    "TTE": "TTE.PA", "TTE.PA": "TTE.PA", "HO": "HO.PA", "HO.PA": "HO.PA",
+    "AI": "AI.PA", "AI.PA": "AI.PA", "O4JO": "O4JO.DE", "O4JO.DE": "O4JO.DE",
+    "ASML": "ASML", "VWCE": "VWCE", "XOM": "XOM", "FTAI": "FTAI",
+    "FRO": "FRO", "LMT": "LMT", "WELS": "WELS.PA", "XDWU": "XDWU.DE",
+}
+
+
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
-    st.caption("Univers élargi d’actions et d’ETF · 30+ actifs surveillés, classés selon les signaux publics disponibles.")
-
+    st.caption("Shortlist d’actions uniquement · score strictement supérieur à 70/100 · tes positions existantes sont exclues.")
     refresh_col, info_col = st.columns([1, 3])
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
     with info_col:
-        st.caption("Sources publiques Yahoo Finance / StockAnalysis · univers élargi · cache 6 h (vidé par Actualiser).")
+        st.caption("Yahoo Finance / StockAnalysis · cours et consensus publics · cache 6 h (vidé par Actualiser).")
     if refresh:
         _load_enrichment_data.clear()
+        _candidate_market_data.clear()
 
-    with st.spinner("Vérification des données de marché et des signaux analystes…"):
-        rows = [
-            _score_enrichment_candidate(candidate, _load_enrichment_data(candidate["symbol"]))
-            for candidate in ENRICHMENT_CANDIDATES
-        ]
-
+    held_symbols = {
+        PORTFOLIO_SYMBOL_ALIASES.get(str(p["symbol"]).upper(), str(p["symbol"]).upper())
+        for p in PORTFOLIO
+    }
+    # Exclude funds and all securities already held. Only individual shares remain.
+    candidates = [
+        c for c in ENRICHMENT_CANDIDATES
+        if c.get("type") == "Action"
+        and PORTFOLIO_SYMBOL_ALIASES.get(c["symbol"].upper(), c["symbol"].upper()) not in held_symbols
+    ]
+    with st.spinner("Analyse des cours, objectifs analystes et consensus…"):
+        rows = [_score_enrichment_candidate(c, _load_enrichment_data(c["symbol"])) for c in candidates]
     frame = pd.DataFrame(rows)
-    # A quote alone is not an investment signal. Hide empty cards rather than
-    # filling the dashboard with N/D values and zero institutional-holder counts.
-    def has_usable_signal(row):
-        has_target = pd.notna(row.get("expected_return"))
-        has_consensus = pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")) and row.get("ratings_total", 0) > 0
-        has_institutional = pd.notna(row.get("institutional_pct")) and pd.notna(row.get("holder_count")) and row.get("holder_count", 0) > 0
-        return bool(has_target or has_consensus or has_institutional)
-
-    usable = frame[frame.apply(has_usable_signal, axis=1)].copy()
-    ranked = usable[usable["score"].notna()].sort_values("score", ascending=False)
-    partial = usable[usable["score"].isna()].sort_values(
-        ["expected_return", "institutional_pct"], ascending=False, na_position="last"
-    )
-    usable = pd.concat([ranked, partial]).drop_duplicates(subset=["symbol"], keep="first")
-    complete_count = len(ranked)
-    hidden_count = len(frame) - len(usable)
-
+    qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
+    qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
+    excluded_held = len(ENRICHMENT_CANDIDATES) - len(candidates)
     st.markdown(
-        f"<div style='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px'>"
-        f"<span style='background:#E8F7EF;color:#167447;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700'>"
-        f"🟢 {complete_count} opportunité(s) avec score complet</span>"
-        f"<span style='background:#EEF3FC;color:#315A9B;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700'>"
-        f"🔵 {len(usable)-complete_count} candidat(s) avec signaux partiels</span>"
-        f"<span style='background:#F1F2F4;color:#59636E;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700'>"
-        f"⚪ {hidden_count} candidat(s) masqué(s) faute d’information exploitable</span></div>",
-        unsafe_allow_html=True,
+        f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · "
+        f"{len(candidates)} candidates analysées · {excluded_held} lignes déjà détenues / ETF exclus."
     )
+    if qualified.empty:
+        st.info("Aucune action ne dépasse actuellement 70/100 avec des données suffisantes. Le tableau reste volontairement vide plutôt que d’abaisser le seuil.")
+        with st.expander("Candidats proches du seuil ou données incomplètes"):
+            near = frame[frame["score"].notna()].sort_values("score", ascending=False).head(8)
+            if near.empty:
+                st.caption("Aucun score complet disponible sur les actions non détenues.")
+            else:
+                for _, r in near.iterrows():
+                    st.write(f"{r['name']} ({r['symbol']}) · {r['score']:.1f}/100")
+            st.caption("Un score absent signifie que cours/objectif analyste ou consensus ne sont pas suffisamment documentés.")
+        return
 
-    if usable.empty:
-        st.info(
-            "Aucune opportunité ne dispose actuellement de données suffisamment exploitables. "
-            "Les candidats sans objectif de cours, consensus vérifiable ni détention institutionnelle "
-            "documentée sont masqués : aucun cours isolé ni valeur N/D n’est présenté comme une opportunité."
-        )
-        with st.expander("Pourquoi aucun candidat n’est affiché ?"):
-            for _, row in frame.iterrows():
-                errors = row.get("errors") or []
-                reason = " · ".join(errors[:3]) if errors else str(row.get("status", "Signaux d’investissement indisponibles"))
-                st.write(f"**{row['name']} ({row['symbol']})** — {reason}")
-            st.caption(
-                "La couverture institutionnelle n’est pas toujours publiée pour les actions européennes. "
-                "Les ETF UCITS ne disposent généralement pas d’un consensus analystes comparable à celui d’une action. "
-                "Ces absences ne sont pas remplacées par des zéros."
-            )
-    else:
-        # Two-column opportunity gadgets. Missing metrics are omitted completely.
-        for offset in range(0, len(usable), 2):
-            cols = st.columns(2, gap="medium")
-            for col, (_, row) in zip(cols, usable.iloc[offset:offset + 2].iterrows()):
-                with col:
-                    with st.container(border=True):
-                        accent = row.get("color", "#64748b")
-                        score = row.get("score")
-                        score_text = f"{score:.1f}/100" if pd.notna(score) else "Signaux partiels"
-                        score_color = "#168653" if pd.notna(score) and score >= 70 else "#B7791F" if pd.notna(score) else "#64748b"
-                        st.markdown(
-                            f"<div style='background:linear-gradient(110deg,{accent}16,#ffffff 72%);"
-                            f"border:1px solid {accent}55;border-left:5px solid {accent};border-radius:13px;"
-                            f"padding:13px 14px 10px;margin:3px 0 8px'>"
-                            f"<div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'>"
-                            f"<div><div style='font-size:11px;color:#64748b;font-weight:700'>{row['type']} · {row['symbol']}</div>"
-                            f"<div style='font-size:17px;font-weight:750;color:#182230;margin-top:3px'>{row['name']}</div>"
-                            f"<div style='font-size:11px;color:#64748b;margin-top:2px'>{row['theme']}</div></div>"
-                            f"<div style='background:{score_color}18;color:{score_color};padding:6px 9px;border-radius:9px;"
-                            f"font-size:13px;font-weight:800;white-space:nowrap'>{score_text}</div></div></div>",
-                            unsafe_allow_html=True,
-                        )
-
-                        reason = row.get("reason")
-                        if reason:
-                            st.markdown(
-                                f"<div style='font-size:12px;line-height:1.45;color:#344054;"
-                                f"background:#F7F9FC;border-left:3px solid {accent};"
-                                f"padding:8px 10px;border-radius:5px;margin:2px 0 9px'>"
-                                f"<b>Pourquoi cette valeur est suivie :</b> {html.escape(str(reason))}</div>",
-                                unsafe_allow_html=True,
-                            )
-
-                        metrics = []
-                        if pd.notna(row.get("expected_return")):
-                            price = row.get("price")
-                            target = row.get("target")
-                            detail = f"Cours {price:.2f} · objectif moyen {target:.2f}" if pd.notna(price) and pd.notna(target) else "Objectif moyen des analystes"
-                            metrics.append(("Potentiel 12 mois", f"{row['expected_return']:+.1f} %", "#4776C8", detail))
-                        if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")) and row.get("ratings_total", 0) > 0:
-                            metrics.append(("Buy / Strong Buy", f"{row['buy_share']*100:.0f} %", "#168C87", f"{int(row['ratings_total'])} recommandations"))
-                        elif row.get("consensus_label"):
-                            analyst_count = int(row.get("opinions") or 0)
-                            metrics.append(("Consensus analystes", str(row["consensus_label"]), "#168C87", f"{analyst_count} analystes · {row.get('analyst_source') or 'source publique'}"))
-                        if pd.notna(row.get("institutional_pct")) and pd.notna(row.get("holder_count")) and row.get("holder_count", 0) > 0:
-                            metrics.append(("Détention institutionnelle", f"{row['institutional_pct']*100:.0f} %", "#7656B5", f"{int(row['holder_count'])} détenteurs déclarés"))
-
-                        metric_cols = st.columns(len(metrics))
-                        for metric_col, (label, value, color, detail) in zip(metric_cols, metrics):
-                            metric_col.markdown(_gadget_metric(label, value, color, detail), unsafe_allow_html=True)
-
-                        if pd.notna(score):
-                            st.progress(min(1.0, max(0.0, float(score) / 100.0)), text=f"Score complet · {score:.1f}/100")
-                        else:
-                            st.caption("Score non calculé : objectif de cours ou consensus vérifiable indisponible.")
-                        if row.get("type") == "Action":
-                            with st.expander(f"🔎 Analyse détaillée · {row['name']} ({row['symbol']})"):
-                                if row["symbol"] == "GOOGL":
-                                    render_alphabet_analysis()
-                                else:
-                                    st.caption("Cours ajustés et performances calculés à partir de Yahoo Finance · cache 1 heure.")
-                                    market = _candidate_market_data(row["symbol"])
-                                    if market.get("error"):
-                                        st.warning(market["error"])
-                                    else:
-                                        ma, mb, mc, md = st.columns(4)
-                                        ma.metric("Cours indicatif", f"{market['price']:,.2f}")
-                                        mb.metric("Performance 6 mois", f"{market['change_6m']:+.1f} %")
-                                        mc.metric("Performance 1 mois", f"{market['change_1m']:+.1f} %")
-                                        md.metric("Écart au plus haut 52 sem.", f"{market['drawdown_high']:.1f} %")
-                                        st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=180)
-                                        st.caption(f"Dernière séance : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · plus haut 52 semaines : {market['high_52w']:,.2f}.")
-                                    st.markdown("**Thèse d’investissement / fondamentaux**")
-                                    st.write(row.get("reason") or "Aucune thèse fondamentale suffisamment documentée.")
-                                    held = next((float(p["value_eur"]) for p in PORTFOLIO if p["symbol"] == row["symbol"]), 0.0)
-                                    st.metric("Exposition directe actuelle", f"{held:.2f} €", f"{held / PORTFOLIO_TOTAL_EUR * 100:.2f} % du portefeuille")
-                                    if row["symbol"] == "ASML":
-                                        # VWCE: ASML weight 0.66%, holdings snapshot dated 30 Sep 2026.
-                                        # EWSP tracks the S&P 500 Equal Weight; ASML is Dutch-domiciled
-                                        # and is not eligible for the S&P 500's US-company universe.
-                                        vwce_value = next((float(p["value_eur"]) for p in PORTFOLIO if p["symbol"] == "VWCE"), 0.0)
-                                        ewsp_value = next((float(p["value_eur"]) for p in PORTFOLIO if p["symbol"] == "O4JO"), 0.0)
-                                        vwce_weight = 0.0066
-                                        vwce_exposure = vwce_value * vwce_weight
-                                        ewsp_exposure = 0.0
-                                        total_indirect = vwce_exposure + ewsp_exposure
-                                        st.markdown("#### Ton exposition actuelle à ASML")
-                                        total_asml_exposure = held + total_indirect
-                                        exp_a, exp_b, exp_c = st.columns(3)
-                                        exp_a.metric("Via VWCE", f"{vwce_exposure:.2f} €", f"{vwce_weight*100:.2f} % du fonds")
-                                        exp_b.metric("Via EWSP", f"{ewsp_exposure:.2f} €", "pas de ligne ASML dans le S&P 500")
-                                        exp_c.metric("Exposition totale estimée", f"≈ {total_asml_exposure:.2f} €", f"{total_asml_exposure/float(PORTFOLIO_TOTAL_EUR)*100:.2f} % du portefeuille")
-                                        st.caption(
-                                            "Exposition totale = position directe ASML + exposition indirecte via ETF. "
-                                            "VWCE : pondération ASML de 0,66 %, dernière composition identifiée au 30/09/2026 ; "
-                                            "à actualiser avec le prochain fichier de positions Vanguard. "
-                                            "EWSP : 0 € ; ASML est domiciliée aux Pays-Bas, tandis que le S&P 500 retient des sociétés "
-                                            "américaines. Montants calculés sur les valeurs du portefeuille communiquées, pas sur un inventaire broker en temps réel."
-                                        )
-                                    if pd.notna(row.get("expected_return")):
-                                        st.metric("Potentiel indicatif 12 mois", f"{float(row['expected_return']):+.1f} %", "objectif moyen analystes")
-                                    if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")) and float(row.get("ratings_total") or 0) > 0:
-                                        st.caption(f"Consensus : {float(row['buy_share'])*100:.0f} % Buy / Strong Buy sur {int(row['ratings_total'])} recommandations. Indicateur secondaire, pas un signal d’achat autonome.")
-                                    st.markdown("**À vérifier avant achat**")
-                                    st.write("Valorisation au cours actuel, trajectoire des marges et du cash-flow, endettement, dernières perspectives de la direction et date des prochains résultats. Les données non disponibles ne sont pas inventées.")
-                                    if not market.get("error") and market["change_6m"] <= -15:
-                                        st.warning("Correction importante : elle justifie une analyse approfondie, mais ne constitue pas à elle seule un signal d’achat. Privilégier une entrée fractionnée si les fondamentaux restent solides.")
-                                    elif not market.get("error") and market["change_6m"] < 0:
-                                        st.info("Le titre recule sur six mois : distinguer correction de marché et dégradation durable des fondamentaux.")
-                                    elif not market.get("error"):
-                                        st.info("Le titre progresse sur six mois : éviter de poursuivre le cours sans comparer valorisation, croissance et risques.")
-
-                        if row.get("errors"):
-                            with st.expander(f"Sources à vérifier · {row['symbol']}"):
-                                st.caption(" · ".join(row["errors"][:5]))
-
-    if complete_count:
-        best = ranked.iloc[0]
-        st.success(f"Meilleur score vérifiable : {best['name']} · {best['score']:.1f}/100.")
-        with st.expander("Classement des opportunités complètes"):
-            for rank, (_, row) in enumerate(ranked.iterrows(), start=1):
-                st.write(f"**{rank}. {row['name']} ({row['symbol']}) — {row['score']:.1f}/100**")
-
-    with st.expander("Méthode de notation et limites"):
-        st.write(
-            "Score /100 : potentiel de rendement relatif au repère S&P 500 (50 points), "
-            "part des recommandations Buy / Strong Buy et profondeur de couverture (30 points), "
-            "détention institutionnelle déclarée (20 points). Le score global n’est calculé que si les trois piliers sont renseignés."
-        )
-        st.write(
-            "Les cartes sans signal exploitable sont volontairement masquées. Une donnée absente n’est jamais assimilée à zéro. "
-            "La détention institutionnelle déclarée n’est pas un flux d’achats récents, peut être publiée avec retard et n’est plus un critère éliminatoire. "
-            "Les ETF UCITS sont évalués séparément lorsque les données de fonds pertinentes sont disponibles ; "
-            "un consensus d’action ne leur est pas artificiellement attribué."
-        )
-        st.caption(
-            "Univers de surveillance, pas une recommandation personnalisée. Avant achat : vérifier le KID PRIIPs, "
-            "les frais, la liquidité, la devise, la réplication et l’éligibilité chez le courtier."
-        )
+    # Compact, sector-grouped shortlist; market history is loaded only for qualifying shares.
+    qualified["sector"] = qualified["symbol"].map(lambda s: EQUITY_CONTEXT.get(s, ("Other", "", ""))[0].split(" · ")[0])
+    sector_order = sorted(qualified["sector"].dropna().unique())
+    for sector in sector_order:
+        group = qualified[qualified["sector"] == sector]
+        st.markdown(f"#### {sector} · {len(group)}")
+        for _, row in group.iterrows():
+            context = EQUITY_CONTEXT.get(row["symbol"], ("Secteur à confirmer", "Pays à confirmer", row.get("reason", "")))
+            sector_detail, country, description = context
+            market = _candidate_market_data(row["symbol"])
+            score = float(row["score"])
+            upside = row.get("expected_return")
+            six_month = market.get("change_6m") if not market.get("error") else None
+            drawdown = market.get("drawdown_high") if not market.get("error") else None
+            # Entry watch is a checklist, not an automatic buy instruction.
+            entry_label = "Correction à étudier" if six_month is not None and six_month <= -15 else "Repli modéré" if six_month is not None and six_month < 0 else "Pas de décote 6 mois"
+            with st.container(border=True):
+                left, right = st.columns([3, 1])
+                with left:
+                    st.markdown(f"**{row['name']} ({row['symbol']})**")
+                    st.caption(f"{sector_detail} · {country}")
+                    st.write(description)
+                    st.caption(f"Thèse suivie : {row.get('reason') or 'À documenter davantage.'}")
+                with right:
+                    st.metric("Score", f"{score:.1f}/100")
+                    if pd.notna(upside):
+                        st.metric("Potentiel analystes", f"{float(upside):+.1f}%")
+                m1, m2, m3 = st.columns(3)
+                m1.metric("Performance 6 mois", f"{six_month:+.1f}%" if six_month is not None else "N/D")
+                m2.metric("Écart au plus haut 52 sem.", f"{drawdown:.1f}%" if drawdown is not None else "N/D")
+                m3.metric("Lecture entrée", entry_label)
+                with st.expander(f"Comprendre le dossier · {row['symbol']}"):
+                    if not market.get("error"):
+                        st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=150)
+                        st.caption(f"Dernière séance disponible : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
+                    else:
+                        st.caption(market["error"])
+                    if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")):
+                        st.write(f"Consensus Buy / Strong Buy : {float(row['buy_share'])*100:.0f}% sur {int(row['ratings_total'])} recommandations.")
+                    st.write("**Points à vérifier avant une entrée :** valorisation actuelle, évolution du chiffre d’affaires et du cash-flow, dette, marges, dernières prévisions de la direction et date des prochains résultats.")
+                    if six_month is not None and six_month <= -15:
+                        st.warning("Baisse marquée : elle peut créer un point d’entrée, mais aussi refléter une détérioration des perspectives. Vérifier les fondamentaux avant d’agir.")
+                    elif six_month is not None and six_month < 0:
+                        st.info("Le titre est en repli sur six mois. Comparer cette baisse à l’évolution des bénéfices et des prévisions.")
+                    else:
+                        st.info("Pas de correction significative sur six mois : éviter de payer une prime sans marge de sécurité.")
+    with st.expander("Méthode et limites du score"):
+        st.write("Le score combine le potentiel implicite de l’objectif moyen des analystes et la part Buy / Strong Buy, pondérée par le nombre d’analystes. Il mesure un signal de marché, pas la qualité intrinsèque complète de l’entreprise ni la probabilité de gain.")
+        st.write("Le filtre est strict : score >70/100, actions individuelles uniquement, exclusion des titres déjà présents dans le portefeuille. Les ETF sont volontairement retirés de cette shortlist.")
+        st.write("Une forte baisse sur six mois sert à repérer un dossier à étudier, pas à déclencher automatiquement un achat. Les cours et objectifs analystes peuvent être incomplets, retardés ou exprimés dans des devises différentes.")
+        st.caption("Univers de surveillance prédéfini, non exhaustif. Les données gratuites ne permettent pas de scanner toutes les actions mondiales en temps réel.")
 
 def render_financial_intelligence_dashboard() -> None:
     render_portfolio_enrichment()
