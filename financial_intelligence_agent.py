@@ -580,6 +580,28 @@ ENRICHMENT_CANDIDATES = [
     {"symbol": "CARL-B.CO", "name": "Carlsberg", "type": "Action", "theme": "Biens de consommation", "color": "#D49A28", "reason": "T3 2026 : chiffre d'affaires organique +3 %, catégories de croissance en volume +5 % et boissons sans alcool +11 % ; la faiblesse de l'Asie (-6,7 % en volume) reste un risque."},
     {"symbol": "EUNI.L", "name": "iShares MSCI Emerging Markets Small Cap UCITS ETF", "type": "ETF UCITS", "theme": "Marchés émergents", "color": "#7656B5", "reason": "L'ETF répartit l'exposition sur 1 783 petites capitalisations émergentes ; ses dix premières lignes pèsent 4,77 %, mais les frais de 0,74 % et le poids de Taïwan (26,46 %) comptent."},
     {"symbol": "XDJP.DE", "name": "Xtrackers Nikkei 225 UCITS ETF", "type": "ETF UCITS", "theme": "Japon", "color": "#C44E62", "reason": "L'ETF donne accès à 225 grandes sociétés japonaises, notamment dans les semi-conducteurs et l'automatisation ; attention, ses dix premières lignes représentent 47,09 % du portefeuille."},
+
+    {"symbol":"NOVO-B.CO","name":"Novo Nordisk","type":"Action","theme":"Santé","color":"#168C87","reason":"Pharmacie et traitements métaboliques ; concurrence à surveiller."},
+    {"symbol":"LLY","name":"Eli Lilly","type":"Action","theme":"Santé","color":"#168C87","reason":"Traitements métaboliques ; valorisation et concurrence à surveiller."},
+    {"symbol":"JNJ","name":"Johnson & Johnson","type":"Action","theme":"Santé défensive","color":"#168C87","reason":"Activités diversifiées en santé."},
+    {"symbol":"TSM","name":"TSMC","type":"Action","theme":"Semi-conducteurs","color":"#7656B5","reason":"Fonderie avancée au cœur de la chaîne des puces."},
+    {"symbol":"AVGO","name":"Broadcom","type":"Action","theme":"Semi-conducteurs · logiciels","color":"#7656B5","reason":"Semi-conducteurs réseau et logiciels d'infrastructure."},
+    {"symbol":"AMD","name":"AMD","type":"Action","theme":"Semi-conducteurs · IA","color":"#7656B5","reason":"Processeurs et accélérateurs ; concurrence élevée."},
+    {"symbol":"AMZN","name":"Amazon","type":"Action","theme":"E-commerce · cloud","color":"#4776C8","reason":"AWS et commerce en ligne."},
+    {"symbol":"ORCL","name":"Oracle","type":"Action","theme":"Logiciels · cloud","color":"#4776C8","reason":"Logiciels d'entreprise et infrastructure cloud."},
+    {"symbol":"COST","name":"Costco","type":"Action","theme":"Distribution défensive","color":"#D49A28","reason":"Distribution à adhésion ; valorisation à surveiller."},
+    {"symbol":"WMT","name":"Walmart","type":"Action","theme":"Distribution défensive","color":"#D49A28","reason":"Distribution alimentaire et omnicanale."},
+    {"symbol":"KO","name":"Coca-Cola","type":"Action","theme":"Consommation défensive","color":"#D49A28","reason":"Marques mondiales et demande résiliente."},
+    {"symbol":"XOM","name":"Exxon Mobil","type":"Action","theme":"Énergie · pétrole","color":"#B7791F","reason":"Production et raffinage ; sensibilité au pétrole."},
+    {"symbol":"TTE.PA","name":"TotalEnergies","type":"Action","theme":"Énergie diversifiée","color":"#B7791F","reason":"Pétrole, gaz, GNL et électricité."},
+    {"symbol":"SHEL","name":"Shell","type":"Action","theme":"Énergie · GNL","color":"#B7791F","reason":"Gaz naturel liquéfié et production énergétique."},
+    {"symbol":"NEE","name":"NextEra Energy","type":"Action","theme":"Utilities · renouvelables","color":"#168C87","reason":"Réseaux électriques et renouvelables ; sensibilité aux taux."},
+    {"symbol":"RTX","name":"RTX","type":"Action","theme":"Défense · aéronautique","color":"#4776C8","reason":"Défense et systèmes aéronautiques."},
+    {"symbol":"AIR.PA","name":"Airbus","type":"Action","theme":"Aéronautique","color":"#4776C8","reason":"Carnets de commandes aéronautiques ; risques industriels."},
+    {"symbol":"MC.PA","name":"LVMH","type":"Action","theme":"Luxe","color":"#C44E62","reason":"Marques mondiales ; sensibilité à la demande haut de gamme."},
+    {"symbol":"OR.PA","name":"L'Oréal","type":"Action","theme":"Consommation · beauté","color":"#D49A28","reason":"Marques mondiales et diversification géographique."},
+    {"symbol":"IWDA.AS","name":"iShares Core MSCI World","type":"ETF UCITS","theme":"Actions mondiales","color":"#7656B5","reason":"Exposition large aux marchés développés."},
+    {"symbol":"EIMI.L","name":"iShares Core MSCI EM IMI","type":"ETF UCITS","theme":"Marchés émergents","color":"#7656B5","reason":"Exposition large aux marchés émergents."},
 ]
 SP500_REFERENCE_RETURN = 17.0
 SP500_REFERENCE_LABEL = "Goldman Sachs · prévision S&P 500 d'environ +17 % jusqu'à fin 2027 (17/11/2026)"
@@ -949,13 +971,13 @@ def render_alphabet_analysis() -> None:
 
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
-    st.caption("Univers élargi d’actions et d’ETF · sélection finale orientée diversification du portefeuille.")
+    st.caption("Univers élargi d’actions et d’ETF · 30+ actifs surveillés, classés selon les signaux publics disponibles.")
 
     refresh_col, info_col = st.columns([1, 3])
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
     with info_col:
-        st.caption("Sources : Yahoo Finance puis StockAnalysis / S&P Global pour les actions US · cache 6 h.")
+        st.caption("Sources publiques Yahoo Finance / StockAnalysis · univers élargi · cache 6 h (vidé par Actualiser).")
     if refresh:
         _load_enrichment_data.clear()
 
@@ -976,6 +998,10 @@ def render_portfolio_enrichment() -> None:
 
     usable = frame[frame.apply(has_usable_signal, axis=1)].copy()
     ranked = usable[usable["score"].notna()].sort_values("score", ascending=False)
+    partial = usable[usable["score"].isna()].sort_values(
+        ["expected_return", "institutional_pct"], ascending=False, na_position="last"
+    )
+    usable = pd.concat([ranked, partial]).drop_duplicates(subset=["symbol"], keep="first")
     complete_count = len(ranked)
     hidden_count = len(frame) - len(usable)
 
