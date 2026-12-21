@@ -633,7 +633,14 @@ def _load_enrichment_data(symbol: str) -> dict:
         "price": None, "target": None, "expected_return": None, "opinions": None,
         "strong_buy": None, "buy": None, "hold": None, "sell": None, "strong_sell": None,
         "ratings_total": None, "buy_share": None, "holder_count": None,
-        "institutional_pct": None, "consensus_label": None, "analyst_source": None, "price_source": None, "errors": [],
+        "institutional_pct": None, "consensus_label": None, "analyst_source": None, "price_source": None,
+        "trailing_pe": None, "forward_pe": None, "price_to_book": None, "ev_to_ebitda": None,
+        "revenue_growth": None, "earnings_growth": None, "profit_margin": None, "operating_margin": None,
+        "return_on_equity": None, "debt_to_equity": None, "total_debt": None, "total_cash": None,
+        "free_cashflow": None, "operating_cashflow": None, "current_ratio": None, "beta": None,
+        "fifty_two_week_low": None, "fifty_two_week_high": None,
+        "target_low": None, "target_high": None, "next_earnings": None,
+        "errors": [],
     }
     try:
         import yfinance as yf
@@ -655,7 +662,34 @@ def _load_enrichment_data(symbol: str) -> dict:
     result["price"] = _first_valid(info, ("currentPrice", "regularMarketPrice", "navPrice"))
     result["target"] = _first_valid(info, ("targetMeanPrice",))
     result["opinions"] = _first_valid(info, ("numberOfAnalystOpinions",))
+    # Fundamental quality, valuation and balance-sheet indicators (Yahoo Finance).
+    for output, key in {
+        "trailing_pe": "trailingPE", "forward_pe": "forwardPE", "price_to_book": "priceToBook",
+        "ev_to_ebitda": "enterpriseToEbitda", "revenue_growth": "revenueGrowth",
+        "earnings_growth": "earningsGrowth", "profit_margin": "profitMargins",
+        "operating_margin": "operatingMargins", "return_on_equity": "returnOnEquity",
+        "debt_to_equity": "debtToEquity", "total_debt": "totalDebt", "total_cash": "totalCash",
+        "free_cashflow": "freeCashflow", "operating_cashflow": "operatingCashflow",
+        "current_ratio": "currentRatio", "beta": "beta",
+        "fifty_two_week_low": "fiftyTwoWeekLow", "fifty_two_week_high": "fiftyTwoWeekHigh",
+        "target_low": "targetLowPrice", "target_high": "targetHighPrice",
+    }.items():
+        result[output] = _as_number(info.get(key))
     result["institutional_pct"] = _as_number(info.get("heldPercentInstitutions"))
+    try:
+        calendar = ticker.calendar
+        if isinstance(calendar, dict):
+            earnings = calendar.get("Earnings Date")
+            if earnings is not None:
+                if isinstance(earnings, (list, tuple, pd.Series)) and len(earnings):
+                    earnings = earnings[0]
+                result["next_earnings"] = pd.to_datetime(earnings, errors="coerce")
+        elif isinstance(calendar, pd.DataFrame) and not calendar.empty and "Earnings Date" in calendar.index:
+            earnings = calendar.loc["Earnings Date"].dropna()
+            if not earnings.empty:
+                result["next_earnings"] = pd.to_datetime(earnings.iloc[0], errors="coerce")
+    except Exception as exc:
+        result["errors"].append(f"Calendrier résultats : {type(exc).__name__}")
     if result["institutional_pct"] is not None:
         result["institutional_pct"] = max(0.0, min(1.0, result["institutional_pct"]))
 
@@ -1152,6 +1186,39 @@ def render_portfolio_enrichment() -> None:
                             st.caption("Aucune présence identifiée dans les principales positions publiées des ETF détenus (cela ne garantit pas une exposition nulle : les petites lignes peuvent ne pas être publiées).")
                         st.metric("Exposition totale identifiée", f"{total_exposure:.2f} €", f"{total_exposure / PORTFOLIO_TOTAL_EUR * 100:.2f}% du portefeuille")
                         with st.expander(f"Analyse du point d’entrée · {row['symbol']}"):
+                            st.markdown("**1. Valorisation**")
+                            v1, v2, v3 = st.columns(3)
+                            v1.metric("P/E historique", f"{row['trailing_pe']:.1f}x" if pd.notna(row.get("trailing_pe")) else "N/D")
+                            v2.metric("P/E prévisionnel", f"{row['forward_pe']:.1f}x" if pd.notna(row.get("forward_pe")) else "N/D")
+                            v3.metric("Valeur / EBITDA", f"{row['ev_to_ebitda']:.1f}x" if pd.notna(row.get("ev_to_ebitda")) else "N/D")
+                            st.caption(f"Price / Book : {row['price_to_book']:.1f}x" if pd.notna(row.get("price_to_book")) else "Price / Book : N/D")
+                            st.markdown("**2. Croissance et rentabilité**")
+                            g1, g2, g3 = st.columns(3)
+                            g1.metric("Croissance CA", f"{row['revenue_growth']*100:+.1f}%" if pd.notna(row.get("revenue_growth")) else "N/D")
+                            g2.metric("Croissance bénéfices", f"{row['earnings_growth']*100:+.1f}%" if pd.notna(row.get("earnings_growth")) else "N/D")
+                            g3.metric("Marge nette", f"{row['profit_margin']*100:.1f}%" if pd.notna(row.get("profit_margin")) else "N/D")
+                            g4, g5 = st.columns(2)
+                            g4.metric("Marge opérationnelle", f"{row['operating_margin']*100:.1f}%" if pd.notna(row.get("operating_margin")) else "N/D")
+                            g5.metric("ROE", f"{row['return_on_equity']*100:.1f}%" if pd.notna(row.get("return_on_equity")) else "N/D")
+                            st.markdown("**3. Dette, liquidité et génération de trésorerie**")
+                            b1, b2, b3 = st.columns(3)
+                            b1.metric("Dette / capitaux propres", f"{row['debt_to_equity']:.1f}%" if pd.notna(row.get("debt_to_equity")) else "N/D")
+                            b2.metric("Dette totale", f"{row['total_debt']/1e9:.2f} Md" if pd.notna(row.get("total_debt")) else "N/D")
+                            b3.metric("Trésorerie", f"{row['total_cash']/1e9:.2f} Md" if pd.notna(row.get("total_cash")) else "N/D")
+                            f1, f2 = st.columns(2)
+                            f1.metric("Free cash-flow", f"{row['free_cashflow']/1e9:.2f} Md" if pd.notna(row.get("free_cashflow")) else "N/D")
+                            f2.metric("Cash-flow opérationnel", f"{row['operating_cashflow']/1e9:.2f} Md" if pd.notna(row.get("operating_cashflow")) else "N/D")
+                            st.caption(f"Ratio de liquidité générale : {row['current_ratio']:.2f}x" if pd.notna(row.get("current_ratio")) else "Ratio de liquidité générale : N/D")
+                            st.markdown("**4. Risque de baisse et dispersion des objectifs**")
+                            r1, r2, r3 = st.columns(3)
+                            r1.metric("Beta 5 ans", f"{row['beta']:.2f}" if pd.notna(row.get("beta")) else "N/D")
+                            r2.metric("Objectif analyste bas", f"{row['target_low']:,.2f}" if pd.notna(row.get("target_low")) else "N/D")
+                            r3.metric("Objectif analyste haut", f"{row['target_high']:,.2f}" if pd.notna(row.get("target_high")) else "N/D")
+                            if pd.notna(row.get("next_earnings")):
+                                st.caption(f"Prochaine publication estimée : {pd.Timestamp(row['next_earnings']).strftime('%d/%m/%Y')}")
+                            else:
+                                st.caption("Date des prochains résultats : non communiquée par la source.")
+                            st.caption("La direction / guidance : les prévisions chiffrées de la direction ne sont pas fournies de façon homogène par cette source. À défaut, consulter le dernier communiqué et la présentation de résultats ; ne pas assimiler l’objectif des analystes à la guidance de la direction.")
                             if not market.get("error"):
                                 st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=145)
                                 st.caption(f"Dernière séance : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
@@ -1176,6 +1243,8 @@ def render_portfolio_enrichment() -> None:
         st.write("Score sur 100 = composante potentiel (0–60) + composante consensus (0–40). Potentiel : ((potentiel implicite + 10) ÷ 40) × 60, borné entre 0 et 60. Consensus : part Buy + Strong Buy × 40 × min(nombre d’analystes ÷ 10, 1). Le score est calculé uniquement si cours, objectif et consensus/nombre d’analystes sont disponibles.")
         st.write("Exemple : objectif à +20 % = 45/60 ; 70 % de recommandations Buy/Strong Buy avec au moins 10 analystes = 28/40 ; score = 73/100, donc éligible. Le seuil reste strictement supérieur à 70.")
         st.write("La performance 6 mois et l’écart au plus haut 52 semaines proviennent des cours ajustés Yahoo Finance ; ils décrivent le passé et ne sont pas ajoutés au score.")
+        st.write("Les fiches affichent désormais des indicateurs de valorisation (P/E, P/E prévisionnel, EV/EBITDA, P/B), de croissance (chiffre d’affaires et bénéfices), de rentabilité (marges, ROE), de bilan (dette, trésorerie, ratio de liquidité), de cash-flow (FCF et flux opérationnel), de risque (beta, distance au plus haut) et de dispersion des objectifs analystes. Ces champs proviennent de Yahoo Finance et peuvent être incomplets ou décalés selon les marchés.")
+        st.write("Le beta mesure la volatilité historique relative au marché, pas une perte maximale ni un risque de baisse garanti. La fourchette d’objectifs bas/haut mesure la dispersion des analystes, pas un intervalle de confiance statistique. La guidance de la direction et la date des résultats sont affichées seulement lorsqu’une donnée fiable est disponible ; sinon elles sont signalées comme indisponibles.")
         st.write("Le score ne mesure pas directement la qualité financière, la valorisation intrinsèque, le risque de baisse ou la probabilité que l’objectif soit atteint. Il sert à filtrer, pas à déclencher un achat.")
         st.write("Les actions déjà détenues sont conservées dans la liste si elles dépassent le seuil : elles sont identifiées comme pistes de renforcement, avec exposition directe et indirecte affichée. Cela ne constitue pas une instruction d’achat.")
         st.write("L’exposition indirecte est calculée à partir des principales positions retournées par Yahoo Finance pour VWCE, WELS, XDWU et O4JO. Les poids absents ou les positions hors top holdings ne sont pas inventés ; l’exposition affichée peut donc être partielle.")
