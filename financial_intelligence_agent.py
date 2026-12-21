@@ -1062,7 +1062,7 @@ def _candidate_etf_exposure(symbol: str, holdings: dict) -> list:
 
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
-    st.caption("Actions avec score strictement supérieur à 70/100 · positions déjà détenues exclues des recommandations.")
+    st.caption("Actions avec score strictement supérieur à 70/100 · les lignes déjà détenues restent visibles lorsqu’un renforcement répond aux critères.")
     refresh_col, info_col = st.columns([1, 3])
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
@@ -1077,18 +1077,20 @@ def render_portfolio_enrichment() -> None:
         PORTFOLIO_SYMBOL_ALIASES.get(str(p["symbol"]).upper(), str(p["symbol"]).upper())
         for p in PORTFOLIO
     }
-    candidates = [
-        c for c in ENRICHMENT_CANDIDATES
-        if c.get("type") == "Action"
-        and PORTFOLIO_SYMBOL_ALIASES.get(c["symbol"].upper(), c["symbol"].upper()) not in held_symbols
-    ]
+    # Keep owned individual shares in the shortlist: a high score can justify
+    # reviewing an additional purchase, but never triggers an automatic buy.
+    candidates = [c for c in ENRICHMENT_CANDIDATES if c.get("type") == "Action"]
     with st.spinner("Analyse des cours, objectifs analystes et consensus…"):
         rows = [_score_enrichment_candidate(c, _load_enrichment_data(c["symbol"])) for c in candidates]
     frame = pd.DataFrame(rows)
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
-    excluded_held = len(ENRICHMENT_CANDIDATES) - len(candidates)
-    st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} candidates analysées · {excluded_held} lignes déjà détenues / ETF exclus.")
+    excluded_non_equities = sum(1 for c in ENRICHMENT_CANDIDATES if c.get("type") != "Action")
+    held_qualified = sum(
+        1 for symbol in qualified["symbol"]
+        if PORTFOLIO_SYMBOL_ALIASES.get(str(symbol).upper(), str(symbol).upper()) in held_symbols
+    )
+    st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} actions analysées · {held_qualified} ligne(s) détenue(s) à réexaminer · {excluded_non_equities} ETF exclus.")
     if qualified.empty:
         st.info("Aucune action ne dépasse actuellement 70/100 avec des données suffisantes. Le seuil n’est pas abaissé automatiquement.")
         return
@@ -1107,6 +1109,7 @@ def render_portfolio_enrichment() -> None:
                     sector_detail, country, description = context
                     accent = row.get("color", "#4776C8")
                     score = float(row["score"])
+                    is_owned = PORTFOLIO_SYMBOL_ALIASES.get(str(row["symbol"]).upper(), str(row["symbol"]).upper()) in held_symbols
                     market = _candidate_market_data(row["symbol"])
                     six_month = market.get("change_6m") if not market.get("error") else None
                     drawdown = market.get("drawdown_high") if not market.get("error") else None
@@ -1123,6 +1126,7 @@ def render_portfolio_enrichment() -> None:
                             f"padding:10px 12px;margin-bottom:8px'>"
                             f"<div style='display:flex;justify-content:space-between;align-items:center;gap:8px'>"
                             f"<div><div style='font-size:10px;font-weight:700;color:{accent}'>{html.escape(sector_detail)} · {html.escape(country)}</div>"
+                            f"<div style='font-size:10px;font-weight:700;color:{'#B7791F' if is_owned else '#23845B'}'>{'DÉJÀ EN PORTEFEUILLE · RENFORCEMENT À ÉTUDIER' if is_owned else 'NOUVELLE LIGNE POTENTIELLE'}</div>"
                             f"<div style='font-size:16px;font-weight:800;color:#172033'>{html.escape(str(row['name']))}</div>"
                             f"<div style='font-size:10px;color:#667085'>{html.escape(str(row['symbol']))}</div></div>"
                             f"<div style='background:{accent};color:white;padding:6px 9px;border-radius:8px;font-size:13px;font-weight:800;white-space:nowrap'>{score:.1f}/100</div>"
@@ -1132,7 +1136,8 @@ def render_portfolio_enrichment() -> None:
                         st.write(description)
                         st.caption(f"**Pourquoi la suivre :** {row.get('reason') or 'Thèse à documenter.'}")
                         a, b = st.columns(2)
-                        a.metric("Potentiel analystes", f"{float(upside):+.1f}%" if pd.notna(upside) else "N/D")
+                        a.metric("Potentiel analystes", f"{float(upside):+.1f}%" if pd.notna(upside) else "N/D",
+                                 f"Objectif moyen : {float(row['target']):,.2f} · cours : {float(row['price']):,.2f}" if pd.notna(row.get("target")) and pd.notna(row.get("price")) else "Objectif / cours indisponible")
                         b.metric("Performance 6 mois", f"{six_month:+.1f}%" if six_month is not None else "N/D")
                         c, d = st.columns(2)
                         c.metric("Écart au plus haut 52 sem.", f"{drawdown:.1f}%" if drawdown is not None else "N/D")
@@ -1154,15 +1159,25 @@ def render_portfolio_enrichment() -> None:
                                 st.caption(market["error"])
                             if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")):
                                 st.write(f"Consensus Buy / Strong Buy : {float(row['buy_share'])*100:.0f}% sur {int(row['ratings_total'])} recommandations.")
-                            st.write("À vérifier avant achat : valorisation, croissance, marges, dette, cash-flow, prévisions de la direction et date des prochains résultats.")
+                            st.markdown("**Décomposition du score**")
+                            st.write(f"Potentiel analystes : {float(row['return_score']):.1f}/60 · Consensus : {float(row['analyst_score']):.1f}/40 · Score total : {score:.1f}/100.")
+                            st.write("Le potentiel analystes compare l’objectif moyen à 12 mois au cours actuel : (objectif ÷ cours − 1) × 100. Cette hausse implicite est convertie en 0 à 60 points : −10 % ou moins = 0 point ; +30 % ou plus = 60 points ; interpolation linéaire entre les deux.")
+                            st.write("Le consensus vaut jusqu’à 40 points : part des recommandations Buy + Strong Buy × 40, pondérée par le nombre d’analystes (fiabilité plafonnée à 10 analystes). À 10 analystes ou plus, le facteur de fiabilité vaut 100 %.")
+                            st.write("Le seuil strict >70 combine donc potentiel de hausse et consensus ; il ne mesure pas directement la solidité financière, le risque de baisse ni la probabilité d’atteindre l’objectif.")
+                            st.write("À vérifier avant achat ou renforcement : valorisation, croissance, marges, dette, cash-flow, prévisions de la direction et date des prochains résultats.")
                             if six_month is not None and six_month <= -15:
                                 st.warning("Correction marquée : elle peut offrir une marge de sécurité, mais peut aussi signaler une détérioration des fondamentaux.")
                             elif six_month is not None and six_month < 0:
                                 st.info("Le titre recule sur six mois : comparer le mouvement du cours à celui des bénéfices et des prévisions.")
                             else:
                                 st.info("Pas de correction significative sur six mois : éviter de payer une prime sans marge de sécurité.")
-    with st.expander("Méthode et limites"):
-        st.write("Score >70/100 : signal construit à partir du potentiel implicite des objectifs analystes et du consensus Buy / Strong Buy. Ce score ne remplace pas l’analyse de la qualité financière.")
+    with st.expander("Méthode de calcul du score et des projections"):
+        st.write("Projection de cours : objectif moyen à 12 mois publié par les analystes, comparé au dernier cours disponible. Potentiel implicite = (objectif moyen ÷ cours actuel − 1) × 100. Ce n’est ni une prévision maison ni un rendement garanti ; l’objectif peut être révisé et n’intègre pas nécessairement dividendes, frais ou fiscalité.")
+        st.write("Score sur 100 = composante potentiel (0–60) + composante consensus (0–40). Potentiel : ((potentiel implicite + 10) ÷ 40) × 60, borné entre 0 et 60. Consensus : part Buy + Strong Buy × 40 × min(nombre d’analystes ÷ 10, 1). Le score est calculé uniquement si cours, objectif et consensus/nombre d’analystes sont disponibles.")
+        st.write("Exemple : objectif à +20 % = 45/60 ; 70 % de recommandations Buy/Strong Buy avec au moins 10 analystes = 28/40 ; score = 73/100, donc éligible. Le seuil reste strictement supérieur à 70.")
+        st.write("La performance 6 mois et l’écart au plus haut 52 semaines proviennent des cours ajustés Yahoo Finance ; ils décrivent le passé et ne sont pas ajoutés au score.")
+        st.write("Le score ne mesure pas directement la qualité financière, la valorisation intrinsèque, le risque de baisse ou la probabilité que l’objectif soit atteint. Il sert à filtrer, pas à déclencher un achat.")
+        st.write("Les actions déjà détenues sont conservées dans la liste si elles dépassent le seuil : elles sont identifiées comme pistes de renforcement, avec exposition directe et indirecte affichée. Cela ne constitue pas une instruction d’achat.")
         st.write("L’exposition indirecte est calculée à partir des principales positions retournées par Yahoo Finance pour VWCE, WELS, XDWU et O4JO. Les poids absents ou les positions hors top holdings ne sont pas inventés ; l’exposition affichée peut donc être partielle.")
         st.write("Une correction de cours est un point de départ pour l’analyse, jamais un signal d’achat automatique.")
 
