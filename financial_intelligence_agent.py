@@ -971,30 +971,30 @@ def render_alphabet_analysis() -> None:
 
 # Company context for a compact, sector-first equity shortlist.
 EQUITY_CONTEXT = {
-    "MSFT": ("Technology · Software & cloud", "United States", "Microsoft develops Windows, Office/Microsoft 365, Azure cloud and enterprise AI tools. Recurring software and cloud revenues support a diversified business model."),
-    "GOOGL": ("Communication services · Internet & cloud", "United States", "Alphabet owns Google Search, YouTube, Android and Google Cloud. Advertising remains a major cash engine while cloud and AI are growth drivers."),
-    "SAP": ("Technology · Enterprise software", "Germany", "SAP supplies ERP and business software used by large companies worldwide. Cloud migration and recurring subscriptions are key growth drivers."),
-    "V": ("Financials · Payments", "United States", "Visa operates a global card-payment network; it generally earns fees on payment volumes rather than lending directly to consumers."),
-    "DBK.DE": ("Financials · Banking", "Germany", "Deutsche Bank is a global bank focused on corporate banking, investment banking, private banking and asset management."),
-    "ALV.DE": ("Financials · Insurance", "Germany", "Allianz is a major insurer and asset manager, with property/casualty, life/health and investment-management activities."),
-    "CARL-B.CO": ("Consumer staples · Beverages", "Denmark", "Carlsberg brews and distributes beer and other beverages across Europe and Asia; brand strength and input costs influence margins."),
-    "NOVO-B.CO": ("Healthcare · Pharmaceuticals", "Denmark", "Novo Nordisk develops medicines for diabetes, obesity and other chronic diseases; product launches, capacity and competition matter."),
-    "LLY": ("Healthcare · Pharmaceuticals", "United States", "Eli Lilly develops medicines including treatments for diabetes, obesity, oncology and immunology; clinical execution and competition are important."),
-    "JNJ": ("Healthcare · Pharmaceuticals & medtech", "United States", "Johnson & Johnson combines innovative medicines with medical technology, giving it diversified healthcare exposure."),
-    "TSM": ("Technology · Semiconductor foundry", "Taiwan", "TSMC manufactures advanced chips designed by other companies. It is central to the global semiconductor supply chain, with geopolitical concentration risk."),
-    "AVGO": ("Technology · Semiconductors & software", "United States", "Broadcom supplies networking, connectivity and custom silicon, alongside enterprise infrastructure software."),
-    "AMD": ("Technology · Semiconductors", "United States", "AMD designs CPUs, GPUs and data-centre accelerators; growth depends on execution and competition in computing and AI."),
-    "AMZN": ("Consumer discretionary · E-commerce & cloud", "United States", "Amazon combines online retail, logistics, subscriptions and AWS cloud infrastructure; AWS is a major profit driver."),
-    "ORCL": ("Technology · Enterprise software & cloud", "United States", "Oracle sells databases, enterprise applications and cloud infrastructure, with a large installed base of corporate customers."),
-    "COST": ("Consumer staples · Retail", "United States", "Costco operates membership warehouses. Membership renewal and high sales volumes support its value-focused retail model."),
-    "WMT": ("Consumer staples · Retail", "United States", "Walmart is a global mass retailer with grocery, general merchandise, e-commerce and logistics operations."),
-    "KO": ("Consumer staples · Beverages", "United States", "Coca-Cola owns beverage brands and a global distribution system, with relatively defensive consumer demand."),
-    "SHEL": ("Energy · Integrated oil & gas", "United Kingdom", "Shell operates across oil, gas, LNG, trading and energy solutions; earnings remain sensitive to commodity prices and investment cycles."),
-    "NEE": ("Utilities · Electricity & renewables", "United States", "NextEra combines regulated electricity networks in Florida with large-scale renewable power development."),
-    "RTX": ("Industrials · Aerospace & defence", "United States", "RTX supplies aircraft engines, avionics, missiles and air-defence systems through its major aerospace and defence businesses."),
-    "AIR.PA": ("Industrials · Aerospace", "France", "Airbus manufactures commercial aircraft, helicopters and defence/aerospace systems; production rates and supply-chain execution are key."),
-    "MC.PA": ("Consumer discretionary · Luxury", "France", "LVMH owns luxury brands across fashion, leather goods, wines, jewellery and retail; demand in China and pricing power matter."),
-    "OR.PA": ("Consumer staples · Beauty", "France", "L’Oréal develops and sells cosmetics, skincare, haircare and fragrances across mass-market and premium channels."),
+    "MSFT": ("Technology · Software & cloud", "United States", "Microsoft develops Windows, Office/Microsoft 365, Azure cloud and enterprise AI tools."),
+    "GOOGL": ("Communication services · Internet & cloud", "United States", "Alphabet owns Google Search, YouTube, Android and Google Cloud. Advertising funds its cloud and AI investments."),
+    "SAP": ("Technology · Enterprise software", "Germany", "SAP supplies ERP and business software to large companies worldwide; cloud migration drives recurring revenue."),
+    "V": ("Financials · Payments", "United States", "Visa operates a global card-payment network and earns fees on payment volumes rather than lending directly."),
+    "DBK.DE": ("Financials · Banking", "Germany", "Deutsche Bank is a global bank focused on corporate banking, investment banking and private banking."),
+    "ALV.DE": ("Financials · Insurance", "Germany", "Allianz is a major insurer and asset manager across property, life, health and investments."),
+    "CARL-B.CO": ("Consumer staples · Beverages", "Denmark", "Carlsberg brews and distributes beer and other beverages across Europe and Asia."),
+    "NOVO-B.CO": ("Healthcare · Pharmaceuticals", "Denmark", "Novo Nordisk develops medicines for diabetes, obesity and other chronic diseases."),
+    "LLY": ("Healthcare · Pharmaceuticals", "United States", "Eli Lilly develops medicines including treatments for diabetes, obesity, oncology and immunology."),
+    "JNJ": ("Healthcare · Pharmaceuticals & medtech", "United States", "Johnson & Johnson combines innovative medicines with medical technology."),
+    "TSM": ("Technology · Semiconductor foundry", "Taiwan", "TSMC manufactures advanced chips designed by other companies and is central to the global chip supply chain."),
+    "AVGO": ("Technology · Semiconductors & software", "United States", "Broadcom supplies networking, connectivity and custom silicon, alongside infrastructure software."),
+    "AMD": ("Technology · Semiconductors", "United States", "AMD designs CPUs, GPUs and data-centre accelerators; execution and competition are key."),
+    "AMZN": ("Consumer discretionary · E-commerce & cloud", "United States", "Amazon combines online retail, logistics, subscriptions and AWS cloud infrastructure."),
+    "ORCL": ("Technology · Enterprise software & cloud", "United States", "Oracle sells databases, enterprise applications and cloud infrastructure to corporate customers."),
+    "COST": ("Consumer staples · Retail", "United States", "Costco operates membership warehouses; renewal rates and high sales volumes support its model."),
+    "WMT": ("Consumer staples · Retail", "United States", "Walmart is a global mass retailer with grocery, e-commerce and logistics operations."),
+    "KO": ("Consumer staples · Beverages", "United States", "Coca-Cola owns beverage brands and a global distribution system."),
+    "SHEL": ("Energy · Integrated oil & gas", "United Kingdom", "Shell operates across oil, gas, LNG, trading and energy solutions."),
+    "NEE": ("Utilities · Electricity & renewables", "United States", "NextEra combines regulated electricity networks with large-scale renewable power development."),
+    "RTX": ("Industrials · Aerospace & defence", "United States", "RTX supplies aircraft engines, avionics, missiles and air-defence systems."),
+    "AIR.PA": ("Industrials · Aerospace", "France", "Airbus manufactures commercial aircraft, helicopters and defence/aerospace systems."),
+    "MC.PA": ("Consumer discretionary · Luxury", "France", "LVMH owns luxury brands across fashion, leather goods, wines, jewellery and retail."),
+    "OR.PA": ("Consumer staples · Beauty", "France", "L’Oréal develops and sells cosmetics, skincare, haircare and fragrances."),
 }
 PORTFOLIO_SYMBOL_ALIASES = {
     "TTE": "TTE.PA", "TTE.PA": "TTE.PA", "HO": "HO.PA", "HO.PA": "HO.PA",
@@ -1002,25 +1002,81 @@ PORTFOLIO_SYMBOL_ALIASES = {
     "ASML": "ASML", "VWCE": "VWCE", "XOM": "XOM", "FTAI": "FTAI",
     "FRO": "FRO", "LMT": "LMT", "WELS": "WELS.PA", "XDWU": "XDWU.DE",
 }
+ETF_LOOKTHROUGH = {
+    "VWCE": "VWCE.DE", "WELS": "WELS.PA", "XDWU": "XDWU.DE", "O4JO": "O4JO.DE",
+}
+ETF_NAME_MATCH = {
+    "MSFT": ("Microsoft",), "GOOGL": ("Alphabet", "Google"), "SAP": ("SAP SE", "SAP"),
+    "V": ("Visa",), "DBK.DE": ("Deutsche Bank",), "ALV.DE": ("Allianz",),
+    "CARL-B.CO": ("Carlsberg",), "NOVO-B.CO": ("Novo Nordisk",), "LLY": ("Eli Lilly",),
+    "JNJ": ("Johnson & Johnson",), "TSM": ("Taiwan Semiconductor", "TSMC"),
+    "AVGO": ("Broadcom",), "AMD": ("Advanced Micro Devices",), "AMZN": ("Amazon",),
+    "ORCL": ("Oracle",), "COST": ("Costco",), "WMT": ("Walmart",),
+    "KO": ("Coca-Cola",), "SHEL": ("Shell",), "NEE": ("NextEra",),
+    "RTX": ("RTX", "Raytheon"), "AIR.PA": ("Airbus",), "MC.PA": ("LVMH",),
+    "OR.PA": ("L'Oreal", "L’Oréal"),
+}
+
+@_cache_data(ttl=86400, show_spinner=False)
+def _owned_etf_holdings() -> dict:
+    """Best-effort top holdings from Yahoo Finance; unknown weights stay unknown."""
+    import yfinance as yf
+    result = {}
+    for portfolio_symbol, yf_symbol in ETF_LOOKTHROUGH.items():
+        try:
+            top = yf.Ticker(yf_symbol).funds_data.top_holdings
+            rows = {}
+            if isinstance(top, pd.DataFrame) and not top.empty:
+                for _, item in top.iterrows():
+                    symbol = str(item.get("Symbol", item.get("symbol", ""))).upper()
+                    name = str(item.get("Name", item.get("name", item.name if hasattr(item, "name") else "")))
+                    weight = _as_number(item.get("Holding Percent", item.get("holdingPercent", item.get("Weight", item.get("weight")))))
+                    rows[symbol] = {"name": name, "weight": weight}
+            result[portfolio_symbol] = rows
+        except Exception:
+            result[portfolio_symbol] = {}
+    return result
+
+
+def _candidate_etf_exposure(symbol: str, holdings: dict) -> list:
+    aliases = ETF_NAME_MATCH.get(symbol, ())
+    exposures = []
+    for fund_symbol, rows in holdings.items():
+        fund_value = next((float(p["value_eur"]) for p in PORTFOLIO if p["symbol"] == fund_symbol), 0.0)
+        if fund_value <= 0:
+            continue
+        match = None
+        for holding_symbol, item in rows.items():
+            name = str(item.get("name", "")).lower()
+            if holding_symbol == symbol.upper() or any(alias.lower() in name for alias in aliases):
+                match = item
+                break
+        if match and match.get("weight") is not None:
+            weight = float(match["weight"])
+            if weight > 1:
+                weight /= 100.0
+            if 0 <= weight <= 1:
+                exposures.append({"fund": fund_symbol, "weight": weight, "value": fund_value * weight})
+    return exposures
 
 
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
-    st.caption("Shortlist d’actions uniquement · score strictement supérieur à 70/100 · tes positions existantes sont exclues.")
+    st.caption("Actions avec score strictement supérieur à 70/100 · positions déjà détenues exclues des recommandations.")
     refresh_col, info_col = st.columns([1, 3])
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
     with info_col:
-        st.caption("Yahoo Finance / StockAnalysis · cours et consensus publics · cache 6 h (vidé par Actualiser).")
+        st.caption("Données publiques Yahoo Finance / StockAnalysis · cours et consensus · cache 6 h.")
     if refresh:
         _load_enrichment_data.clear()
         _candidate_market_data.clear()
+        _owned_etf_holdings.clear()
 
     held_symbols = {
         PORTFOLIO_SYMBOL_ALIASES.get(str(p["symbol"]).upper(), str(p["symbol"]).upper())
         for p in PORTFOLIO
     }
-    # Exclude funds and all securities already held. Only individual shares remain.
     candidates = [
         c for c in ENRICHMENT_CANDIDATES
         if c.get("type") == "Action"
@@ -1032,73 +1088,83 @@ def render_portfolio_enrichment() -> None:
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
     excluded_held = len(ENRICHMENT_CANDIDATES) - len(candidates)
-    st.markdown(
-        f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · "
-        f"{len(candidates)} candidates analysées · {excluded_held} lignes déjà détenues / ETF exclus."
-    )
+    st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} candidates analysées · {excluded_held} lignes déjà détenues / ETF exclus.")
     if qualified.empty:
-        st.info("Aucune action ne dépasse actuellement 70/100 avec des données suffisantes. Le tableau reste volontairement vide plutôt que d’abaisser le seuil.")
-        with st.expander("Candidats proches du seuil ou données incomplètes"):
-            near = frame[frame["score"].notna()].sort_values("score", ascending=False).head(8)
-            if near.empty:
-                st.caption("Aucun score complet disponible sur les actions non détenues.")
-            else:
-                for _, r in near.iterrows():
-                    st.write(f"{r['name']} ({r['symbol']}) · {r['score']:.1f}/100")
-            st.caption("Un score absent signifie que cours/objectif analyste ou consensus ne sont pas suffisamment documentés.")
+        st.info("Aucune action ne dépasse actuellement 70/100 avec des données suffisantes. Le seuil n’est pas abaissé automatiquement.")
         return
 
-    # Compact, sector-grouped shortlist; market history is loaded only for qualifying shares.
-    qualified["sector"] = qualified["symbol"].map(lambda s: EQUITY_CONTEXT.get(s, ("Other", "", ""))[0].split(" · ")[0])
+    holdings = _owned_etf_holdings()
+    qualified["sector"] = qualified["symbol"].map(lambda s: EQUITY_CONTEXT.get(s, ("Autres", "", ""))[0].split(" · ")[0])
     sector_order = sorted(qualified["sector"].dropna().unique())
     for sector in sector_order:
         group = qualified[qualified["sector"] == sector]
-        st.markdown(f"#### {sector} · {len(group)}")
-        for _, row in group.iterrows():
-            context = EQUITY_CONTEXT.get(row["symbol"], ("Secteur à confirmer", "Pays à confirmer", row.get("reason", "")))
-            sector_detail, country, description = context
-            market = _candidate_market_data(row["symbol"])
-            score = float(row["score"])
-            upside = row.get("expected_return")
-            six_month = market.get("change_6m") if not market.get("error") else None
-            drawdown = market.get("drawdown_high") if not market.get("error") else None
-            # Entry watch is a checklist, not an automatic buy instruction.
-            entry_label = "Correction à étudier" if six_month is not None and six_month <= -15 else "Repli modéré" if six_month is not None and six_month < 0 else "Pas de décote 6 mois"
-            with st.container(border=True):
-                left, right = st.columns([3, 1])
-                with left:
-                    st.markdown(f"**{row['name']} ({row['symbol']})**")
-                    st.caption(f"{sector_detail} · {country}")
-                    st.write(description)
-                    st.caption(f"Thèse suivie : {row.get('reason') or 'À documenter davantage.'}")
-                with right:
-                    st.metric("Score", f"{score:.1f}/100")
-                    if pd.notna(upside):
-                        st.metric("Potentiel analystes", f"{float(upside):+.1f}%")
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Performance 6 mois", f"{six_month:+.1f}%" if six_month is not None else "N/D")
-                m2.metric("Écart au plus haut 52 sem.", f"{drawdown:.1f}%" if drawdown is not None else "N/D")
-                m3.metric("Lecture entrée", entry_label)
-                with st.expander(f"Comprendre le dossier · {row['symbol']}"):
-                    if not market.get("error"):
-                        st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=150)
-                        st.caption(f"Dernière séance disponible : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
-                    else:
-                        st.caption(market["error"])
-                    if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")):
-                        st.write(f"Consensus Buy / Strong Buy : {float(row['buy_share'])*100:.0f}% sur {int(row['ratings_total'])} recommandations.")
-                    st.write("**Points à vérifier avant une entrée :** valorisation actuelle, évolution du chiffre d’affaires et du cash-flow, dette, marges, dernières prévisions de la direction et date des prochains résultats.")
-                    if six_month is not None and six_month <= -15:
-                        st.warning("Baisse marquée : elle peut créer un point d’entrée, mais aussi refléter une détérioration des perspectives. Vérifier les fondamentaux avant d’agir.")
-                    elif six_month is not None and six_month < 0:
-                        st.info("Le titre est en repli sur six mois. Comparer cette baisse à l’évolution des bénéfices et des prévisions.")
-                    else:
-                        st.info("Pas de correction significative sur six mois : éviter de payer une prime sans marge de sécurité.")
-    with st.expander("Méthode et limites du score"):
-        st.write("Le score combine le potentiel implicite de l’objectif moyen des analystes et la part Buy / Strong Buy, pondérée par le nombre d’analystes. Il mesure un signal de marché, pas la qualité intrinsèque complète de l’entreprise ni la probabilité de gain.")
-        st.write("Le filtre est strict : score >70/100, actions individuelles uniquement, exclusion des titres déjà présents dans le portefeuille. Les ETF sont volontairement retirés de cette shortlist.")
-        st.write("Une forte baisse sur six mois sert à repérer un dossier à étudier, pas à déclencher automatiquement un achat. Les cours et objectifs analystes peuvent être incomplets, retardés ou exprimés dans des devises différentes.")
-        st.caption("Univers de surveillance prédéfini, non exhaustif. Les données gratuites ne permettent pas de scanner toutes les actions mondiales en temps réel.")
+        st.markdown(f"#### {sector} · {len(group)} action(s)")
+        for offset in range(0, len(group), 2):
+            cols = st.columns(2, gap="medium")
+            for col, (_, row) in zip(cols, group.iloc[offset:offset + 2].iterrows()):
+                with col:
+                    context = EQUITY_CONTEXT.get(row["symbol"], ("Secteur à confirmer", "Pays à confirmer", row.get("reason", "")))
+                    sector_detail, country, description = context
+                    accent = row.get("color", "#4776C8")
+                    score = float(row["score"])
+                    market = _candidate_market_data(row["symbol"])
+                    six_month = market.get("change_6m") if not market.get("error") else None
+                    drawdown = market.get("drawdown_high") if not market.get("error") else None
+                    upside = row.get("expected_return")
+                    entry_label = "Correction à étudier" if six_month is not None and six_month <= -15 else "Repli modéré" if six_month is not None and six_month < 0 else "Pas de décote 6 mois"
+                    direct_value = next((float(p["value_eur"]) for p in PORTFOLIO if PORTFOLIO_SYMBOL_ALIASES.get(str(p["symbol"]).upper(), str(p["symbol"]).upper()) == row["symbol"].upper()), 0.0)
+                    indirect = _candidate_etf_exposure(row["symbol"], holdings)
+                    indirect_total = sum(x["value"] for x in indirect)
+                    total_exposure = direct_value + indirect_total
+                    with st.container(border=True):
+                        st.markdown(
+                            f"<div style='background:linear-gradient(115deg,{accent}22,#ffffff 78%);"
+                            f"border:1px solid {accent}66;border-left:5px solid {accent};border-radius:11px;"
+                            f"padding:10px 12px;margin-bottom:8px'>"
+                            f"<div style='display:flex;justify-content:space-between;align-items:center;gap:8px'>"
+                            f"<div><div style='font-size:10px;font-weight:700;color:{accent}'>{html.escape(sector_detail)} · {html.escape(country)}</div>"
+                            f"<div style='font-size:16px;font-weight:800;color:#172033'>{html.escape(str(row['name']))}</div>"
+                            f"<div style='font-size:10px;color:#667085'>{html.escape(str(row['symbol']))}</div></div>"
+                            f"<div style='background:{accent};color:white;padding:6px 9px;border-radius:8px;font-size:13px;font-weight:800;white-space:nowrap'>{score:.1f}/100</div>"
+                            f"</div></div>",
+                            unsafe_allow_html=True,
+                        )
+                        st.write(description)
+                        st.caption(f"**Pourquoi la suivre :** {row.get('reason') or 'Thèse à documenter.'}")
+                        a, b = st.columns(2)
+                        a.metric("Potentiel analystes", f"{float(upside):+.1f}%" if pd.notna(upside) else "N/D")
+                        b.metric("Performance 6 mois", f"{six_month:+.1f}%" if six_month is not None else "N/D")
+                        c, d = st.columns(2)
+                        c.metric("Écart au plus haut 52 sem.", f"{drawdown:.1f}%" if drawdown is not None else "N/D")
+                        d.metric("Lecture entrée", entry_label)
+                        st.markdown("**Ton exposition actuelle**")
+                        st.caption(f"Direct : {direct_value:.2f} €")
+                        if indirect:
+                            for item in indirect:
+                                fund_value = next(float(p["value_eur"]) for p in PORTFOLIO if p["symbol"] == item["fund"])
+                                st.caption(f"{item['fund']} : {item['weight']*100:.2f}% du fonds × {fund_value:.2f} € = {item['value']:.2f} €")
+                        else:
+                            st.caption("Aucune présence identifiée dans les principales positions publiées des ETF détenus (cela ne garantit pas une exposition nulle : les petites lignes peuvent ne pas être publiées).")
+                        st.metric("Exposition totale identifiée", f"{total_exposure:.2f} €", f"{total_exposure / PORTFOLIO_TOTAL_EUR * 100:.2f}% du portefeuille")
+                        with st.expander(f"Analyse du point d’entrée · {row['symbol']}"):
+                            if not market.get("error"):
+                                st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=145)
+                                st.caption(f"Dernière séance : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
+                            else:
+                                st.caption(market["error"])
+                            if pd.notna(row.get("buy_share")) and pd.notna(row.get("ratings_total")):
+                                st.write(f"Consensus Buy / Strong Buy : {float(row['buy_share'])*100:.0f}% sur {int(row['ratings_total'])} recommandations.")
+                            st.write("À vérifier avant achat : valorisation, croissance, marges, dette, cash-flow, prévisions de la direction et date des prochains résultats.")
+                            if six_month is not None and six_month <= -15:
+                                st.warning("Correction marquée : elle peut offrir une marge de sécurité, mais peut aussi signaler une détérioration des fondamentaux.")
+                            elif six_month is not None and six_month < 0:
+                                st.info("Le titre recule sur six mois : comparer le mouvement du cours à celui des bénéfices et des prévisions.")
+                            else:
+                                st.info("Pas de correction significative sur six mois : éviter de payer une prime sans marge de sécurité.")
+    with st.expander("Méthode et limites"):
+        st.write("Score >70/100 : signal construit à partir du potentiel implicite des objectifs analystes et du consensus Buy / Strong Buy. Ce score ne remplace pas l’analyse de la qualité financière.")
+        st.write("L’exposition indirecte est calculée à partir des principales positions retournées par Yahoo Finance pour VWCE, WELS, XDWU et O4JO. Les poids absents ou les positions hors top holdings ne sont pas inventés ; l’exposition affichée peut donc être partielle.")
+        st.write("Une correction de cours est un point de départ pour l’analyse, jamais un signal d’achat automatique.")
 
 def render_financial_intelligence_dashboard() -> None:
     render_portfolio_enrichment()
