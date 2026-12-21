@@ -900,6 +900,44 @@ def _gadget_metric(label: str, value: str, color: str, detail: str = "") -> str:
 
 
 @_cache_data(ttl=3600, show_spinner=False)
+def _bitcoin_market_data() -> dict:
+    """Bitcoin entry indicators based on daily BTC-USD market history."""
+    try:
+        import yfinance as yf
+        hist = yf.Ticker("BTC-USD").history(period="2y", interval="1d", auto_adjust=True)
+        if hist is None or hist.empty or "Close" not in hist:
+            return {"error": "Historique Bitcoin indisponible."}
+        close = hist["Close"].dropna()
+        if len(close) < 210:
+            return {"error": "Historique insuffisant pour calculer la moyenne mobile 200 jours."}
+        last = float(close.iloc[-1])
+        ma50 = float(close.rolling(50).mean().iloc[-1])
+        ma200 = float(close.rolling(200).mean().iloc[-1])
+        delta = close.diff()
+        gains = delta.clip(lower=0).ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+        losses = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+        rs = gains / losses.replace(0, float("nan"))
+        rsi = float((100 - (100 / (1 + rs))).iloc[-1])
+        if pd.isna(rsi):
+            rsi = 100.0 if float(losses.iloc[-1]) == 0 else 50.0
+        high_52w = float(close.tail(365).max())
+        drawdown = (last / high_52w - 1) * 100 if high_52w else 0.0
+        close_30 = float(close.iloc[-31]) if len(close) >= 31 else None
+        close_90 = float(close.iloc[-91]) if len(close) >= 91 else None
+        change_30 = (last / close_30 - 1) * 100 if close_30 else None
+        change_90 = (last / close_90 - 1) * 100 if close_90 else None
+        recent = close.loc[close.index >= close.index[-1] - pd.DateOffset(months=6)]
+        return {
+            "history": recent, "price": last, "ma50": ma50, "ma200": ma200,
+            "rsi14": rsi, "high_52w": high_52w, "drawdown_52w": drawdown,
+            "change_30d": change_30, "change_90d": change_90,
+            "updated": close.index[-1],
+        }
+    except Exception as exc:
+        return {"error": f"Impossible de récupérer Bitcoin : {type(exc).__name__}"}
+
+
+@_cache_data(ttl=3600, show_spinner=False)
 def _alphabet_market_data() -> dict:
     """Live GOOGL price history and six-month performance from Yahoo Finance."""
     try:
@@ -1097,6 +1135,94 @@ def _candidate_etf_exposure(symbol: str, holdings: dict) -> list:
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
     st.caption("Actions avec score strictement supérieur à 70/100 · les lignes déjà détenues restent visibles lorsqu’un renforcement répond aux critères.")
+    st.markdown("#### ₿ Bitcoin · fenêtre d’achat")
+    st.caption("Analyse indépendante des actions : prix BTC/USD, correction, tendance longue et momentum. Actualisation des données via Yahoo Finance · cache 1 h.")
+    btc = _bitcoin_market_data()
+    if btc.get("error"):
+        st.warning(btc["error"])
+    else:
+        price, ma50, ma200 = btc["price"], btc["ma50"], btc["ma200"]
+        drawdown, rsi = btc["drawdown_52w"], btc["rsi14"]
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Bitcoin", f"${price:,.0f}", "BTC/USD")
+        m2.metric("Écart au plus haut 52 sem.", f"{drawdown:+.1f}%")
+        m3.metric("RSI 14 jours", f"{rsi:.0f}/100")
+        m4.metric("Performance 90 jours", f"{btc['change_90d']:+.1f}%" if btc["change_90d"] is not None else "N/D")
+        st.line_chart(btc["history"].rename("Bitcoin · USD"), height=180)
+        st.caption(f"Dernière donnée : {pd.Timestamp(btc['updated']).strftime('%d/%m/%Y')} · MM50 : ${ma50:,.0f} · MM200 : ${ma200:,.0f}.")
+        btc_signals = []
+        # A meaningful pullback can improve the entry price, but very deep falls
+        # are treated as elevated risk rather than automatically cheap.
+        if -35 <= drawdown <= -15:
+            correction_status, correction_msg = "Favorable", f"Correction de {drawdown:.1f}% depuis le plus haut annuel : zone de repli intéressante à étudier."
+        elif -50 <= drawdown < -35:
+            correction_status, correction_msg = "À surveiller", f"Repli marqué ({drawdown:.1f}%) : prix plus bas, mais risque de tendance baissière prolongée."
+        elif drawdown < -50:
+            correction_status, correction_msg = "Défavorable", f"Baisse supérieure à 50% : risque de marché élevé, ne pas assimiler à une décote certaine."
+        elif drawdown < -5:
+            correction_status, correction_msg = "À surveiller", f"Correction limitée ({drawdown:.1f}%) : attendre une meilleure marge de sécurité."
+        else:
+            correction_status, correction_msg = "Défavorable", "Cours proche du plus haut annuel : peu de décote visible."
+        btc_signals.append(("Correction / prix", correction_status, correction_msg))
+        ma_gap = (price / ma200 - 1) * 100 if ma200 else 0
+        if price >= ma200:
+            trend_status, trend_msg = "Favorable", f"Cours au-dessus de la moyenne 200 jours ({ma_gap:+.1f}%) : tendance longue constructive."
+        elif ma_gap >= -10:
+            trend_status, trend_msg = "À surveiller", f"Cours légèrement sous la MM200 ({ma_gap:+.1f}%) : tendance à confirmer."
+        else:
+            trend_status, trend_msg = "Défavorable", f"Cours nettement sous la MM200 ({ma_gap:+.1f}%) : risque de tendance baissière."
+        btc_signals.append(("Tendance long terme", trend_status, trend_msg))
+        if 40 <= rsi <= 60:
+            rsi_status, rsi_msg = "Favorable", f"RSI à {rsi:.0f} : momentum sans surchauffe marquée."
+        elif 30 <= rsi < 40 or 60 < rsi <= 70:
+            rsi_status, rsi_msg = "À surveiller", f"RSI à {rsi:.0f} : momentum fragile ou déjà soutenu."
+        elif rsi < 30:
+            rsi_status, rsi_msg = "À surveiller", f"RSI à {rsi:.0f} : marché survendu possible, mais risque de poursuite de la baisse."
+        else:
+            rsi_status, rsi_msg = "Défavorable", f"RSI à {rsi:.0f} : zone de surachat, risque d'entrée après une forte hausse."
+        btc_signals.append(("Momentum / RSI", rsi_status, rsi_msg))
+        change90 = btc["change_90d"]
+        if change90 is None:
+            momentum_status, momentum_msg = "Données insuffisantes", "Performance 90 jours indisponible."
+        elif -10 <= change90 <= 15:
+            momentum_status, momentum_msg = "Favorable", f"Variation 90 jours de {change90:+.1f}% : évolution modérée."
+        elif (-25 <= change90 < -10) or (15 < change90 <= 30):
+            momentum_status, momentum_msg = "À surveiller", f"Variation 90 jours de {change90:+.1f}% : mouvement déjà marqué."
+        else:
+            momentum_status, momentum_msg = "Défavorable", f"Variation 90 jours de {change90:+.1f}% : dynamique trop baissière ou trop rapide."
+        btc_signals.append(("Dynamique 3 mois", momentum_status, momentum_msg))
+        colors = {"Favorable": "#168653", "À surveiller": "#B7791F", "Défavorable": "#C74646", "Données insuffisantes": "#68727D"}
+        green_count = sum(1 for _, status, _ in btc_signals if status == "Favorable")
+        red_count = sum(1 for _, status, _ in btc_signals if status == "Défavorable")
+        if green_count >= 3 and red_count == 0:
+            btc_overall, btc_color = "ZONE D’ACHAT PROGRESSIF", "#168653"
+            btc_action = "Un premier achat fractionné peut être étudié ; conserver des réserves pour d’éventuels replis."
+        elif red_count >= 2:
+            btc_overall, btc_color = "ATTENDRE · RISQUE ÉLEVÉ", "#C74646"
+            btc_action = "Pas de signal d’entrée suffisamment propre. Éviter de chercher à attraper le point bas."
+        else:
+            btc_overall, btc_color = "SURVEILLER · SIGNAL MIXTE", "#B7791F"
+            btc_action = "Pas de feu vert net. Attendre une amélioration des indicateurs ou, si un plan long terme est déjà défini, entrer par petites tranches espacées."
+        st.markdown(
+            f"<div style='padding:12px;border-radius:9px;background:{btc_color}12;border:1px solid {btc_color};margin:10px 0'>"
+            f"<div style='font-size:0.75rem;font-weight:700;color:{btc_color}'>LECTURE GLOBALE BITCOIN</div>"
+            f"<div style='font-size:1.05rem;font-weight:800;color:{btc_color}'>{btc_overall}</div>"
+            f"<div style='font-size:0.88rem'>{btc_action}</div></div>",
+            unsafe_allow_html=True,
+        )
+        for label, status, message in btc_signals:
+            color = colors[status]
+            st.markdown(
+                f"<div style='display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;"
+                f"background:{color}12;border-left:4px solid {color};margin:5px 0'>"
+                f"<div style='min-width:145px;font-weight:700'>{label}</div>"
+                f"<div style='color:{color};font-weight:700;min-width:125px'>{status}</div>"
+                f"<div style='font-size:0.88rem'>{message}</div></div>",
+                unsafe_allow_html=True,
+            )
+        st.caption("Repères techniques indicatifs, non prédictifs. Le RSI peut rester bas pendant une baisse prolongée ; une correction ne prouve pas une sous-évaluation. Les moyennes mobiles et performances passées ne garantissent pas le rebond.")
+    st.markdown("---")
+
     refresh_col, info_col = st.columns([1, 3])
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
