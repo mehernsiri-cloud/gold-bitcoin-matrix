@@ -1456,6 +1456,7 @@ def render_portfolio_enrichment() -> None:
                             beta, target_low, price = _v("beta"), _v("target_low"), _v("price")
                             if beta is None and (target_low is None or price is None or price <= 0):
                                 risk_status, risk_msg = "Données insuffisantes", "Indicateurs de risque incomplets."
+                                risk_explain = "Le beta et l’objectif analyste bas ne sont pas suffisamment renseignés : impossible de caractériser la sensibilité du titre ou un scénario prudent."
                             else:
                                 downside = ((target_low / price) - 1) * 100 if target_low is not None and price is not None and price > 0 else None
                                 if (beta is not None and beta > 1.7) or (downside is not None and downside <= -20):
