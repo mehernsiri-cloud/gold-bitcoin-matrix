@@ -1309,6 +1309,28 @@ def render_portfolio_enrichment() -> None:
         if PORTFOLIO_SYMBOL_ALIASES.get(str(symbol).upper(), str(symbol).upper()) in held_symbols
     )
     st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} actions analysées · {held_qualified} ligne(s) détenue(s) à réexaminer · {excluded_non_equities} ETF exclus.")
+    st.markdown("### 🇨🇭 Suisse · portefeuille et opportunités en CHF")
+    st.caption("Poche Swissquote distincte du portefeuille en euros : montants en CHF, sans conversion ni agrégation avec les actifs EUR.")
+    swiss_positions = pd.DataFrame([
+        {"Support": "CHSPI", "Type": "Actions suisses · SPI", "Valeur communiquée": 180.0},
+        {"Support": "CSBGC3", "Type": "Obligations souveraines suisses", "Valeur communiquée": 123.0},
+        {"Support": "CSWCHF", "Type": "Actions suisses · MSCI Switzerland", "Valeur communiquée": 97.0},
+        {"Support": "CHCORP", "Type": "Obligations corporate suisses", "Valeur communiquée": 96.0},
+        {"Support": "ZGLDHC", "Type": "Or coté en CHF", "Valeur communiquée": 87.0},
+    ])
+    swiss_total = float(swiss_positions["Valeur communiquée"].sum())
+    s1, s2 = st.columns(2)
+    s1.metric("Positions communiquées", f"{swiss_total:,.0f} CHF", "5 supports")
+    s2.metric("Objectif de poche", "1 000 CHF réserve", "500 CHF trading · objectif indicatif")
+    st.dataframe(swiss_positions, hide_index=True, use_container_width=True)
+    st.caption("Valeurs issues du dernier relevé communiqué (583 CHF au total), pas des cours en temps réel. Actualiser les positions et le solde espèces depuis Swissquote avant toute décision.")
+    st.markdown("**Positions suisses à étudier**")
+    st.markdown(
+        "- **ETF actions suisses :** CHSPI et CSWCHF se recouvrent largement ; comparer leurs indices, frais et liquidité avant de renforcer les deux.\n"
+        "- **Immobilier coté suisse :** fonds immobiliers diversifiés à étudier pour ajouter une classe d’actifs distincte, en vérifiant prime/décote sur VNI et frais.\n"
+        "- **Actions individuelles :** ABB, Novartis et Zurich Insurance peuvent alimenter une liste de surveillance ; vérifier leur exposition indirecte déjà présente dans les ETF suisses."
+    )
+    st.caption("Aucune position potentielle n'est un signal d'achat. Les cours CHF, valorisations, frais Swissquote, spreads et tailles de position doivent être vérifiés avant toute décision.")
     if qualified.empty:
         st.info("Aucune action ne dépasse actuellement 70/100 avec des données suffisantes. Le seuil n’est pas abaissé automatiquement.")
         return
@@ -1502,10 +1524,6 @@ def render_portfolio_enrichment() -> None:
                             _signal("Risque / baisse", risk_status, risk_msg, risk_explain)
                             if pd.notna(row.get("next_earnings")):
                                 st.caption(f"📅 Prochains résultats estimés : {pd.Timestamp(row['next_earnings']).strftime('%d/%m/%Y')}")
-                            st.caption("Repères simplifiés et seuils indicatifs, non comparables parfaitement entre secteurs. Les objectifs analystes ne sont pas des probabilités ; les données manquantes ou incohérentes ne sont pas considérées comme favorables.")
-                            st.markdown("**Comment interpréter cette fiche**")
-                            st.caption("Les statuts résument quatre angles différents, pas une note globale de qualité. Une valorisation attractive ne compense pas automatiquement une croissance fragile ; une forte croissance ne signifie pas que le prix payé est raisonnable. Lis les explications sous chaque indicateur, puis compare le titre à ses concurrents et à ton prix d’entrée envisagé.")
-                            st.caption(f"Score analystes : {score:.1f}/100 · potentiel {float(row['return_score']):.1f}/60 · consensus {float(row['analyst_score']):.1f}/40. Ce score est un filtre distinct et ne garantit pas une hausse.")
                             if not market.get("error"):
                                 st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=110)
                                 st.caption(f"Dernière séance : {pd.Timestamp(market['updated']).strftime('%d/%m/%Y')} · cours indicatif : {market['price']:,.2f}.")
