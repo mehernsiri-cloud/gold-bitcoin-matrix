@@ -1417,6 +1417,7 @@ def render_portfolio_enrichment() -> None:
                             if (ev_ebitda is not None and ev_ebitda > 100) or (pb is not None and pb > 100):
                                 val_status = "À surveiller"
                                 val_msg += " · autre multiple extrême : donnée à vérifier, non interprétée."
+                                val_explain += " Un autre ratio de valorisation ressort à un niveau inhabituel : vérifier la donnée et le modèle économique avant de conclure."
 
                             rev, earn = _v("revenue_growth"), _v("earnings_growth")
                             opm, margin = _v("operating_margin"), _v("profit_margin")
