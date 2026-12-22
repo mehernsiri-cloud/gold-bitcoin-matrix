@@ -1132,9 +1132,66 @@ def _candidate_etf_exposure(symbol: str, holdings: dict) -> list:
     return exposures
 
 
+
+def render_swiss_chf_section() -> None:
+    """Swissquote CHF sleeve: broker-reported values, kept separate from EUR assets."""
+    positions = [
+        {"Support": "CHSPI", "Type": "Actions suisses", "Valeur CHF": 180.00, "Rôle": "ETF large marché suisse · SPI"},
+        {"Support": "CSBGC3", "Type": "Obligations souveraines CHF", "Valeur CHF": 123.00, "Rôle": "Dette publique suisse · maturités 1–3 ans"},
+        {"Support": "CSWCHF", "Type": "Actions suisses", "Valeur CHF": 97.00, "Rôle": "ETF grandes capitalisations suisses · MSCI Switzerland"},
+        {"Support": "CHCORP", "Type": "Obligations corporate CHF", "Valeur CHF": 96.00, "Rôle": "Obligations d’entreprises en CHF"},
+        {"Support": "ZGLDHC", "Type": "Or couvert en CHF", "Valeur CHF": 87.00, "Rôle": "Or avec couverture de change CHF"},
+    ]
+    df = pd.DataFrame(positions)
+    total = float(df["Valeur CHF"].sum())
+    equity = float(df.loc[df["Type"] == "Actions suisses", "Valeur CHF"].sum())
+    bonds = float(df[df["Type"].str.startswith("Obligations")]["Valeur CHF"].sum())
+    gold = float(df.loc[df["Type"] == "Or couvert en CHF", "Valeur CHF"].sum())
+
+    st.markdown("### 🇨🇭 Suisse · portefeuille en CHF")
+    st.caption("Compte Swissquote suivi séparément du portefeuille en euros. Montants issus des dernières positions communiquées ; à actualiser avec les quantités et le solde espèces du compte.")
+    a, b, c, d = st.columns(4)
+    a.metric("Positions suivies", f"{total:,.0f} CHF")
+    b.metric("Actions suisses", f"{equity:,.0f} CHF", f"{equity / total:.1%} du compte investi")
+    c.metric("Obligations CHF", f"{bonds:,.0f} CHF", f"{bonds / total:.1%} du compte investi")
+    d.metric("Or couvert CHF", f"{gold:,.0f} CHF", f"{gold / total:.1%} du compte investi")
+
+    left, right = st.columns([1.15, 1])
+    with left:
+        st.markdown("**Positions déjà détenues**")
+        view = df.copy()
+        view["Poids"] = view["Valeur CHF"].map(lambda x: f"{x / total:.1%}")
+        view["Valeur CHF"] = view["Valeur CHF"].map(lambda x: f"{x:,.2f}")
+        st.dataframe(view, use_container_width=True, hide_index=True)
+    with right:
+        st.markdown("**Lecture du portefeuille**")
+        st.markdown(
+            f"- **Actions suisses : {equity:,.0f} CHF.** CHSPI et CSWCHF investissent tous deux dans les grandes sociétés suisses : leurs expositions se recoupent fortement. Les détenir ensemble ne double pas la diversification."
+        )
+        st.markdown(
+            f"- **Obligations : {bonds:,.0f} CHF.** CSBGC3 apporte une exposition courte aux obligations souveraines suisses ; CHCORP ajoute du risque de crédit d’entreprises."
+        )
+        st.markdown(
+            f"- **Or : {gold:,.0f} CHF.** ZGLDHC ajoute une poche défensive, mais sa couverture CHF ne supprime pas le risque de variation du prix de l’or."
+        )
+        st.caption("Répartition calculée sur les 583 CHF investis communiqués ; le cash non investi n’est pas inclus faute de solde confirmé.")
+
+    with st.expander("Positions CHF à étudier · sans signal d’achat automatique", expanded=True):
+        candidates = [
+            ("IWDC", "Actions mondiales couvertes en CHF", "Diversifier géographiquement tout en gardant une valeur de compte en CHF. Attention : chevauchement avec VWCE détenu en euros et frais courants de 0,55 % ; la couverture ne supprime pas totalement le risque de change."),
+            ("SRECHA", "Immobilier suisse coté", "Ajouter une classe d’actifs immobilière suisse. Sensible aux taux, aux valorisations immobilières et au marché locatif ; ce n’est pas un substitut à une réserve de cash."),
+            ("ABBN / NOVN / ZURN", "Actions suisses individuelles", "ABB (industrie), Novartis (santé) ou Zurich Insurance (assurance) peuvent servir à exprimer une conviction ciblée. Ces sociétés sont déjà présentes dans les ETF suisses : ce serait une surpondération, pas une diversification."),
+        ]
+        for ticker, category, reason in candidates:
+            st.markdown(f"**{ticker} · {category}**")
+            st.write(reason)
+        st.info("Priorité de construction : conserver une poche CHF réellement liquide avant d’ajouter des lignes. Avec un compte de taille limitée, les frais minimums par ordre peuvent absorber une part importante du rendement ; vérifier l’entité Swissquote et le tarif exact avant toute transaction.")
+
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
     st.caption("Actions avec score strictement supérieur à 70/100 · les lignes déjà détenues restent visibles lorsqu’un renforcement répond aux critères.")
+    render_swiss_chf_section()
+    st.markdown("---")
     st.markdown("#### ₿ Bitcoin · fenêtre d’achat")
     st.caption("Analyse indépendante des actions : prix BTC/USD, correction, tendance longue et momentum. Actualisation des données via Yahoo Finance · cache 1 h.")
     btc = _bitcoin_market_data()
@@ -1323,16 +1380,17 @@ def render_portfolio_enrichment() -> None:
                                 except (TypeError, ValueError):
                                     return None
 
-                            def _signal(label, status, message):
+                            def _signal(label, status, message, interpretation):
                                 colors = {"Favorable": "#168653", "À surveiller": "#B7791F",
                                           "Défavorable": "#C74646", "Données insuffisantes": "#68727D"}
                                 color = colors.get(status, "#68727D")
                                 st.markdown(
-                                    f"<div style='display:flex;align-items:center;gap:9px;padding:8px 10px;"
-                                    f"border-radius:8px;background:{color}12;border-left:4px solid {color};margin:5px 0'>"
+                                    f"<div style='display:flex;align-items:flex-start;gap:9px;padding:9px 10px;"
+                                    f"border-radius:8px;background:{color}12;border-left:4px solid {color};margin:6px 0'>"
                                     f"<div style='min-width:125px;font-weight:700'>{label}</div>"
-                                    f"<div style='color:{color};font-weight:700;min-width:125px'>{status}</div>"
-                                    f"<div style='font-size:0.88rem'>{message}</div></div>",
+                                    f"<div style='min-width:125px'><div style='color:{color};font-weight:700'>{status}</div></div>"
+                                    f"<div style='font-size:0.88rem;flex:1'><div style='font-weight:650'>{message}</div>"
+                                    f"<div style='font-size:0.82rem;color:#59636E;margin-top:3px'>{interpretation}</div></div></div>",
                                     unsafe_allow_html=True,
                                 )
 
@@ -1350,8 +1408,12 @@ def render_portfolio_enrichment() -> None:
                                 val_msg = f"P/E prévisionnel : {fpe:.1f}x"
                                 if tpe is not None and tpe > 0:
                                     val_msg += f" · contre {tpe:.1f}x actuellement"
+                                    val_explain = f"Le marché paie {fpe:.1f} fois les bénéfices attendus, contre {tpe:.1f} fois les bénéfices passés. L’écart suggère que les analystes anticipent une progression ou une normalisation des bénéfices. C’est intéressant si ces prévisions se réalisent ; il faut aussi comparer le multiple aux entreprises du même secteur."
+                                else:
+                                    val_explain = f"Le titre se paie {fpe:.1f} fois les bénéfices attendus. Ce niveau peut être raisonnable, mais il n’a de sens qu’en comparaison avec le secteur, la croissance et l’historique de l’entreprise."
                             else:
                                 val_status, val_msg = "Données insuffisantes", "Multiple prévisionnel indisponible ou non exploitable."
+                                val_explain = "Sans estimation fiable des bénéfices futurs, on ne peut pas conclure que le titre est bon marché ou cher."
                             if (ev_ebitda is not None and ev_ebitda > 100) or (pb is not None and pb > 100):
                                 val_status = "À surveiller"
                                 val_msg += " · autre multiple extrême : donnée à vérifier, non interprétée."
@@ -1366,7 +1428,16 @@ def render_portfolio_enrichment() -> None:
                                 growth_status, growth_msg = "Favorable", f"CA {rev*100:+.1f}% · bénéfices {earn*100:+.1f}% : dynamique positive."
                             else:
                                 growth_status, growth_msg = "À surveiller", f"CA {rev*100:+.1f}% · bénéfices {earn*100:+.1f}% : croissance positive mais modérée."
-                            
+                            if rev is not None and earn is not None:
+                                if rev >= 0 and earn >= 0 and earn > rev:
+                                    growth_explain = "Les bénéfices progressent plus vite que le chiffre d’affaires : cela peut traduire une amélioration des marges ou un effet de levier opérationnel. Vérifier que cette accélération ne vient pas seulement d’une base de comparaison faible ou d’un élément exceptionnel."
+                                elif rev >= 0 and earn >= 0:
+                                    growth_explain = "L’activité et les bénéfices avancent, mais la rentabilité ne s’accélère pas plus vite que les ventes. Il faut regarder les marges et la régularité de cette croissance."
+                                else:
+                                    growth_explain = "Au moins une des deux mesures recule : identifier si la baisse est temporaire, liée au cycle ou révélatrice d’une dégradation durable."
+                            else:
+                                growth_explain = "Les données de chiffre d’affaires et de bénéfices sont incomplètes ; le statut ne peut pas être interprété comme un signal positif."
+
                             debt, cash, fcf, current = _v("debt_to_equity"), _v("total_cash"), _v("total_debt"), _v("current_ratio")
                             free_cf = _v("free_cashflow")
                             if free_cf is None or debt is None:
@@ -1377,7 +1448,11 @@ def render_portfolio_enrichment() -> None:
                                 health_status, health_msg = "Favorable", "Génère du cash et présente un endettement / une liquidité plutôt maîtrisés."
                             else:
                                 health_status, health_msg = "À surveiller", "Situation intermédiaire : vérifier dette, trésorerie et liquidité."
-                            
+                            if free_cf is not None and debt is not None:
+                                health_explain = f"Le flux de trésorerie disponible est {'positif' if free_cf > 0 else 'négatif' if free_cf < 0 else 'proche de zéro'} et la dette rapportée aux fonds propres est de {debt:.0f} %. Un cash-flow positif aide à financer les investissements et à réduire la dette sans dépendre uniquement des marchés. Vérifier aussi les échéances de dette et les besoins futurs de financement."
+                            else:
+                                health_explain = "Il manque des données de cash-flow ou de dette : la solidité du bilan reste à confirmer."
+
                             beta, target_low, price = _v("beta"), _v("target_low"), _v("price")
                             if beta is None and (target_low is None or price is None or price <= 0):
                                 risk_status, risk_msg = "Données insuffisantes", "Indicateurs de risque incomplets."
@@ -1393,6 +1468,15 @@ def render_portfolio_enrichment() -> None:
                                 if beta is not None: risk_parts.append(f"volatilité {beta:.2f} (marché = 1)")
                                 if downside is not None: risk_parts.append(f"objectif analyste bas {downside:+.1f}% vs cours")
                                 risk_msg = " · ".join(risk_parts) or "Risque non quantifiable avec les données disponibles."
+                                risk_explain_parts = []
+                                if beta is not None:
+                                    risk_explain_parts.append(f"Un beta de {beta:.2f} signifie que le titre a historiquement été environ {abs(beta-1)*100:.0f} % plus {'sensible' if beta > 1 else 'stable'} que le marché ; ce n’est pas une prévision de perte.")
+                                if downside is not None:
+                                    if downside > 0:
+                                        risk_explain_parts.append(f"Même l’objectif analyste le plus bas reste {downside:.1f} % au-dessus du cours actuel. Ce n’est pas un plancher garanti : les analystes peuvent se tromper ou réviser leurs objectifs.")
+                                    else:
+                                        risk_explain_parts.append(f"L’objectif analyste le plus bas est {abs(downside):.1f} % sous le cours actuel ; cela illustre un scénario prudent possible, pas une perte maximale.")
+                                risk_explain = " ".join(risk_explain_parts) or "Les données disponibles ne permettent pas de mesurer correctement l’amplitude des baisses possibles."
 
                             signals = [val_status, growth_status, health_status, risk_status]
                             green_count, red_count = signals.count("Favorable"), signals.count("Défavorable")
@@ -1410,15 +1494,15 @@ def render_portfolio_enrichment() -> None:
                                 f"<div style='font-size:0.8rem'>Synthèse de 4 familles d’indicateurs · ne remplace pas l’analyse du prix d’achat.</div></div>",
                                 unsafe_allow_html=True,
                             )
-                            _signal("Valorisation", val_status, val_msg)
-                            _signal("Croissance", growth_status, growth_msg)
-                            _signal("Santé financière", health_status, health_msg)
-                            _signal("Risque / baisse", risk_status, risk_msg)
+                            _signal("Valorisation", val_status, val_msg, val_explain)
+                            _signal("Croissance", growth_status, growth_msg, growth_explain)
+                            _signal("Santé financière", health_status, health_msg, health_explain)
+                            _signal("Risque / baisse", risk_status, risk_msg, risk_explain)
                             if pd.notna(row.get("next_earnings")):
                                 st.caption(f"📅 Prochains résultats estimés : {pd.Timestamp(row['next_earnings']).strftime('%d/%m/%Y')}")
                             st.caption("Repères simplifiés et seuils indicatifs, non comparables parfaitement entre secteurs. Les objectifs analystes ne sont pas des probabilités ; les données manquantes ou incohérentes ne sont pas considérées comme favorables.")
-                            st.markdown("**Repères rapides**")
-                            st.caption("Valorisation : P/E prévisionnel faible = prix potentiellement plus raisonnable, selon le secteur et la croissance. Croissance : évolution du chiffre d’affaires et des bénéfices. Santé financière : capacité à générer du cash et à supporter la dette. Risque : volatilité historique et scénario bas des analystes, qui ne constitue pas une perte maximale.")
+                            st.markdown("**Comment interpréter cette fiche**")
+                            st.caption("Les statuts résument quatre angles différents, pas une note globale de qualité. Une valorisation attractive ne compense pas automatiquement une croissance fragile ; une forte croissance ne signifie pas que le prix payé est raisonnable. Lis les explications sous chaque indicateur, puis compare le titre à ses concurrents et à ton prix d’entrée envisagé.")
                             st.caption(f"Score analystes : {score:.1f}/100 · potentiel {float(row['return_score']):.1f}/60 · consensus {float(row['analyst_score']):.1f}/40. Ce score est un filtre distinct et ne garantit pas une hausse.")
                             if not market.get("error"):
                                 st.line_chart(market["history"].rename(f"{row['symbol']} · cours ajusté"), height=110)
