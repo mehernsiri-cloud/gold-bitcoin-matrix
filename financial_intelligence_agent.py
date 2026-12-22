@@ -1466,7 +1466,7 @@ def render_portfolio_enrichment() -> None:
                                 else:
                                     risk_status = "Favorable"
                                 risk_parts = []
-                                if beta is not None: risk_parts.append(f"volatilité {beta:.2f} (marché = 1)")
+                                if beta is not None: risk_parts.append(f"beta {beta:.2f} (sensibilité historique du marché = 1)")
                                 if downside is not None: risk_parts.append(f"objectif analyste bas {downside:+.1f}% vs cours")
                                 risk_msg = " · ".join(risk_parts) or "Risque non quantifiable avec les données disponibles."
                                 risk_explain_parts = []
