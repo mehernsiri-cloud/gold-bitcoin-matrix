@@ -352,29 +352,29 @@ def render_ww2_timeline():
 
     # Drapeaux des principaux pays directement impliqués dans chaque événement.
     event_flags = {
-        "La guerre sino-japonaise s'intensifie": "🇨🇳 🇯🇵",
-        "Pacte germano-soviétique": "🇩🇪 🇷🇺",
-        "L'Allemagne envahit la Pologne": "🇩🇪 🇵🇱 🇷🇺",
-        "Le Royaume-Uni et la France déclarent la guerre": "🇬🇧 🇫🇷 🇩🇪",
-        "L'Europe occidentale s'effondre": "🇩🇪 🇩🇰 🇳🇴 🇳🇱 🇧🇪 🇫🇷 🇬🇧",
-        "La bataille d'Angleterre": "🇬🇧 🇩🇪",
-        "Opération Barbarossa : l'Allemagne attaque l'URSS": "🇩🇪 🇷🇺",
-        "Le Japon attaque Pearl Harbor": "🇯🇵 🇺🇸",
-        "Bataille de Midway": "🇺🇸 🇯🇵",
-        "Bataille de Stalingrad": "🇩🇪 🇷🇺",
-        "Seconde bataille d'El-Alamein": "🇬🇧 🇩🇪 🇮🇹",
-        "Opération Torch : débarquements alliés en Afrique du Nord": "🇺🇸 🇬🇧 🇫🇷 🇩🇪",
-        "Soulèvement du ghetto de Varsovie": "🇵🇱 🇩🇪",
-        "Débarquement allié en Sicile": "🇺🇸 🇬🇧 🇨🇦 🇮🇹 🇩🇪",
-        "Jour J : débarquement en Normandie": "🇺🇸 🇬🇧 🇨🇦 🇫🇷 🇩🇪",
-        "Débarquement de Provence et libération de Paris": "🇫🇷 🇺🇸 🇬🇧 🇩🇪",
-        "Bataille des Ardennes": "🇺🇸 🇬🇧 🇧🇪 🇱🇺 🇩🇪",
-        "Libération d'Auschwitz": "🇷🇺 🇵🇱 🇩🇪",
-        "Bataille de Berlin et chute du régime nazi": "🇷🇺 🇩🇪",
-        "Capitulation sans condition de l'Allemagne": "🇩🇪 🇺🇸 🇬🇧 🇫🇷 🇷🇺",
-        "Bombardements atomiques d'Hiroshima et Nagasaki": "🇺🇸 🇯🇵",
-        "L'URSS entre en guerre contre le Japon": "🇷🇺 🇯🇵 🇨🇳",
-        "Capitulation du Japon : fin de la Seconde Guerre mondiale": "🇯🇵 🇺🇸 🇬🇧 🇨🇳 🇷🇺",
+        "La guerre sino-japonaise s'intensifie": ["cn", "jp"],
+        "Pacte germano-soviétique": ["de", "ru"],
+        "L'Allemagne envahit la Pologne": ["de", "pl", "ru"],
+        "Le Royaume-Uni et la France déclarent la guerre": ["gb", "fr", "de"],
+        "L'Europe occidentale s'effondre": ["de", "dk", "no", "nl", "be", "fr", "gb"],
+        "La bataille d'Angleterre": ["gb", "de"],
+        "Opération Barbarossa : l'Allemagne attaque l'URSS": ["de", "ru"],
+        "Le Japon attaque Pearl Harbor": ["jp", "us"],
+        "Bataille de Midway": ["us", "jp"],
+        "Bataille de Stalingrad": ["de", "ru"],
+        "Seconde bataille d'El-Alamein": ["gb", "de", "it"],
+        "Opération Torch : débarquements alliés en Afrique du Nord": ["us", "gb", "fr", "de"],
+        "Soulèvement du ghetto de Varsovie": ["pl", "de"],
+        "Débarquement allié en Sicile": ["us", "gb", "ca", "it", "de"],
+        "Jour J : débarquement en Normandie": ["us", "gb", "ca", "fr", "de"],
+        "Débarquement de Provence et libération de Paris": ["fr", "us", "gb", "de"],
+        "Bataille des Ardennes": ["us", "gb", "be", "lu", "de"],
+        "Libération d'Auschwitz": ["ru", "pl", "de"],
+        "Bataille de Berlin et chute du régime nazi": ["ru", "de"],
+        "Capitulation sans condition de l'Allemagne": ["de", "us", "gb", "fr", "ru"],
+        "Bombardements atomiques d'Hiroshima et Nagasaki": ["us", "jp"],
+        "L'URSS entre en guerre contre le Japon": ["ru", "jp", "cn"],
+        "Capitulation du Japon : fin de la Seconde Guerre mondiale": ["jp", "us", "gb", "cn", "ru"],
     }
     st.markdown("""
     <div style="padding:18px 22px;border-radius:14px;background:#eef3f8;color:#182230;
@@ -599,13 +599,17 @@ def render_ww2_timeline():
     for index, event in enumerate(visible, start=1):
         accent = event["color"]
         extra = details.get(event["title"], {})
+        flag_icons = "".join(
+            f'<img src="https://flagcdn.com/w40/{code}.png" alt="{code.upper()}" title="{code.upper()}" class="flag-icon">'
+            for code in event_flags.get(event["title"], [])
+        )
         event_rows.append(f"""
           <article class="event" style="--accent:{accent}">
             <div class="marker"><span>{index:02d}</span></div>
             <div class="card">
               <div class="meta">
                 <span class="date">{html.escape(event['date'])}</span>
-                <span class="place">📍 {html.escape(event['place'])} &nbsp; <span class="flags" title="Principaux pays impliqués">{event_flags.get(event['title'], "")}</span></span>
+                <span class="place">📍 {html.escape(event['place'])} &nbsp; <span class="flags" title="Drapeaux des principaux pays impliqués">{flag_icons}</span></span>
               </div>
               <span class="kind">{html.escape(event['kind'])}</span>
               <h3>{html.escape(event['title'])}</h3>
@@ -636,7 +640,7 @@ def render_ww2_timeline():
         background:var(--accent);border-radius:4px}}
       .meta{{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}}
       .date{{font-size:18px;font-weight:900;color:var(--accent);line-height:1.35}}
-      .place{{font-size:13px;color:#64748b;line-height:1.5}}\n      .flags{{font-size:17px;letter-spacing:2px;white-space:nowrap;vertical-align:middle}}
+      .place{{font-size:13px;color:#64748b;line-height:1.5}}\n      .flags{{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap}}\n      .flag-icon{{display:inline-block;width:25px;height:auto;max-height:18px;object-fit:cover;border:1px solid #d5dbe3;border-radius:2px;box-shadow:0 1px 2px #0002}}
       .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 9px;border-radius:5px;
         font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:11px 0 8px}}
       h3{{font-size:20px;line-height:1.3;margin:2px 0 10px;color:#1f2937}}
