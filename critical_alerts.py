@@ -352,39 +352,72 @@ def render_ww2_timeline():
 
     st.markdown("""
     <style>
-    .ww2-intro{padding:16px 18px;border-radius:12px;background:var(--secondary-background-color);
-      border:1px solid rgba(128,128,128,.25);margin:8px 0 20px;line-height:1.55}
-    .ww2-legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
-    .ww2-legend span{font-size:11px;border:1px solid rgba(128,128,128,.25);padding:5px 9px;border-radius:20px}
-    .ww2-timeline{position:relative;max-width:1120px;margin:0 auto}
-    .ww2-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:14px;align-items:stretch;margin:0 0 15px}
-    .ww2-spine{position:relative;display:flex;justify-content:center}
-    .ww2-spine:before{content:'';position:absolute;top:-18px;bottom:-18px;width:4px;background:linear-gradient(180deg,#60a5fa,#a78bfa,#34d399);border-radius:8px}
-    .ww2-dot{position:relative;z-index:1;width:17px;height:17px;border-radius:50%;margin-top:22px;border:4px solid var(--background-color);box-shadow:0 0 0 2px var(--dot)}
-    .ww2-card{border:1px solid rgba(128,128,128,.28);border-left:5px solid var(--accent);border-radius:12px;
-      padding:14px 16px;background:var(--secondary-background-color);box-shadow:0 2px 8px rgba(0,0,0,.05)}
-    .ww2-card h4{font-size:16px;line-height:1.3;margin:7px 0}
-    .ww2-meta{font-size:12px;opacity:.78;line-height:1.5}
-    .ww2-date{font-size:14px;font-weight:850;color:var(--accent)}
-    .ww2-kind{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
-      color:white;background:var(--accent);padding:4px 7px;border-radius:5px}
-    .ww2-card p{font-size:13px;line-height:1.55;margin:8px 0}
-    .ww2-impact{font-size:12px;line-height:1.5;padding:9px 10px;border-radius:8px;background:rgba(128,128,128,.10)}
-    .ww2-left{grid-column:1}.ww2-right{grid-column:3}
-    @media(max-width:700px){
-      .ww2-row{grid-template-columns:22px minmax(0,1fr);gap:10px}
-      .ww2-spine{grid-column:1;grid-row:1}
-      .ww2-spine:before{top:-18px;bottom:-18px}
-      .ww2-dot{margin-top:22px}
-      .ww2-left,.ww2-right{grid-column:2;grid-row:1}
+    .ww2-intro{padding:18px 22px;border-radius:14px;background:var(--secondary-background-color);
+      border:1px solid rgba(128,128,128,.25);margin:10px 0 16px;line-height:1.65;font-size:15px}
+    .ww2-legend{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 22px}
+    .ww2-legend span{font-size:12px;border:1px solid rgba(128,128,128,.25);padding:7px 11px;border-radius:20px}
+    .ww2-wrap{width:100%;max-width:100%;margin:0 auto;overflow:visible}
+    .ww2-lane{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:22px;padding:0 10px;margin:0 0 24px;min-height:410px}
+    .ww2-lane:before{content:"";position:absolute;left:2%;right:2%;top:50%;height:13px;
+      transform:translateY(-50%);border-radius:20px;background:var(--lane-gradient);
+      box-shadow:inset 0 2px 3px rgba(0,0,0,.13),0 3px 7px rgba(0,0,0,.10);z-index:0}
+    .ww2-lane:after{content:"";position:absolute;right:-2px;top:50%;width:30px;height:calc(50% + 24px);
+      border-right:13px solid var(--turn-color);border-bottom:13px solid var(--turn-color);
+      border-bottom-right-radius:30px;z-index:0;pointer-events:none}
+    .ww2-lane.ww2-reverse{direction:rtl}
+    .ww2-lane.ww2-reverse:after{right:auto;left:-2px;border-right:0;border-left:13px solid var(--turn-color);
+      border-bottom-right-radius:0;border-bottom-left-radius:30px}
+    .ww2-lane.ww2-last:after{display:none}
+    .ww2-item{direction:ltr;position:relative;z-index:1;display:grid;
+      grid-template-rows:minmax(0,1fr) 54px minmax(0,1fr);min-width:0}
+    .ww2-card{align-self:stretch;border:1px solid rgba(128,128,128,.28);
+      border-top:5px solid var(--accent);border-radius:13px;padding:15px 16px;
+      background:var(--secondary-background-color);box-shadow:0 4px 13px rgba(0,0,0,.07);
+      min-width:0;overflow-wrap:anywhere}
+    .ww2-item.ww2-above .ww2-card{grid-row:1;margin-bottom:8px}
+    .ww2-item.ww2-below .ww2-card{grid-row:3;margin-top:8px}
+    .ww2-date{font-size:16px;font-weight:900;color:var(--accent);line-height:1.3}
+    .ww2-place{font-size:13px;line-height:1.45;opacity:.82;margin-top:5px}
+    .ww2-kind{display:inline-block;font-size:10px;font-weight:850;letter-spacing:.045em;
+      text-transform:uppercase;color:white;background:var(--accent);padding:5px 8px;border-radius:5px;margin:10px 0 7px}
+    .ww2-card h4{font-size:18px;line-height:1.28;margin:3px 0 9px;color:var(--text-color)}
+    .ww2-card p{font-size:14px;line-height:1.58;margin:0 0 10px;color:var(--text-color);opacity:.94}
+    .ww2-impact{font-size:13px;line-height:1.52;padding:10px 11px;border-radius:8px;
+      background:rgba(128,128,128,.11);color:var(--text-color)}
+    .ww2-node{grid-row:2;align-self:center;justify-self:center;position:relative;width:49px;height:49px;
+      display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--background-color);
+      border:5px solid var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.18);z-index:2}
+    .ww2-node:after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:var(--accent)}
+    .ww2-flow{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 18px;
+      padding:11px 15px;border-radius:10px;background:var(--secondary-background-color);
+      border:1px solid rgba(128,128,128,.22);font-size:12px;font-weight:750}
+    .ww2-flow strong{font-size:16px;letter-spacing:.02em}
+    @media(max-width:900px){
+      .ww2-lane{gap:12px;min-height:470px;padding:0 4px}
+      .ww2-card{padding:12px}
+      .ww2-card h4{font-size:16px}
+      .ww2-card p{font-size:13px}
+      .ww2-impact{font-size:12px}
+    }
+    @media(max-width:680px){
+      .ww2-lane,.ww2-lane.ww2-reverse{display:flex;flex-direction:column;gap:13px;
+        min-height:0;padding:0 0 0 25px;margin-bottom:22px;direction:ltr}
+      .ww2-lane:before{left:6px;right:auto;top:0;bottom:0;width:8px;height:auto;transform:none;
+        background:linear-gradient(180deg,#60a5fa,#a78bfa,#34d399)}
+      .ww2-lane:after{display:none}
+      .ww2-item{display:block;padding-left:9px}
+      .ww2-node{position:absolute;left:-26px;top:18px;width:28px;height:28px;border-width:4px}
+      .ww2-node:after{width:8px;height:8px}
+      .ww2-card{margin:0!important;padding:14px}
+      .ww2-flow{font-size:11px}
     }
     </style>
     <div class="ww2-intro">
-      <strong>1937–1945 · Un conflit mondial en plusieurs fronts</strong><br>
-      Cette chronologie suit les grandes étapes militaires, diplomatiques et humaines.
-      Les dates sont présentées dans l'ordre historique ; les événements d'Asie sont inclus
-      pour montrer que le conflit mondial ne se limite pas au théâtre européen.
-      Chaque fiche précise le lieu, ce qui s'est passé et pourquoi l'événement a changé la suite de la guerre.
+      <strong>1937–1945 · Comprendre le déroulement de la Seconde Guerre mondiale</strong><br>
+      Suis le ruban chronologique de gauche à droite, puis de droite à gauche sur la rangée suivante.
+      Chaque étape présente une date, un lieu, les faits et leurs conséquences.
+      Les cartes sont volontairement plus larges pour permettre une lecture confortable.
     </div>
     <div class="ww2-legend">
       <span>🔴 Expansion de l'Axe / effondrement</span><span>🔵 Tournants militaires</span>
@@ -393,9 +426,8 @@ def render_ww2_timeline():
     </div>
     """, unsafe_allow_html=True)
 
-    # A compact selector lets the reader focus on a period without losing the full chronology.
     periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
-    selected = st.selectbox("Explorer une période", periods, key="ww2_timeline_period")
+    selected = st.selectbox("Parcourir la chronologie", periods, key="ww2_timeline_period")
     year_ranges = {
         periods[1]: {"1937","1939","1940"},
         periods[2]: {"1941","1942","1942–43"},
@@ -404,25 +436,41 @@ def render_ww2_timeline():
     }
     visible = events if selected == periods[0] else [e for e in events if e["year"] in year_ranges[selected]]
 
-    chunks = []
-    for i, event in enumerate(visible):
-        accent = event["color"]
-        side_class = "ww2-left" if i % 2 == 0 else "ww2-right"
-        card = f"""
-        <div class="ww2-card {side_class}" style="--accent:{accent}">
-          <div class="ww2-date">{html.escape(event['date'])}</div>
-          <div class="ww2-meta">📍 {html.escape(event['place'])}</div>
-          <div style="margin-top:8px"><span class="ww2-kind">{html.escape(event['kind'])}</span></div>
-          <h4>{html.escape(event['title'])}</h4>
-          <p>{html.escape(event['text'])}</p>
-          <div class="ww2-impact"><strong>Pourquoi c'est important :</strong> {html.escape(event['impact'])}</div>
-        </div>
-        <div class="ww2-spine" style="--dot:{accent}"><span class="ww2-dot" style="--dot:{accent};background:{accent}"></span></div>
-        """
-        chunks.append(f'<div class="ww2-row">{card}</div>')
+    st.markdown('<div class="ww2-flow"><span>1937 · ASIE</span><strong>PARCOURS CHRONOLOGIQUE</strong><span>1945 · CAPITULATION</span></div>', unsafe_allow_html=True)
+    lanes = [visible[i:i+3] for i in range(0, len(visible), 3)]
+    lane_html = []
+    for lane_index, lane in enumerate(lanes):
+        reverse = lane_index % 2 == 1
+        ordered = list(reversed(lane)) if reverse else lane
+        lane_style = "ww2-lane ww2-reverse" if reverse else "ww2-lane"
+        if lane_index == len(lanes)-1:
+            lane_style += " ww2-last"
+        items_html = []
+        for j, event in enumerate(ordered):
+            accent = event["color"]
+            # Alternate text cards above and below the central track.
+            above = (j + lane_index) % 2 == 0
+            position = "ww2-above" if above else "ww2-below"
+            card_html = f"""
+            <div class="ww2-item {position}" style="--accent:{accent}">
+              <div class="ww2-card">
+                <div class="ww2-date">{html.escape(event['date'])}</div>
+                <div class="ww2-place">📍 {html.escape(event['place'])}</div>
+                <span class="ww2-kind">{html.escape(event['kind'])}</span>
+                <h4>{html.escape(event['title'])}</h4>
+                <p>{html.escape(event['text'])}</p>
+                <div class="ww2-impact"><strong>Pourquoi c'est important :</strong><br>{html.escape(event['impact'])}</div>
+              </div>
+              <div class="ww2-node" aria-hidden="true"></div>
+            </div>
+            """
+            items_html.append(card_html)
+        # Each lane has its own continuous horizontal segment; the turn connector
+        # at the edge visually joins it to the next lane.
+        lane_html.append(f'<div class="{lane_style}" style="--lane-gradient:linear-gradient(90deg,{ordered[0]["color"]},{ordered[-1]["color"]});--turn-color:{ordered[-1]["color"]}">' + "".join(items_html) + '</div>')
 
-    st.markdown('<div class="ww2-timeline">' + "".join(chunks) + '</div>', unsafe_allow_html=True)
-    st.caption("Repère historique : le 8 mai 1945 marque la victoire en Europe ; le 2 septembre 1945 marque la fin officielle de la guerre mondiale après la capitulation japonaise.")
+    st.markdown('<div class="ww2-wrap">' + "".join(lane_html) + '</div>', unsafe_allow_html=True)
+    st.caption("Repère historique : le 8 mai 1945 marque la fin de la guerre en Europe ; le 2 septembre 1945 marque la fin officielle de la Seconde Guerre mondiale après la capitulation du Japon.")
 
 
 def render_critical_alerts_dashboard():
