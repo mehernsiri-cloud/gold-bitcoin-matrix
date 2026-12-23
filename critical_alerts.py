@@ -383,10 +383,11 @@ def render_ww2_timeline():
     lane_markup = []
     for lane_index, lane in enumerate(lanes):
         is_reverse = lane_index % 2 == 1
-        ordered = list(reversed(lane)) if is_reverse else lane
+        ordered = lane
         cards = []
         for j, event in enumerate(ordered):
             accent = event["color"]
+            next_accent = ordered[j+1]["color"] if j+1 < len(ordered) else accent
             # Position each card alternately above/below the ribbon.
             above = (j + lane_index) % 2 == 0
             card_position = "top" if above else "bottom"
@@ -403,8 +404,6 @@ def render_ww2_timeline():
                 <div class="node"><span></span></div>
               </div>
             """)
-        if is_reverse:
-            cards.reverse()
         first_color = ordered[0]["color"]
         last_color = ordered[-1]["color"]
         direction = "reverse" if is_reverse else "forward"
@@ -421,16 +420,22 @@ def render_ww2_timeline():
       body{{margin:0;padding:8px 4px 18px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
       .lane{{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;
         min-height:520px;margin:0 0 26px;padding:0 12px}}
-      .lane:before{{content:"";position:absolute;left:2%;right:2%;top:50%;height:15px;transform:translateY(-50%);
+      .lane:before{{content:"";position:absolute;left:2%;right:2%;top:50%;height:0;transform:translateY(-50%);
         border-radius:20px;background:linear-gradient(90deg,var(--first),var(--last));
         box-shadow:inset 0 2px 3px #0002,0 3px 7px #0002;z-index:0}}
       .lane:after{{content:"";position:absolute;top:50%;right:-2px;width:32px;height:calc(50% + 28px);
         border-right:15px solid var(--last);border-bottom:15px solid var(--last);
         border-bottom-right-radius:28px;z-index:0}}
-      .lane.reverse{{direction:rtl}}
-      .lane.reverse:before{{background:linear-gradient(90deg,var(--last),var(--first))}}
-      .lane.reverse:after{{right:auto;left:-2px;border-right:0;border-left:15px solid var(--last);
-        border-bottom-right-radius:0;border-bottom-left-radius:28px}}
+      .lane.reverse{{direction:ltr}}
+      .lane.reverse:before{{background:linear-gradient(90deg,var(--first),var(--last))}}
+      .lane.reverse:after{{right:-2px;left:auto;border-left:0;border-right:15px solid var(--last);
+        border-bottom-left-radius:0;border-bottom-right-radius:28px}}
+      /* A dedicated ribbon segment joins each pair of consecutive event nodes. */
+      .event:not(:last-child):after{{content:"";position:absolute;z-index:1;top:calc(50% - 7px);
+        left:50%;width:calc(100% + 22px);height:15px;border-radius:20px;
+        background:linear-gradient(90deg,var(--accent),var(--next-accent, var(--last)));
+        box-shadow:inset 0 2px 3px #0002,0 2px 5px #0002;pointer-events:none}}
+      .event .node{{z-index:3}}
       .lane:last-child:after{{display:none}}
       .event{{direction:ltr;position:relative;z-index:1;display:grid;grid-template-rows:minmax(0,1fr) 62px minmax(0,1fr);min-width:0}}
       .card{{border:1px solid #d8dee8;border-top:5px solid var(--accent);border-radius:13px;
@@ -453,7 +458,7 @@ def render_ww2_timeline():
       @media(max-width:620px){{
         body{{padding:4px}}
         .lane,.lane.reverse{{display:flex;flex-direction:column;gap:12px;min-height:0;padding:0 0 0 28px;margin-bottom:22px;direction:ltr}}
-        .lane:before{{left:7px;right:auto;top:0;bottom:0;width:8px;height:auto;transform:none;
+        .event:not(:last-child):after{{display:none}}\n        .lane:before{{left:7px;right:auto;top:0;bottom:0;width:8px;height:auto;transform:none;
           background:linear-gradient(180deg,var(--first),var(--last))}}
         .lane:after{{display:none}}
         .event{{display:block;padding-left:9px}}
