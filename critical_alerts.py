@@ -584,19 +584,20 @@ def render_ww2_timeline():
         st.write(event["text"])
         st.info(f"**Conséquence historique :** {event['impact']}", icon="🎯")
         st.divider()
-        st.markdown("##### Analyse approfondie")
-        severity = extra.get("gravity", "Élevée · événement majeur du conflit")
-        with st.expander("⚠️ Gravité et ampleur de l'événement", expanded=False):
-            st.write(severity)
-        with st.expander("🧭 Technique et stratégie militaire", expanded=False):
+        # One single expandable dossier per selected event. The thematic sections
+        # remain together inside it; the timeline and event summary stay visible.
+        with st.expander("📖 Ouvrir le dossier complet de cet événement", expanded=False):
+            st.markdown("### ⚠️ Gravité et ampleur")
+            st.write(extra.get("gravity", "Élevée · événement majeur du conflit"))
+            st.markdown("### 🧭 Technique et stratégie militaire")
             st.write(extra.get("military", "Analyse historique non détaillée."))
-        with st.expander("⚔️ Armements et moyens déterminants", expanded=False):
+            st.markdown("### ⚔️ Armements et moyens déterminants")
             st.write(extra.get("key_means", "Aucun moyen unique ne peut expliquer l’issue."))
-        with st.expander("🎯 Pourquoi le vainqueur l'a emporté", expanded=False):
+            st.markdown("### 🎯 Pourquoi l'issue de la bataille ou de l'événement")
             st.write(extra.get("why", event["impact"]))
-        with st.expander("👥 Conséquences humaines et civiles", expanded=False):
+            st.markdown("### 👥 Conséquences humaines et civiles")
             st.write(extra.get("human", "Conséquences humaines majeures pour les populations concernées."))
-        st.caption("Précision historique : les résultats militaires s'expliquent généralement par la combinaison du renseignement, du commandement, de la logistique, du terrain, des effectifs et de plusieurs catégories de moyens. Une arme isolée ne suffit presque jamais à expliquer une victoire.")
+            st.caption("Précision historique : les résultats militaires s'expliquent généralement par la combinaison du renseignement, du commandement, de la logistique, du terrain, des effectifs et de plusieurs catégories de moyens. Une arme isolée ne suffit presque jamais à expliquer une victoire.")
 
 
 def render_critical_alerts_dashboard():
