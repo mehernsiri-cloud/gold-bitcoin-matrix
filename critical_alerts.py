@@ -362,7 +362,7 @@ def render_ww2_timeline():
     .ww2-lane:before{content:"";position:absolute;left:2%;right:2%;top:50%;height:13px;
       transform:translateY(-50%);border-radius:20px;background:var(--lane-gradient);
       box-shadow:inset 0 2px 3px rgba(0,0,0,.13),0 3px 7px rgba(0,0,0,.10);z-index:0}
-    .ww2-lane:after{content:"";position:absolute;right:-2px;top:50%;width:30px;height:calc(50% + 24px);
+    .ww2-lane:after{content:"";position:absolute;right:-2px;top:50%;width:30px;height:calc(100% + 24px);
       border-right:13px solid var(--turn-color);border-bottom:13px solid var(--turn-color);
       border-bottom-right-radius:30px;z-index:0;pointer-events:none}
     .ww2-lane.ww2-reverse{direction:rtl}
@@ -441,7 +441,7 @@ def render_ww2_timeline():
     lane_html = []
     for lane_index, lane in enumerate(lanes):
         reverse = lane_index % 2 == 1
-        ordered = list(reversed(lane)) if reverse else lane
+        ordered = lane
         lane_style = "ww2-lane ww2-reverse" if reverse else "ww2-lane"
         if lane_index == len(lanes)-1:
             lane_style += " ww2-last"
