@@ -403,75 +403,248 @@ def render_ww2_timeline():
     for col, (symbol, label) in zip(legend_cols, legend):
         col.caption(f"{symbol} {label}")
 
-    import streamlit.components.v1 as components
+    # Detailed context for each milestone. Weaponry is described at a broad
+    # historical level: battles were decided by combined systems, logistics,
+    # intelligence and command, not by one magic weapon.
+    details = {
+      "La guerre sino-japonaise s'intensifie": {
+        "gravity":"Très élevée · guerre régionale de grande ampleur",
+        "military":"Offensives terrestres japonaises, appui aérien et contrôle progressif des grands axes et villes.",
+        "key_means":"Artillerie, aviation et forces terrestres mécanisées. Aucun système unique n'explique les succès japonais.",
+        "why":"Supériorité matérielle et organisationnelle japonaise dans plusieurs campagnes, mais résistance chinoise prolongée, profondeur du territoire et difficultés logistiques empêchent une victoire rapide.",
+        "human":"Violences massives contre les civils, déplacements, destructions et crise humanitaire durable.",
+      },
+      "Pacte germano-soviétique": {
+        "gravity":"Décision stratégique majeure · conséquences continentales",
+        "military":"Événement diplomatique : il facilite temporairement la liberté d'action allemande à l'est et prévoit des zones d'influence secrètes.",
+        "key_means":"Sans objet : aucun armement ne décide d'un accord diplomatique. L'effet est géopolitique et logistique.",
+        "why":"Le pacte réduit temporairement le risque d'un affrontement immédiat entre Berlin et Moscou et facilite le déclenchement de la guerre contre la Pologne.",
+        "human":"Le partage de territoires expose des millions de personnes à l'occupation, à la répression et aux déportations.",
+      },
+      "L'Allemagne envahit la Pologne": {
+        "gravity":"Critique · début de la guerre européenne",
+        "military":"Guerre de mouvement combinant percées blindées, aviation tactique, infanterie motorisée et attaques coordonnées sur plusieurs axes.",
+        "key_means":"Chars, artillerie, aviation et communications radio utilisés conjointement ; ce n'est pas une arme isolée qui explique la campagne.",
+        "why":"La coordination interarmes, la surprise opérationnelle et la supériorité allemande sur plusieurs secteurs désorganisent la défense polonaise. L'invasion soviétique à l'est scelle le partage du pays.",
+        "human":"Occupation, répression, déplacements forcés et début d'une catastrophe pour les populations civiles polonaises, notamment les Juifs.",
+      },
+      "Le Royaume-Uni et la France déclarent la guerre": {
+        "gravity":"Critique · régionalisation en guerre entre grandes puissances",
+        "military":"Mobilisation et blocus ; au début, peu d'opérations terrestres majeures à l'ouest avant l'offensive allemande de 1940.",
+        "key_means":"Sans vainqueur de bataille à ce stade. Les flottes, l'aviation et les armées mobilisées structurent la confrontation.",
+        "why":"Les garanties données à la Pologne et les déclarations de guerre transforment l'invasion en conflit entre puissances européennes.",
+        "human":"La mobilisation générale et la guerre économique touchent rapidement les sociétés et les économies européennes.",
+      },
+      "L'Europe occidentale s'effondre": {
+        "gravity":"Critique · basculement stratégique de l'Europe",
+        "military":"Offensive rapide, concentration des forces, percée dans les Ardennes, encerclement et exploitation par des unités mobiles.",
+        "key_means":"Chars, aviation d'appui, artillerie et infanterie motorisée ; la coordination et le rythme opérationnel sont déterminants.",
+        "why":"Les forces alliées sont surprises par l'axe principal de l'offensive et peinent à coordonner leur réponse. L'effondrement est aussi lié aux décisions de commandement et aux communications.",
+        "human":"Occupation de territoires, exode de civils, prisonniers de guerre et persécutions.",
+      },
+      "La bataille d'Angleterre": {
+        "gravity":"Très élevée · bataille décisive pour la survie britannique",
+        "military":"Défense aérienne intégrée : détection radar, observation, contrôle au sol et interception coordonnée des raids.",
+        "key_means":"Avions de chasse et réseau radar, soutenus par un système de commandement et de contrôle efficace.",
+        "why":"Le Royaume-Uni conserve une capacité de défense aérienne et oblige l'Allemagne à renoncer à obtenir la maîtrise du ciel nécessaire à une invasion.",
+        "human":"Bombardements de villes, victimes civiles et destruction d'infrastructures, sans capitulation britannique.",
+      },
+      "Opération Barbarossa : l'Allemagne attaque l'URSS": {
+        "gravity":"Critique · ouverture du front terrestre le plus meurtrier en Europe",
+        "military":"Offensive de grande profondeur avec encerclements, colonnes mobiles et frappes aériennes ; la résistance soviétique et les distances épuisent l'offensive.",
+        "key_means":"Forces blindées, aviation, artillerie et infanterie ; la logistique, les chemins de fer et le ravitaillement deviennent décisifs.",
+        "why":"Les succès initiaux ne suffisent pas à obtenir une victoire rapide. L'immensité du front, les pertes, la résistance soviétique et les problèmes de ravitaillement bloquent l'avance.",
+        "human":"Guerre d'anéantissement, massacres de masse, famine, prisonniers maltraités et destructions à une échelle extrême.",
+      },
+      "Le Japon attaque Pearl Harbor": {
+        "gravity":"Critique · entrée directe des États-Unis dans la guerre",
+        "military":"Attaque aéronavale surprise contre une base navale ; elle vise à retarder la capacité américaine d'intervenir dans le Pacifique.",
+        "key_means":"Aviation embarquée et porte-avions, démontrant le rôle croissant de la puissance aérienne navale.",
+        "why":"L'attaque inflige des dégâts importants mais ne détruit pas durablement la capacité industrielle américaine ni tous les moyens stratégiques de la flotte.",
+        "human":"Victimes militaires et civiles, choc politique majeur et extension rapide du conflit dans le Pacifique.",
+      },
+      "Bataille de Midway": {
+        "gravity":"Très élevée · tournant naval majeur du Pacifique",
+        "military":"Renseignement, décryptage, reconnaissance et opérations aéronavales coordonnées pour intercepter la flotte japonaise.",
+        "key_means":"Aviation embarquée et porte-avions ; l'information et la capacité à localiser l'adversaire sont aussi essentielles que les avions.",
+        "why":"Les Américains anticipent l'opération japonaise et concentrent leurs forces au bon endroit. Les pertes de porte-avions expérimentés réduisent la capacité offensive japonaise.",
+        "human":"Pertes navales et aériennes importantes ; l'initiative stratégique bascule progressivement vers les Alliés.",
+      },
+      "Seconde bataille d'El-Alamein": {
+        "gravity":"Très élevée · tournant de la campagne d'Afrique du Nord",
+        "military":"Défense en profondeur, préparation d'artillerie, déminage, percées coordonnées et supériorité logistique alliée.",
+        "key_means":"Artillerie, blindés et aviation tactique, soutenus par un ravitaillement allié supérieur.",
+        "why":"Les Alliés disposent d'effectifs, de matériel et de réserves plus importants. La défense de l'Axe est progressivement percée et ne peut soutenir une longue campagne.",
+        "human":"Pertes militaires lourdes et recul des forces de l'Axe à travers l'Afrique du Nord.",
+      },
+      "Opération Torch : débarquements alliés en Afrique du Nord": {
+        "gravity":"Élevée à très élevée · ouverture d'un nouveau front",
+        "military":"Débarquements amphibies coordonnés, sécurisation des ports et progression depuis plusieurs points de la côte.",
+        "key_means":"Navires de transport et d'escorte, aviation embarquée, artillerie navale et forces terrestres débarquées.",
+        "why":"La coordination alliée, la maîtrise maritime et les accords locaux permettent d'établir rapidement des têtes de pont et de prendre l'Axe en tenaille.",
+        "human":"Combats et victimes dans les zones de débarquement ; le contrôle de l'Afrique du Nord change de mains.",
+      },
+      "Bataille de Stalingrad": {
+        "gravity":"Critique · tournant majeur du front oriental",
+        "military":"Combat urbain d'attrition, fixation des forces allemandes puis encerclement opérationnel par une contre-offensive soviétique.",
+        "key_means":"Artillerie, infanterie, blindés et puissance de feu à grande échelle ; l'encerclement et l'épuisement logistique sont déterminants.",
+        "why":"L'Armée rouge attaque les flancs plus vulnérables, encercle la 6e armée et empêche son ravitaillement suffisant. La capitulation transforme le rapport de force.",
+        "human":"Pertes humaines et souffrances extrêmes parmi soldats et civils ; ville détruite et crise humanitaire majeure.",
+      },
+      "Soulèvement du ghetto de Varsovie": {
+        "gravity":"Critique · persécution et résistance face au génocide",
+        "military":"Résistance urbaine clandestine menée par des groupes très inférieurs en nombre et en moyens face aux forces allemandes.",
+        "key_means":"Pas d'arme décisive : armes légères et moyens improvisés face à une force militaire organisée. L'enjeu est la résistance et la survie, non une bataille conventionnelle.",
+        "why":"L'insurrection est écrasée par une supériorité militaire écrasante. Sa portée historique tient à la résistance opposée à la liquidation du ghetto.",
+        "human":"Des milliers de personnes sont tuées ou déportées ; le ghetto est détruit. Cet événement s'inscrit dans la Shoah.",
+      },
+      "Débarquement allié en Sicile": {
+        "gravity":"Élevée · ouverture de la campagne d'Italie",
+        "military":"Opération amphibie et aéroportée, suivie d'une progression terrestre et de la sécurisation des ports et aérodromes.",
+        "key_means":"Flotte de débarquement, aviation alliée, artillerie navale et forces terrestres combinées.",
+        "why":"La supériorité navale et aérienne alliée facilite le débarquement. La crise politique italienne accélère ensuite la sortie de l'Italie de l'alliance avec l'Allemagne.",
+        "human":"Combats, destructions et déplacement de civils ; la campagne d'Italie reste longue après la Sicile.",
+      },
+      "Jour J : débarquement en Normandie": {
+        "gravity":"Critique · ouverture du grand front occidental",
+        "military":"Débarquement amphibie massif, opérations aéroportées, tromperie stratégique, logistique maritime puis constitution d'une tête de pont.",
+        "key_means":"Flotte, aviation, artillerie navale, blindés et génie militaire ; la maîtrise de la mer et du ciel protège le flux de renforts.",
+        "why":"La préparation interalliée, la supériorité aéronavale, la logistique et la capacité à acheminer continuellement hommes et matériel permettent de tenir puis d'élargir la tête de pont.",
+        "human":"Combats intenses et destructions dans les villes et villages normands ; les civils subissent bombardements et déplacements.",
+      },
+      "Débarquement de Provence et libération de Paris": {
+        "gravity":"Très élevée · accélération de la libération de la France",
+        "military":"Débarquement amphibie dans le sud, progression rapide vers les axes logistiques, coordination avec les forces débarquées en Normandie et la Résistance.",
+        "key_means":"Transport maritime, aviation alliée, blindés, artillerie et forces terrestres mobiles.",
+        "why":"La pression sur plusieurs axes, la supériorité alliée et l'affaiblissement allemand rendent le maintien de l'occupation de plus en plus difficile.",
+        "human":"Combats et représailles, mais aussi soulagement des populations libérées et rétablissement progressif des autorités françaises.",
+      },
+      "Bataille des Ardennes": {
+        "gravity":"Très élevée · dernière grande offensive allemande à l'ouest",
+        "military":"Offensive surprise dans un secteur faiblement défendu, exploitation par forces blindées, puis défense alliée et contre-attaques.",
+        "key_means":"Blindés, artillerie et aviation ; le manque de carburant et de réserves limite la capacité allemande à prolonger l'offensive.",
+        "why":"Les Alliés réorganisent leur défense, résistent autour des points clés et bénéficient d'une supériorité logistique et aérienne croissante.",
+        "human":"Pertes militaires importantes et destructions dans les Ardennes ; des civils sont pris au piège des combats.",
+      },
+      "Libération d'Auschwitz": {
+        "gravity":"Catastrophe humaine et génocidaire révélée au monde",
+        "military":"Avancée terrestre soviétique sur le front oriental ; les forces allemandes évacuent auparavant de nombreux détenus.",
+        "key_means":"Aucun armement ne constitue le fait central : la libération résulte de l'avance militaire soviétique et de l'effondrement progressif du dispositif nazi.",
+        "why":"L'entrée des troupes soviétiques révèle les preuves matérielles du système concentrationnaire et du génocide nazi.",
+        "human":"Survivants extrêmement affaiblis, victimes innombrables et témoignages qui documentent les crimes nazis.",
+      },
+      "Bataille de Berlin et chute du régime nazi": {
+        "gravity":"Critique · effondrement final du régime nazi",
+        "military":"Offensive terrestre soviétique de grande ampleur, encerclement de la capitale et combats urbains.",
+        "key_means":"Artillerie, blindés, infanterie et supériorité numérique et matérielle soviétique ; la coordination des fronts et le ravitaillement sont décisifs.",
+        "why":"L'Allemagne ne dispose plus des réserves ni de la capacité opérationnelle pour arrêter l'avance soviétique. Berlin est encerclée et prise.",
+        "human":"Combats urbains meurtriers, destructions massives et souffrances civiles ; le régime nazi s'effondre.",
+      },
+      "Capitulation sans condition de l'Allemagne": {
+        "gravity":"Fin du conflit européen · conséquence stratégique majeure",
+        "military":"Effondrement simultané des fronts allemands, perte des territoires, des infrastructures et de la capacité de commandement.",
+        "key_means":"Aucune arme unique : la capitulation découle de la défaite militaire globale, de l'épuisement matériel et de la pression alliée sur plusieurs fronts.",
+        "why":"Les armées alliées occidentales et soviétiques occupent le territoire allemand et rendent toute poursuite organisée de la guerre impossible.",
+        "human":"Fin des combats en Europe, mais continent dévasté, populations déplacées et génocide révélé.",
+      },
+      "Bombardements atomiques d'Hiroshima et Nagasaki": {
+        "gravity":"Catastrophe humanitaire extrême · usage d'armes nucléaires",
+        "military":"Destruction de villes par armes nucléaires ; l'effet militaire, politique et psychologique est sans précédent.",
+        "key_means":"Arme nucléaire. Les conséquences dépassent largement les objectifs militaires et touchent massivement les populations civiles.",
+        "why":"Les bombardements, l'entrée en guerre soviétique contre le Japon et la situation stratégique japonaise contribuent à la décision de capituler. Leur rôle exact et leur nécessité restent débattus par les historiens.",
+        "human":"Destruction massive, brûlures, traumatismes et effets radiologiques durables sur les survivants et les générations suivantes.",
+      },
+      "L'URSS entre en guerre contre le Japon": {
+        "gravity":"Très élevée · effondrement de la position japonaise en Asie continentale",
+        "military":"Offensive terrestre coordonnée sur un vaste front, combinant plusieurs axes d'avance et une forte mobilité opérationnelle.",
+        "key_means":"Forces terrestres mécanisées, artillerie et aviation ; l'ampleur de l'offensive et la surprise stratégique comptent davantage qu'une arme isolée.",
+        "why":"L'armée japonaise en Mandchourie est rapidement débordée. Le Japon perd l'espoir de conserver ses positions continentales ou d'obtenir une médiation soviétique.",
+        "human":"Combats, prisonniers, déplacements de population et bouleversement de l'équilibre en Asie orientale.",
+      },
+      "Capitulation du Japon : fin de la Seconde Guerre mondiale": {
+        "gravity":"Fin mondiale du conflit · basculement historique",
+        "military":"Capitulation après l'effondrement de la position stratégique japonaise, les bombardements, le blocus et l'entrée en guerre de l'URSS.",
+        "key_means":"Aucune arme unique : la combinaison de la puissance navale et aérienne alliée, du blocus, des offensives et des chocs politiques conduit à la décision japonaise.",
+        "why":"Le gouvernement japonais accepte la capitulation ; l'acte officiel est signé le 2 septembre 1945. Les causes précises de la décision sont encore discutées.",
+        "human":"La guerre prend fin après des pertes humaines massives, des destructions et des déplacements à travers l'Asie et le Pacifique.",
+      },
+    }
 
-    event_rows = []
-    for index, event in enumerate(visible, start=1):
+    st.markdown("""
+    <div style="padding:16px 19px;border-radius:12px;background:#eef3f8;color:#182230;
+    border:1px solid #d5dee8;margin:8px 0 14px;line-height:1.6">
+    <strong>1937–1945 · Chronologie interactive</strong><br>
+    Sélectionne un événement dans la colonne de gauche pour afficher à droite son contexte, son niveau de gravité,
+    les méthodes militaires et les moyens déterminants.
+    </div>
+    """, unsafe_allow_html=True)
+
+    periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
+    selected_period = st.selectbox("Période historique", periods, key="ww2_timeline_period")
+    year_ranges = {
+        periods[1]: {"1937","1939","1940"},
+        periods[2]: {"1941","1942","1942–43"},
+        periods[3]: {"1943","1944","1944–45"},
+        periods[4]: {"1945"},
+    }
+    visible = events if selected_period == periods[0] else [e for e in events if e["year"] in year_ranges[selected_period]]
+
+    chronological_titles = [
+        "La guerre sino-japonaise s'intensifie","Pacte germano-soviétique","L'Allemagne envahit la Pologne",
+        "Le Royaume-Uni et la France déclarent la guerre","L'Europe occidentale s'effondre","La bataille d'Angleterre",
+        "Opération Barbarossa : l'Allemagne attaque l'URSS","Le Japon attaque Pearl Harbor","Bataille de Midway",
+        "Seconde bataille d'El-Alamein","Opération Torch : débarquements alliés en Afrique du Nord",
+        "Bataille de Stalingrad","Soulèvement du ghetto de Varsovie","Débarquement allié en Sicile",
+        "Jour J : débarquement en Normandie","Débarquement de Provence et libération de Paris",
+        "Bataille des Ardennes","Libération d'Auschwitz","Bataille de Berlin et chute du régime nazi",
+        "Capitulation sans condition de l'Allemagne","Bombardements atomiques d'Hiroshima et Nagasaki",
+        "L'URSS entre en guerre contre le Japon","Capitulation du Japon : fin de la Seconde Guerre mondiale",
+    ]
+    order = {title: index for index, title in enumerate(chronological_titles)}
+    visible = sorted(visible, key=lambda event: order.get(event["title"], 999))
+
+    left, right = st.columns([1.05, 2.25], gap="large")
+    with left:
+        st.markdown("#### Axe chronologique")
+        st.caption(f"{len(visible)} étapes · du plus ancien au plus récent")
+        selected_title = st.radio(
+            "Choisir un événement",
+            options=[event["title"] for event in visible],
+            format_func=lambda title: next(
+                f"{idx:02d}  ·  {event['date']}\\n{event['title']}"
+                for idx, event in enumerate(visible, start=1) if event["title"] == title
+            ),
+            key="ww2_selected_event",
+            label_visibility="collapsed",
+        )
+        st.caption("Les numéros suivent l'ordre chronologique de la période sélectionnée.")
+    with right:
+        event = next(item for item in visible if item["title"] == selected_title)
+        extra = details.get(selected_title, {})
         accent = event["color"]
-        event_rows.append(f"""
-          <article class="event" style="--accent:{accent}">
-            <div class="marker"><span>{index:02d}</span></div>
-            <div class="card">
-              <div class="meta">
-                <span class="date">{html.escape(event['date'])}</span>
-                <span class="place">📍 {html.escape(event['place'])}</span>
-              </div>
-              <span class="kind">{html.escape(event['kind'])}</span>
-              <h3>{html.escape(event['title'])}</h3>
-              <p>{html.escape(event['text'])}</p>
-              <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
-            </div>
-          </article>
-        """)
-
-    html_doc = f"""
-    <!doctype html><html><head><meta charset="utf-8">
-    <style>
-      *{{box-sizing:border-box}}
-      body{{margin:0;padding:8px 8px 20px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
-      .timeline{{position:relative;max-width:1180px;margin:0 auto;padding:8px 0 8px 78px}}
-      .timeline:before{{content:"";position:absolute;left:29px;top:15px;bottom:15px;width:10px;
-        border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);
-        box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002}}
-      .event{{position:relative;margin:0 0 22px;min-height:120px}}
-      .event:last-child{{margin-bottom:0}}
-      .marker{{position:absolute;left:-78px;top:20px;width:68px;height:68px;border-radius:50%;
-        background:#fff;border:6px solid var(--accent);box-shadow:0 3px 12px #0002;
-        display:flex;align-items:center;justify-content:center;z-index:2}}
-      .marker span{{font-size:15px;font-weight:900;color:var(--accent)}}
-      .card{{position:relative;background:#fff;border:1px solid #d8dee8;border-left:6px solid var(--accent);
-        border-radius:13px;padding:18px 20px;box-shadow:0 4px 14px #172b4d12}}
-      .card:before{{content:"";position:absolute;left:-22px;top:44px;width:16px;height:5px;
-        background:var(--accent);border-radius:4px}}
-      .meta{{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}}
-      .date{{font-size:18px;font-weight:900;color:var(--accent);line-height:1.35}}
-      .place{{font-size:13px;color:#64748b;line-height:1.4}}
-      .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 9px;border-radius:5px;
-        font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:11px 0 8px}}
-      h3{{font-size:20px;line-height:1.3;margin:2px 0 10px;color:#1f2937}}
-      p{{font-size:15px;line-height:1.62;margin:0 0 12px;color:#334155}}
-      .impact{{background:#eaf3fc;border-radius:8px;padding:12px 14px;color:#24527a;font-size:14px;line-height:1.55}}
-      @media(max-width:640px){{
-        body{{padding:5px 2px 15px}}
-        .timeline{{padding-left:54px}}
-        .timeline:before{{left:17px;width:8px}}
-        .marker{{left:-54px;top:18px;width:42px;height:42px;border-width:4px}}
-        .marker span{{font-size:11px}}
-        .card{{padding:14px;border-left-width:5px}}
-        .card:before{{left:-17px;width:12px}}
-        .date{{font-size:16px}}
-        h3{{font-size:18px}}
-        p{{font-size:14px}}
-        .impact{{font-size:13px;padding:10px}}
-      }}
-    </style></head><body>
-      <main class="timeline">{''.join(event_rows)}</main>
-      <div style="max-width:1180px;margin:18px auto 0;padding-left:78px;font-size:12px;color:#64748b">
-        8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.
-      </div>
-    </body></html>
-    """
-    components.html(html_doc, height=max(720, len(visible) * 285 + 80), scrolling=False)
+        st.markdown(
+            f"""<div style="border:1px solid #d5dee8;border-left:7px solid {accent};
+            border-radius:14px;padding:20px 22px;background:var(--secondary-background-color)">
+            <div style="font-size:18px;font-weight:900;color:{accent}">{html.escape(event['date'])}</div>
+            <div style="font-size:13px;opacity:.8;margin:5px 0 10px">📍 {html.escape(event['place'])}</div>
+            <span style="display:inline-block;background:{accent};color:white;padding:5px 9px;border-radius:5px;
+            font-size:11px;font-weight:800">{html.escape(event['kind'])}</span>
+            <h2 style="margin:12px 0 8px">{html.escape(event['title'])}</h2>
+            </div>""",
+            unsafe_allow_html=True,
+        )
+        st.markdown("##### Ce qui s'est passé")
+        st.write(event["text"])
+        st.info(f"**Conséquence historique :** {event['impact']}", icon="🎯")
+        st.divider()
+        st.markdown("##### Analyse approfondie")
+        severity = extra.get("gravity", "Élevée · événement majeur du conflit")
+        st.markdown(f"**Gravité et ampleur**  \n{severity}")
+        st.markdown(f"**Technique / stratégie militaire**  \n{extra.get('military', 'Analyse historique non détaillée.')}")
+        st.markdown(f"**Moyens militaires déterminants**  \n{extra.get('key_means', 'Aucun moyen unique ne peut expliquer l’issue.')}")
+        st.markdown(f"**Pourquoi l'issue a été favorable au vainqueur**  \n{extra.get('why', event['impact'])}")
+        st.markdown(f"**Impact humain et civil**  \n{extra.get('human', 'Conséquences humaines majeures pour les populations concernées.')}")
+        st.caption("Précision historique : les résultats militaires s'expliquent généralement par la combinaison du renseignement, du commandement, de la logistique, du terrain, des effectifs et de plusieurs catégories de moyens. Une arme isolée ne suffit presque jamais à expliquer une victoire.")
 
 
 def render_critical_alerts_dashboard():
