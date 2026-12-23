@@ -568,10 +568,21 @@ def render_ww2_timeline():
     }
 
 
-    import streamlit.components.v1 as components
-
-    st.markdown("### Axe chronologique · 23 étapes · du plus ancien au plus récent")
-    st.caption("Chaque événement conserve sa fiche visuelle sur l'axe à gauche. Son dossier historique détaillé s'ouvre indépendamment à droite.")
+    st.markdown("""
+    <style>
+    .ww2-event-row{position:relative;padding:12px 0 12px 78px;min-height:190px;display:flex;align-items:center}
+    .ww2-event-row:before{content:"";position:absolute;left:27px;top:-90px;bottom:-90px;width:10px;border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002;z-index:0}
+    .ww2-event-marker{position:absolute;left:0;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;background:#fff;border:6px solid var(--event-accent);box-shadow:0 3px 12px #0002;display:flex;align-items:center;justify-content:center;z-index:2;font-size:14px;font-weight:900;color:var(--event-accent)}
+    .ww2-event-card{position:relative;z-index:1;width:100%;background:#fff;border:1px solid #d8dee8;border-left:6px solid var(--event-accent);border-radius:13px;padding:17px 19px;box-shadow:0 4px 14px #172b4d12;color:#202936}
+    .ww2-event-date{font-size:17px;font-weight:900;color:var(--event-accent);line-height:1.35}
+    .ww2-event-place{font-size:12px;color:#64748b;line-height:1.45;margin-top:3px}
+    .ww2-event-kind{display:inline-block;background:var(--event-accent);color:white;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:10px 0 7px}
+    .ww2-event-card h3{font-size:18px;line-height:1.3;margin:2px 0 9px;color:#1f2937}
+    .ww2-event-card p{font-size:13px;line-height:1.55;margin:0 0 9px;color:#334155}
+    .ww2-event-impact{background:#eaf3fc;border-radius:8px;padding:10px 12px;color:#24527a;font-size:12px;line-height:1.5}
+    @media(max-width:700px){.ww2-event-row{padding-left:52px}.ww2-event-row:before{left:17px;width:8px}.ww2-event-marker{width:42px;height:42px;border-width:4px;font-size:11px}.ww2-event-card{padding:13px}.ww2-event-card h3{font-size:16px}}
+    </style>
+    """, unsafe_allow_html=True)
 
     for index, event in enumerate(visible, start=1):
         accent = event["color"]
@@ -579,36 +590,19 @@ def render_ww2_timeline():
         left, right = st.columns([3.2, 2], gap="medium", vertical_alignment="center")
         with left:
             card_html = f"""
-            <!doctype html><html><head><meta charset="utf-8"><style>
-            *{{box-sizing:border-box}}
-            body{{margin:0;padding:7px 4px 7px 0;font-family:Arial,Helvetica,sans-serif;background:transparent;color:#202936}}
-            .event{{position:relative;padding-left:76px;min-height:220px;display:flex;align-items:center}}
-            .event:before{{content:"";position:absolute;left:27px;top:-35px;bottom:-35px;width:10px;border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002}}
-            .marker{{position:absolute;left:0;top:calc(50% - 31px);width:64px;height:64px;border-radius:50%;background:#fff;border:6px solid {accent};box-shadow:0 3px 12px #0002;display:flex;align-items:center;justify-content:center;z-index:2}}
-            .marker span{{font-size:14px;font-weight:900;color:{accent}}}
-            .card{{position:relative;width:100%;background:#fff;border:1px solid #d8dee8;border-left:6px solid {accent};border-radius:13px;padding:17px 19px;box-shadow:0 4px 14px #172b4d12}}
-            .date{{font-size:17px;font-weight:900;color:{accent};line-height:1.35}}
-            .place{{font-size:12px;color:#64748b;line-height:1.45;margin-top:3px}}
-            .kind{{display:inline-block;background:{accent};color:white;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:10px 0 7px}}
-            h3{{font-size:18px;line-height:1.3;margin:2px 0 9px;color:#1f2937}}
-            p{{font-size:13px;line-height:1.55;margin:0 0 9px;color:#334155}}
-            .impact{{background:#eaf3fc;border-radius:8px;padding:10px 12px;color:#24527a;font-size:12px;line-height:1.5}}
-            @media(max-width:700px){{.event{{padding-left:52px}}.event:before{{left:17px;width:8px}}.marker{{width:42px;height:42px;left:0;border-width:4px}}.marker span{{font-size:11px}}.card{{padding:13px}}h3{{font-size:16px}}}}
-            </style></head><body>
-              <article class="event">
-                <div class="marker"><span>{index:02d}</span></div>
-                <div class="card">
-                  <div class="date">{html.escape(event['date'])}</div>
-                  <div class="place">📍 {html.escape(event['place'])}</div>
-                  <span class="kind">{html.escape(event['kind'])}</span>
-                  <h3>{html.escape(event['title'])}</h3>
-                  <p>{html.escape(event['text'])}</p>
-                  <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
-                </div>
-              </article>
-            </body></html>
+            <div class="ww2-event-row" style="--event-accent:{accent}">
+              <div class="ww2-event-marker">{index:02d}</div>
+              <div class="ww2-event-card">
+                <div class="ww2-event-date">{html.escape(event['date'])}</div>
+                <div class="ww2-event-place">📍 {html.escape(event['place'])}</div>
+                <span class="ww2-event-kind">{html.escape(event['kind'])}</span>
+                <h3>{html.escape(event['title'])}</h3>
+                <p>{html.escape(event['text'])}</p>
+                <div class="ww2-event-impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
+              </div>
+            </div>
             """
-            components.html(card_html, height=260, scrolling=False)
+            st.markdown(card_html, unsafe_allow_html=True)
         with right:
             with st.expander(f"📖 Dossier détaillé · {event['title']}", expanded=False):
                 st.markdown("**Résumé de l'événement**")
@@ -625,6 +619,7 @@ def render_ww2_timeline():
                 st.write(extra.get("human", "Conséquences humaines et civiles majeures."))
                 st.caption("Une issue militaire résulte généralement de plusieurs facteurs combinés : renseignement, commandement, logistique, terrain, effectifs et équipements.")
     st.caption("8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.")
+
 
 def render_critical_alerts_dashboard():
     st.title("🚨 Critical Alerts – Daily Life & Systemic Risks")
