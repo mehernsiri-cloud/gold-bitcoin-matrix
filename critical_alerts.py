@@ -354,8 +354,7 @@ def render_ww2_timeline():
     <div style="padding:18px 22px;border-radius:14px;background:#eef3f8;color:#182230;
     border:1px solid #d5dee8;margin:10px 0 16px;line-height:1.65;font-size:15px">
     <strong>1937–1945 · Comprendre le déroulement de la Seconde Guerre mondiale</strong><br>
-    Parcours chronologique en serpentin : suis le ruban coloré, de gauche à droite puis de droite à gauche.
-    Les fiches alternent au-dessus et au-dessous du ruban pour garder les événements dans l'ordre.
+    Lis l'axe de haut en bas. Chaque repère correspond à un événement ; les dates et les lieux sont affichés dans leur ordre historique.
     </div>
     """, unsafe_allow_html=True)
 
@@ -369,111 +368,110 @@ def render_ww2_timeline():
     }
     visible = events if selected == periods[0] else [e for e in events if e["year"] in year_ranges[selected]]
 
+    # Explicit historical sequence: avoids relying on string sorting of French dates.
+    chronological_titles = [
+        "La guerre sino-japonaise s'intensifie",
+        "Pacte germano-soviétique",
+        "L'Allemagne envahit la Pologne",
+        "Le Royaume-Uni et la France déclarent la guerre",
+        "L'Europe occidentale s'effondre",
+        "La bataille d'Angleterre",
+        "Opération Barbarossa : l'Allemagne attaque l'URSS",
+        "Le Japon attaque Pearl Harbor",
+        "Bataille de Midway",
+        "Seconde bataille d'El-Alamein",
+        "Opération Torch : débarquements alliés en Afrique du Nord",
+        "Bataille de Stalingrad",
+        "Soulèvement du ghetto de Varsovie",
+        "Débarquement allié en Sicile",
+        "Jour J : débarquement en Normandie",
+        "Débarquement de Provence et libération de Paris",
+        "Bataille des Ardennes",
+        "Libération d'Auschwitz",
+        "Bataille de Berlin et chute du régime nazi",
+        "Capitulation sans condition de l'Allemagne",
+        "Bombardements atomiques d'Hiroshima et Nagasaki",
+        "L'URSS entre en guerre contre le Japon",
+        "Capitulation du Japon : fin de la Seconde Guerre mondiale",
+    ]
+    order = {title: index for index, title in enumerate(chronological_titles)}
+    visible = sorted(visible, key=lambda event: order.get(event["title"], 999))
+
     st.markdown("**LÉGENDE**")
     legend_cols = st.columns(5)
     legend = [("🔴","Expansion de l'Axe"),("🔵","Tournants militaires"),("🟢","Libération / fin"),("🟣","Pacifique"),("⚫","Diplomatie / contexte")]
     for col, (symbol, label) in zip(legend_cols, legend):
         col.caption(f"{symbol} {label}")
 
-    # Render one self-contained HTML infographic. A single iframe owns the SVG
-    # ribbon and event cards, avoiding Streamlit's markdown HTML sanitization.
     import streamlit.components.v1 as components
 
-    lanes = [visible[i:i+3] for i in range(0, len(visible), 3)]
-    lane_markup = []
-    for lane_index, lane in enumerate(lanes):
-        is_reverse = lane_index % 2 == 1
-        ordered = lane
-        cards = []
-        for j, event in enumerate(ordered):
-            accent = event["color"]
-            next_accent = ordered[j+1]["color"] if j+1 < len(ordered) else accent
-            # Position each card alternately above/below the ribbon.
-            above = (j + lane_index) % 2 == 0
-            card_position = "top" if above else "bottom"
-            cards.append(f"""
-              <div class="event {card_position}" style="--accent:{accent}">
-                <div class="card">
-                  <div class="date">{html.escape(event['date'])}</div>
-                  <div class="place">📍 {html.escape(event['place'])}</div>
-                  <span class="kind">{html.escape(event['kind'])}</span>
-                  <h3>{html.escape(event['title'])}</h3>
-                  <p>{html.escape(event['text'])}</p>
-                  <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
-                </div>
-                <div class="node"><span></span></div>
+    event_rows = []
+    for index, event in enumerate(visible, start=1):
+        accent = event["color"]
+        event_rows.append(f"""
+          <article class="event" style="--accent:{accent}">
+            <div class="marker"><span>{index:02d}</span></div>
+            <div class="card">
+              <div class="meta">
+                <span class="date">{html.escape(event['date'])}</span>
+                <span class="place">📍 {html.escape(event['place'])}</span>
               </div>
-            """)
-        first_color = ordered[0]["color"]
-        last_color = ordered[-1]["color"]
-        direction = "reverse" if is_reverse else "forward"
-        lane_markup.append(
-            f'<section class="lane {direction}" style="--first:{first_color};--last:{last_color}">'
-            + "".join(cards) +
-            '</section>'
-        )
+              <span class="kind">{html.escape(event['kind'])}</span>
+              <h3>{html.escape(event['title'])}</h3>
+              <p>{html.escape(event['text'])}</p>
+              <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
+            </div>
+          </article>
+        """)
 
     html_doc = f"""
     <!doctype html><html><head><meta charset="utf-8">
     <style>
       *{{box-sizing:border-box}}
-      body{{margin:0;padding:8px 4px 18px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
-      .lane{{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;
-        min-height:520px;margin:0 0 26px;padding:0 12px}}
-      .lane:before{{content:"";position:absolute;left:2%;right:2%;top:50%;height:0;transform:translateY(-50%);
-        border-radius:20px;background:linear-gradient(90deg,var(--first),var(--last));
-        box-shadow:inset 0 2px 3px #0002,0 3px 7px #0002;z-index:0}}
-      .lane:after{{content:"";position:absolute;top:50%;right:-2px;width:32px;height:calc(50% + 28px);
-        border-right:15px solid var(--last);border-bottom:15px solid var(--last);
-        border-bottom-right-radius:28px;z-index:0}}
-      .lane.reverse{{direction:ltr}}
-      .lane.reverse:before{{background:linear-gradient(90deg,var(--first),var(--last))}}
-      .lane.reverse:after{{right:-2px;left:auto;border-left:0;border-right:15px solid var(--last);
-        border-bottom-left-radius:0;border-bottom-right-radius:28px}}
-      /* A dedicated ribbon segment joins each pair of consecutive event nodes. */
-      .event:not(:last-child):after{{content:"";position:absolute;z-index:1;top:calc(50% - 7px);
-        left:50%;width:calc(100% + 22px);height:15px;border-radius:20px;
-        background:linear-gradient(90deg,var(--accent),var(--next-accent, var(--last)));
-        box-shadow:inset 0 2px 3px #0002,0 2px 5px #0002;pointer-events:none}}
-      .event .node{{z-index:3}}
-      .lane:last-child:after{{display:none}}
-      .event{{direction:ltr;position:relative;z-index:1;display:grid;grid-template-rows:minmax(0,1fr) 62px minmax(0,1fr);min-width:0}}
-      .card{{border:1px solid #d8dee8;border-top:5px solid var(--accent);border-radius:13px;
-        background:#fff;padding:15px 16px;box-shadow:0 4px 14px #172b4d12;min-width:0;align-self:stretch}}
-      .event.top .card{{grid-row:1;margin-bottom:8px}}
-      .event.bottom .card{{grid-row:3;margin-top:8px}}
-      .date{{font-size:17px;font-weight:900;color:var(--accent);line-height:1.3}}
-      .place{{font-size:13px;color:#64748b;margin-top:5px;line-height:1.4}}
-      .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 8px;border-radius:5px;
-        font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:10px 0 7px}}
-      h3{{font-size:18px;line-height:1.3;margin:3px 0 9px;color:#1f2937}}
-      p{{font-size:14px;line-height:1.55;margin:0 0 10px;color:#334155}}
-      .impact{{background:#eaf3fc;border-radius:8px;padding:10px 11px;color:#24527a;font-size:13px;line-height:1.5}}
-      .node{{grid-row:2;align-self:center;justify-self:center;width:50px;height:50px;border-radius:50%;
-        background:#fff;border:5px solid var(--accent);box-shadow:0 3px 10px #0002;display:flex;
-        align-items:center;justify-content:center;z-index:2}}
-      .node span{{width:15px;height:15px;background:var(--accent);border-radius:50%}}
-      @media(max-width:850px){{.lane{{gap:10px;min-height:570px;padding:0 4px}}.card{{padding:11px}}
-        h3{{font-size:16px}}p{{font-size:13px}}.impact{{font-size:12px}}}}
-      @media(max-width:620px){{
-        body{{padding:4px}}
-        .lane,.lane.reverse{{display:flex;flex-direction:column;gap:12px;min-height:0;padding:0 0 0 28px;margin-bottom:22px;direction:ltr}}
-        .event:not(:last-child):after{{display:none}}\n        .lane:before{{left:7px;right:auto;top:0;bottom:0;width:8px;height:auto;transform:none;
-          background:linear-gradient(180deg,var(--first),var(--last))}}
-        .lane:after{{display:none}}
-        .event{{display:block;padding-left:9px}}
-        .card{{margin:0!important;padding:14px}}
-        .node{{position:absolute;left:-27px;top:18px;width:28px;height:28px;border-width:4px}}
-        .node span{{width:8px;height:8px}}
+      body{{margin:0;padding:8px 8px 20px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
+      .timeline{{position:relative;max-width:1180px;margin:0 auto;padding:8px 0 8px 78px}}
+      .timeline:before{{content:"";position:absolute;left:29px;top:15px;bottom:15px;width:10px;
+        border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);
+        box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002}}
+      .event{{position:relative;margin:0 0 22px;min-height:120px}}
+      .event:last-child{{margin-bottom:0}}
+      .marker{{position:absolute;left:-78px;top:20px;width:68px;height:68px;border-radius:50%;
+        background:#fff;border:6px solid var(--accent);box-shadow:0 3px 12px #0002;
+        display:flex;align-items:center;justify-content:center;z-index:2}}
+      .marker span{{font-size:15px;font-weight:900;color:var(--accent)}}
+      .card{{position:relative;background:#fff;border:1px solid #d8dee8;border-left:6px solid var(--accent);
+        border-radius:13px;padding:18px 20px;box-shadow:0 4px 14px #172b4d12}}
+      .card:before{{content:"";position:absolute;left:-22px;top:44px;width:16px;height:5px;
+        background:var(--accent);border-radius:4px}}
+      .meta{{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}}
+      .date{{font-size:18px;font-weight:900;color:var(--accent);line-height:1.35}}
+      .place{{font-size:13px;color:#64748b;line-height:1.4}}
+      .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 9px;border-radius:5px;
+        font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:11px 0 8px}}
+      h3{{font-size:20px;line-height:1.3;margin:2px 0 10px;color:#1f2937}}
+      p{{font-size:15px;line-height:1.62;margin:0 0 12px;color:#334155}}
+      .impact{{background:#eaf3fc;border-radius:8px;padding:12px 14px;color:#24527a;font-size:14px;line-height:1.55}}
+      @media(max-width:640px){{
+        body{{padding:5px 2px 15px}}
+        .timeline{{padding-left:54px}}
+        .timeline:before{{left:17px;width:8px}}
+        .marker{{left:-54px;top:18px;width:42px;height:42px;border-width:4px}}
+        .marker span{{font-size:11px}}
+        .card{{padding:14px;border-left-width:5px}}
+        .card:before{{left:-17px;width:12px}}
+        .date{{font-size:16px}}
+        h3{{font-size:18px}}
+        p{{font-size:14px}}
+        .impact{{font-size:13px;padding:10px}}
       }}
     </style></head><body>
-    {''.join(lane_markup)}
-    <div style="font-size:12px;color:#64748b;padding:5px 8px">
-      8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.
-    </div>
+      <main class="timeline">{''.join(event_rows)}</main>
+      <div style="max-width:1180px;margin:18px auto 0;padding-left:78px;font-size:12px;color:#64748b">
+        8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.
+      </div>
     </body></html>
     """
-    components.html(html_doc, height=max(620, len(lanes) * 555 + 40), scrolling=False)
+    components.html(html_doc, height=max(720, len(visible) * 285 + 80), scrolling=False)
 
 
 def render_critical_alerts_dashboard():
