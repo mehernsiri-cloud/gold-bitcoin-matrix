@@ -359,7 +359,7 @@ def render_ww2_timeline():
     """, unsafe_allow_html=True)
 
     periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
-    selected = st.selectbox("Parcourir la chronologie", periods, key="ww2_timeline_period")
+    selected = st.selectbox("Parcourir la chronologie", periods, key="ww2_timeline_period_legacy")
     year_ranges = {
         periods[1]: {"1937","1939","1940"},
         periods[2]: {"1941","1942","1942–43"},
@@ -580,7 +580,7 @@ def render_ww2_timeline():
     """, unsafe_allow_html=True)
 
     periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
-    selected_period = st.selectbox("Période historique", periods, key="ww2_timeline_period")
+    selected_period = st.selectbox("Période historique", periods, key="ww2_timeline_period_explorer")
     year_ranges = {
         periods[1]: {"1937","1939","1940"},
         periods[2]: {"1941","1942","1942–43"},
