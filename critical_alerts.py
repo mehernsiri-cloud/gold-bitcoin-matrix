@@ -350,6 +350,32 @@ def render_ww2_timeline():
         {"date":"15 août – 2 septembre 1945","year":"1945","place":"Tokyo · baie de Tokyo, Japon","kind":"Fin de la guerre mondiale","color":"#15803d","title":"Capitulation du Japon : fin de la Seconde Guerre mondiale","text":"L'empereur Hirohito annonce l'acceptation de la capitulation le 15 août. Le document officiel est signé le 2 septembre 1945 à bord de l'USS Missouri, dans la baie de Tokyo.","impact":"La Seconde Guerre mondiale prend officiellement fin. Le monde entre dans une nouvelle période marquée par l'ONU, la reconstruction, la décolonisation et la rivalité entre États-Unis et URSS."},
     ]
 
+    # Drapeaux des principaux pays directement impliqués dans chaque événement.
+    event_flags = {
+        "La guerre sino-japonaise s'intensifie": "🇨🇳 🇯🇵",
+        "Pacte germano-soviétique": "🇩🇪 🇷🇺",
+        "L'Allemagne envahit la Pologne": "🇩🇪 🇵🇱 🇷🇺",
+        "Le Royaume-Uni et la France déclarent la guerre": "🇬🇧 🇫🇷 🇩🇪",
+        "L'Europe occidentale s'effondre": "🇩🇪 🇩🇰 🇳🇴 🇳🇱 🇧🇪 🇫🇷 🇬🇧",
+        "La bataille d'Angleterre": "🇬🇧 🇩🇪",
+        "Opération Barbarossa : l'Allemagne attaque l'URSS": "🇩🇪 🇷🇺",
+        "Le Japon attaque Pearl Harbor": "🇯🇵 🇺🇸",
+        "Bataille de Midway": "🇺🇸 🇯🇵",
+        "Bataille de Stalingrad": "🇩🇪 🇷🇺",
+        "Seconde bataille d'El-Alamein": "🇬🇧 🇩🇪 🇮🇹",
+        "Opération Torch : débarquements alliés en Afrique du Nord": "🇺🇸 🇬🇧 🇫🇷 🇩🇪",
+        "Soulèvement du ghetto de Varsovie": "🇵🇱 🇩🇪",
+        "Débarquement allié en Sicile": "🇺🇸 🇬🇧 🇨🇦 🇮🇹 🇩🇪",
+        "Jour J : débarquement en Normandie": "🇺🇸 🇬🇧 🇨🇦 🇫🇷 🇩🇪",
+        "Débarquement de Provence et libération de Paris": "🇫🇷 🇺🇸 🇬🇧 🇩🇪",
+        "Bataille des Ardennes": "🇺🇸 🇬🇧 🇧🇪 🇱🇺 🇩🇪",
+        "Libération d'Auschwitz": "🇷🇺 🇵🇱 🇩🇪",
+        "Bataille de Berlin et chute du régime nazi": "🇷🇺 🇩🇪",
+        "Capitulation sans condition de l'Allemagne": "🇩🇪 🇺🇸 🇬🇧 🇫🇷 🇷🇺",
+        "Bombardements atomiques d'Hiroshima et Nagasaki": "🇺🇸 🇯🇵",
+        "L'URSS entre en guerre contre le Japon": "🇷🇺 🇯🇵 🇨🇳",
+        "Capitulation du Japon : fin de la Seconde Guerre mondiale": "🇯🇵 🇺🇸 🇬🇧 🇨🇳 🇷🇺",
+    }
     st.markdown("""
     <div style="padding:18px 22px;border-radius:14px;background:#eef3f8;color:#182230;
     border:1px solid #d5dee8;margin:10px 0 16px;line-height:1.65;font-size:15px">
@@ -579,7 +605,7 @@ def render_ww2_timeline():
             <div class="card">
               <div class="meta">
                 <span class="date">{html.escape(event['date'])}</span>
-                <span class="place">📍 {html.escape(event['place'])}</span>
+                <span class="place">📍 {html.escape(event['place'])} &nbsp; <span class="flags" title="Principaux pays impliqués">{event_flags.get(event['title'], "")}</span></span>
               </div>
               <span class="kind">{html.escape(event['kind'])}</span>
               <h3>{html.escape(event['title'])}</h3>
@@ -610,7 +636,7 @@ def render_ww2_timeline():
         background:var(--accent);border-radius:4px}}
       .meta{{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}}
       .date{{font-size:18px;font-weight:900;color:var(--accent);line-height:1.35}}
-      .place{{font-size:13px;color:#64748b;line-height:1.4}}
+      .place{{font-size:13px;color:#64748b;line-height:1.5}}\n      .flags{{font-size:17px;letter-spacing:2px;white-space:nowrap;vertical-align:middle}}
       .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 9px;border-radius:5px;
         font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:11px 0 8px}}
       h3{{font-size:20px;line-height:1.3;margin:2px 0 10px;color:#1f2937}}
