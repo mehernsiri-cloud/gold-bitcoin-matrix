@@ -636,7 +636,15 @@ def render_ww2_timeline():
       </div>
     </body></html>
     """
-    components.html(html_doc, height=max(720, len(visible) * 285 + 80), scrolling=False)
+    # The importance panels now contain the full historical analysis. Estimate
+    # the iframe height from rendered text so the final events are not clipped.
+    estimated_event_heights = []
+    for row in event_rows:
+        visible_text = html.unescape(re.sub(r"<[^>]+>", " ", row))
+        estimated_lines = max(1, (len(visible_text) + 109) // 110)
+        estimated_event_heights.append(185 + estimated_lines * 22)
+    timeline_height = max(900, sum(estimated_event_heights) + len(event_rows) * 22 + 140)
+    components.html(html_doc, height=timeline_height, scrolling=False)
 
 
 def render_critical_alerts_dashboard():
