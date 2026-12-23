@@ -318,6 +318,113 @@ def _render_alert(item):
     </div>
     """, unsafe_allow_html=True)
 
+
+# -------------------------------------------------------------------
+# HISTORICAL EDUCATIONAL TIMELINE — SECOND WORLD WAR (1937–1945)
+# -------------------------------------------------------------------
+def render_ww2_timeline():
+    """Responsive, educational chronology from the Asian conflict to Japan's surrender."""
+    events = [
+        {"date":"7 juillet 1937","year":"1937","place":"Pont Marco-Polo, près de Pékin · Chine","kind":"Contexte asiatique","color":"#64748b","title":"La guerre sino-japonaise s'intensifie","text":"Un affrontement entre troupes japonaises et chinoises près de Pékin devient le point de départ d'une guerre ouverte à grande échelle entre le Japon et la Chine. Le conflit asiatique précède donc le déclenchement de la guerre en Europe.","impact":"L'expansion japonaise en Asie et dans le Pacifique constitue l'un des foyers majeurs du conflit mondial."},
+        {"date":"23 août 1939","year":"1939","place":"Moscou · URSS","kind":"Diplomatie","color":"#64748b","title":"Pacte germano-soviétique","text":"L'Allemagne nazie et l'Union soviétique signent un pacte de non-agression. Un protocole secret prévoit le partage de zones d'influence en Europe orientale, notamment en Pologne.","impact":"Hitler réduit temporairement le risque d'une guerre sur deux fronts et prépare l'invasion de la Pologne."},
+        {"date":"1er septembre 1939","year":"1939","place":"Pologne","kind":"Déclenchement","color":"#b42318","title":"L'Allemagne envahit la Pologne","text":"Les forces allemandes attaquent la Pologne. La guerre en Europe commence. Le 17 septembre, l'Armée rouge entre à son tour en Pologne par l'est, conformément aux arrangements secrets du pacte.","impact":"La Pologne est écrasée et partagée entre l'Allemagne et l'URSS. La souveraineté européenne est bouleversée."},
+        {"date":"3 septembre 1939","year":"1939","place":"Londres et Paris","kind":"Déclarations de guerre","color":"#b42318","title":"Le Royaume-Uni et la France déclarent la guerre","text":"Après le refus allemand de se retirer de Pologne, Londres et Paris déclarent la guerre à l'Allemagne. Le conflit devient une guerre européenne entre grandes puissances.","impact":"Le conflit ne reste plus une invasion régionale : les alliances entraînent les principales puissances occidentales."},
+        {"date":"Avril–juin 1940","year":"1940","place":"Danemark, Norvège, Pays-Bas, Belgique et France","kind":"Expansion de l'Axe","color":"#c66a12","title":"L'Europe occidentale s'effondre","text":"L'Allemagne envahit le Danemark et la Norvège, puis lance son offensive à l'ouest le 10 mai. Les Pays-Bas et la Belgique sont vaincus. Les troupes britanniques et françaises évacuent Dunkerque ; Paris est occupée le 14 juin et l'armistice français est signé le 22 juin.","impact":"La majeure partie de l'Europe occidentale passe sous domination allemande. Le Royaume-Uni reste le principal adversaire européen non vaincu."},
+        {"date":"Juillet–octobre 1940","year":"1940","place":"Ciel britannique et Manche · Royaume-Uni","kind":"Bataille aérienne","color":"#c66a12","title":"La bataille d'Angleterre","text":"La Luftwaffe tente de prendre le contrôle du ciel britannique afin de préparer une éventuelle invasion. La Royal Air Force résiste ; l'Allemagne abandonne son projet d'invasion à court terme.","impact":"La Grande-Bretagne reste dans la guerre et devient une base essentielle pour la future reconquête de l'Europe."},
+        {"date":"22 juin 1941","year":"1941","place":"Front oriental · de la Baltique à la mer Noire","kind":"Front oriental","color":"#c66a12","title":"Opération Barbarossa : l'Allemagne attaque l'URSS","text":"L'Allemagne et ses alliés envahissent l'Union soviétique malgré le pacte de 1939. L'offensive avance rapidement, mais les distances, la résistance soviétique, les pertes et l'hiver empêchent une victoire rapide.","impact":"Le front oriental devient le théâtre terrestre central de la guerre en Europe et mobilise des ressources immenses."},
+        {"date":"7 décembre 1941","year":"1941","place":"Pearl Harbor · Hawaï, États-Unis","kind":"Guerre mondiale","color":"#7c3aed","title":"Le Japon attaque Pearl Harbor","text":"L'aviation japonaise frappe par surprise la flotte américaine du Pacifique à Hawaï. Le lendemain, les États-Unis déclarent la guerre au Japon ; le 11 décembre, l'Allemagne et l'Italie déclarent la guerre aux États-Unis.","impact":"La puissance industrielle et militaire américaine entre directement dans le conflit. La guerre devient pleinement mondiale."},
+        {"date":"4–7 juin 1942","year":"1942","place":"Atoll de Midway · Pacifique central","kind":"Tournant dans le Pacifique","color":"#2563eb","title":"Bataille de Midway","text":"La marine américaine intercepte l'offensive japonaise et détruit plusieurs porte-avions japonais. La bataille repose notamment sur le renseignement et la capacité américaine à anticiper l'opération.","impact":"Le Japon perd une part importante de sa capacité aéronavale embarquée. L'initiative stratégique commence à passer aux Alliés dans le Pacifique."},
+        {"date":"Août 1942 – février 1943","year":"1942–43","place":"Stalingrad · Union soviétique","kind":"Tournant à l'est","color":"#2563eb","title":"Bataille de Stalingrad","text":"Les combats urbains et l'encerclement de la 6e armée allemande se terminent par sa capitulation. L'Armée rouge lance ensuite des offensives qui repoussent progressivement les forces allemandes vers l'ouest.","impact":"Défaite majeure de l'Allemagne nazie sur le front oriental : l'expansion allemande est stoppée et le rapport de force bascule."},
+        {"date":"23 octobre – 4 novembre 1942","year":"1942","place":"El-Alamein · Égypte","kind":"Tournant en Afrique","color":"#2563eb","title":"Seconde bataille d'El-Alamein","text":"Les forces britanniques du général Montgomery battent l'armée germano-italienne en Égypte. Les forces de l'Axe commencent une longue retraite vers l'ouest de l'Afrique du Nord.","impact":"Le canal de Suez et l'Égypte sont sécurisés pour les Alliés ; l'Axe perd l'initiative en Afrique du Nord."},
+        {"date":"8 novembre 1942","year":"1942","place":"Maroc et Algérie","kind":"Offensive alliée","color":"#2563eb","title":"Opération Torch : débarquements alliés en Afrique du Nord","text":"Les forces américaines et britanniques débarquent au Maroc et en Algérie. Elles rejoignent progressivement les forces britanniques venant d'Égypte pour prendre l'Axe en tenaille en Afrique du Nord.","impact":"Les Alliés ouvrent un nouveau front à l'ouest et préparent l'invasion de l'Italie."},
+        {"date":"10 juillet – 17 août 1943","year":"1943","place":"Sicile · Italie","kind":"Ouverture du front italien","color":"#0f766e","title":"Débarquement allié en Sicile","text":"Les Alliés envahissent la Sicile. Le régime de Mussolini s'effondre ; l'Italie signe un armistice en septembre. Les forces allemandes prennent toutefois le contrôle d'une grande partie du pays et poursuivent la résistance au sud.","impact":"L'Axe perd son partenaire italien comme allié combattant. L'Italie devient un nouveau front européen long et difficile."},
+        {"date":"27 janvier 1944","year":"1944","place":"Auschwitz · Pologne occupée","kind":"Génocide et libération","color":"#7f1d1d","title":"L'Armée rouge libère le complexe d'Auschwitz","text":"Les soldats soviétiques découvrent le camp et les survivants qui y ont été laissés. Auschwitz est l'un des principaux centres du système nazi de persécution, de déportation et d'extermination des Juifs d'Europe et d'autres victimes.","impact":"La libération des camps révèle progressivement l'ampleur des crimes nazis. La Shoah est un élément central de l'histoire de la guerre, et non un épisode secondaire."},
+        {"date":"6 juin 1944","year":"1944","place":"Normandie · France","kind":"Débarquement allié","color":"#0f766e","title":"Jour J : débarquement en Normandie","text":"Les forces américaines, britanniques, canadiennes et alliées débarquent sur cinq plages normandes. Elles établissent une tête de pont, puis font entrer progressivement davantage de troupes et de matériel en France.","impact":"Un puissant front occidental est ouvert. L'Allemagne doit combattre simultanément les armées alliées à l'ouest et l'Armée rouge à l'est."},
+        {"date":"15–25 août 1944","year":"1944","place":"Provence puis Paris · France","kind":"Libération","color":"#0f766e","title":"Débarquement de Provence et libération de Paris","text":"Les Alliés débarquent en Provence le 15 août. À Paris, l'insurrection et l'arrivée de la 2e division blindée française et des forces alliées conduisent à la libération de la capitale le 25 août.","impact":"La France est progressivement libérée et les Alliés disposent de ports et de voies d'approvisionnement supplémentaires."},
+        {"date":"16 décembre 1944 – janvier 1945","year":"1944–45","place":"Ardennes · Belgique et Luxembourg","kind":"Dernière offensive allemande à l'ouest","color":"#c66a12","title":"Bataille des Ardennes","text":"L'Allemagne lance une contre-offensive surprise dans les Ardennes pour diviser les armées alliées et reprendre l'initiative. Après de durs combats, l'offensive échoue faute de réserves et de carburant suffisants.","impact":"La dernière grande tentative allemande à l'ouest est brisée. Les Alliés reprennent leur progression vers l'Allemagne."},
+        {"date":"27 janvier 1945","year":"1945","place":"Auschwitz · Pologne occupée","kind":"Fin du système concentrationnaire nazi","color":"#7f1d1d","title":"Libération d'Auschwitz","text":"Les troupes soviétiques entrent dans le complexe d'Auschwitz. Les nazis avaient évacué de nombreux prisonniers lors de marches forcées ; les survivants témoignent de l'ampleur du système concentrationnaire et du génocide.","impact":"La progression alliée met au jour les preuves matérielles des crimes nazis dans les camps."},
+        {"date":"16 avril – 2 mai 1945","year":"1945","place":"Berlin · Allemagne","kind":"Effondrement du Reich","color":"#b42318","title":"Bataille de Berlin et chute du régime nazi","text":"L'Armée rouge encercle puis conquiert Berlin. Adolf Hitler se suicide le 30 avril. Les forces allemandes cessent progressivement de combattre sur les différents fronts européens.","impact":"Le régime nazi s'effondre. La capitulation allemande devient imminente, mais la guerre continue en Asie et dans le Pacifique."},
+        {"date":"7–8 mai 1945","year":"1945","place":"Reims puis Berlin · Allemagne","kind":"Fin de la guerre en Europe","color":"#15803d","title":"Capitulation sans condition de l'Allemagne","text":"L'acte de capitulation est signé à Reims le 7 mai et prend effet le 8 mai. Une seconde cérémonie a lieu à Berlin ; le décalage horaire explique la commémoration du 9 mai en Russie et dans plusieurs pays de l'ex-URSS.","impact":"La guerre prend fin en Europe. Le conflit se poursuit contre le Japon dans le Pacifique."},
+        {"date":"6 et 9 août 1945","year":"1945","place":"Hiroshima et Nagasaki · Japon","kind":"Armes nucléaires","color":"#7f1d1d","title":"Bombardements atomiques d'Hiroshima et Nagasaki","text":"Les États-Unis larguent des bombes atomiques sur Hiroshima le 6 août et Nagasaki le 9 août. Les destructions et les effets radiologiques provoquent des souffrances massives parmi les populations civiles.","impact":"Ces bombardements, combinés à l'entrée en guerre de l'URSS contre le Japon et à l'effondrement de la position japonaise, précipitent la décision de capituler. Leur nécessité et leurs conséquences restent débattues par les historiens."},
+        {"date":"8–9 août 1945","year":"1945","place":"Mandchourie · nord-est de la Chine","kind":"Offensive soviétique","color":"#7c3aed","title":"L'URSS entre en guerre contre le Japon","text":"L'Union soviétique déclare la guerre au Japon et lance une offensive majeure contre les forces japonaises en Mandchourie. L'armée japonaise perd rapidement ses positions continentales.","impact":"Le Japon fait face à un nouvel adversaire majeur sur le continent, en plus de la pression militaire américaine dans le Pacifique."},
+        {"date":"15 août – 2 septembre 1945","year":"1945","place":"Tokyo · baie de Tokyo, Japon","kind":"Fin de la guerre mondiale","color":"#15803d","title":"Capitulation du Japon : fin de la Seconde Guerre mondiale","text":"L'empereur Hirohito annonce l'acceptation de la capitulation le 15 août. Le document officiel est signé le 2 septembre 1945 à bord de l'USS Missouri, dans la baie de Tokyo.","impact":"La Seconde Guerre mondiale prend officiellement fin. Le monde entre dans une nouvelle période marquée par l'ONU, la reconstruction, la décolonisation et la rivalité entre États-Unis et URSS."},
+    ]
+
+    st.markdown("""
+    <style>
+    .ww2-intro{padding:16px 18px;border-radius:12px;background:var(--secondary-background-color);
+      border:1px solid rgba(128,128,128,.25);margin:8px 0 20px;line-height:1.55}
+    .ww2-legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
+    .ww2-legend span{font-size:11px;border:1px solid rgba(128,128,128,.25);padding:5px 9px;border-radius:20px}
+    .ww2-timeline{position:relative;max-width:1120px;margin:0 auto}
+    .ww2-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:14px;align-items:stretch;margin:0 0 15px}
+    .ww2-spine{position:relative;display:flex;justify-content:center}
+    .ww2-spine:before{content:'';position:absolute;top:-18px;bottom:-18px;width:4px;background:linear-gradient(180deg,#60a5fa,#a78bfa,#34d399);border-radius:8px}
+    .ww2-dot{position:relative;z-index:1;width:17px;height:17px;border-radius:50%;margin-top:22px;border:4px solid var(--background-color);box-shadow:0 0 0 2px var(--dot)}
+    .ww2-card{border:1px solid rgba(128,128,128,.28);border-left:5px solid var(--accent);border-radius:12px;
+      padding:14px 16px;background:var(--secondary-background-color);box-shadow:0 2px 8px rgba(0,0,0,.05)}
+    .ww2-card h4{font-size:16px;line-height:1.3;margin:7px 0}
+    .ww2-meta{font-size:12px;opacity:.78;line-height:1.5}
+    .ww2-date{font-size:14px;font-weight:850;color:var(--accent)}
+    .ww2-kind{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+      color:white;background:var(--accent);padding:4px 7px;border-radius:5px}
+    .ww2-card p{font-size:13px;line-height:1.55;margin:8px 0}
+    .ww2-impact{font-size:12px;line-height:1.5;padding:9px 10px;border-radius:8px;background:rgba(128,128,128,.10)}
+    .ww2-left{grid-column:1}.ww2-right{grid-column:3}
+    @media(max-width:700px){
+      .ww2-row{grid-template-columns:22px minmax(0,1fr);gap:10px}
+      .ww2-spine{grid-column:1;grid-row:1}
+      .ww2-spine:before{top:-18px;bottom:-18px}
+      .ww2-dot{margin-top:22px}
+      .ww2-left,.ww2-right{grid-column:2;grid-row:1}
+    }
+    </style>
+    <div class="ww2-intro">
+      <strong>1937–1945 · Un conflit mondial en plusieurs fronts</strong><br>
+      Cette chronologie suit les grandes étapes militaires, diplomatiques et humaines.
+      Les dates sont présentées dans l'ordre historique ; les événements d'Asie sont inclus
+      pour montrer que le conflit mondial ne se limite pas au théâtre européen.
+      Chaque fiche précise le lieu, ce qui s'est passé et pourquoi l'événement a changé la suite de la guerre.
+    </div>
+    <div class="ww2-legend">
+      <span>🔴 Expansion de l'Axe / effondrement</span><span>🔵 Tournants militaires</span>
+      <span>🟢 Libération / capitulation</span><span>🟣 Guerre du Pacifique</span>
+      <span>⚫ Contexte et diplomatie</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # A compact selector lets the reader focus on a period without losing the full chronology.
+    periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
+    selected = st.selectbox("Explorer une période", periods, key="ww2_timeline_period")
+    year_ranges = {
+        periods[1]: {"1937","1939","1940"},
+        periods[2]: {"1941","1942","1942–43"},
+        periods[3]: {"1943","1944","1944–45"},
+        periods[4]: {"1945"},
+    }
+    visible = events if selected == periods[0] else [e for e in events if e["year"] in year_ranges[selected]]
+
+    chunks = []
+    for i, event in enumerate(visible):
+        accent = event["color"]
+        side_class = "ww2-left" if i % 2 == 0 else "ww2-right"
+        card = f"""
+        <div class="ww2-card {side_class}" style="--accent:{accent}">
+          <div class="ww2-date">{html.escape(event['date'])}</div>
+          <div class="ww2-meta">📍 {html.escape(event['place'])}</div>
+          <div style="margin-top:8px"><span class="ww2-kind">{html.escape(event['kind'])}</span></div>
+          <h4>{html.escape(event['title'])}</h4>
+          <p>{html.escape(event['text'])}</p>
+          <div class="ww2-impact"><strong>Pourquoi c'est important :</strong> {html.escape(event['impact'])}</div>
+        </div>
+        <div class="ww2-spine" style="--dot:{accent}"><span class="ww2-dot" style="--dot:{accent};background:{accent}"></span></div>
+        """
+        chunks.append(f'<div class="ww2-row">{card}</div>')
+
+    st.markdown('<div class="ww2-timeline">' + "".join(chunks) + '</div>', unsafe_allow_html=True)
+    st.caption("Repère historique : le 8 mai 1945 marque la victoire en Europe ; le 2 septembre 1945 marque la fin officielle de la guerre mondiale après la capitulation japonaise.")
+
+
 def render_critical_alerts_dashboard():
     st.title("🚨 Critical Alerts – Daily Life & Systemic Risks")
     st.markdown(
@@ -397,6 +504,10 @@ def render_critical_alerts_dashboard():
                 st.caption(f"{item['source']} · {item['confidence']} · {item.get('source_count', 1)} source(s)")
                 if item.get("summary"):
                     st.write(item["summary"][:280])
+
+    st.divider()
+    st.subheader("🕰️ Seconde Guerre mondiale · Chronologie historique")
+    render_ww2_timeline()
 
     with st.expander("Sources complémentaires et méthode de regroupement", expanded=False):
         for item in incidents:
