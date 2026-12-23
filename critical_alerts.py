@@ -567,58 +567,76 @@ def render_ww2_timeline():
       },
     }
 
+    import streamlit.components.v1 as components
 
-    st.markdown("""
-    <style>
-    .ww2-event-row{position:relative;padding:12px 0 12px 78px;min-height:190px;display:flex;align-items:center}
-    .ww2-event-row:before{content:"";position:absolute;left:27px;top:-90px;bottom:-90px;width:10px;border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002;z-index:0}
-    .ww2-event-marker{position:absolute;left:0;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;background:#fff;border:6px solid var(--event-accent);box-shadow:0 3px 12px #0002;display:flex;align-items:center;justify-content:center;z-index:2;font-size:14px;font-weight:900;color:var(--event-accent)}
-    .ww2-event-card{position:relative;z-index:1;width:100%;background:#fff;border:1px solid #d8dee8;border-left:6px solid var(--event-accent);border-radius:13px;padding:17px 19px;box-shadow:0 4px 14px #172b4d12;color:#202936}
-    .ww2-event-date{font-size:17px;font-weight:900;color:var(--event-accent);line-height:1.35}
-    .ww2-event-place{font-size:12px;color:#64748b;line-height:1.45;margin-top:3px}
-    .ww2-event-kind{display:inline-block;background:var(--event-accent);color:white;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:10px 0 7px}
-    .ww2-event-card h3{font-size:18px;line-height:1.3;margin:2px 0 9px;color:#1f2937}
-    .ww2-event-card p{font-size:13px;line-height:1.55;margin:0 0 9px;color:#334155}
-    .ww2-event-impact{background:#eaf3fc;border-radius:8px;padding:10px 12px;color:#24527a;font-size:12px;line-height:1.5}
-    @media(max-width:700px){.ww2-event-row{padding-left:52px}.ww2-event-row:before{left:17px;width:8px}.ww2-event-marker{width:42px;height:42px;border-width:4px;font-size:11px}.ww2-event-card{padding:13px}.ww2-event-card h3{font-size:16px}}
-    </style>
-    """, unsafe_allow_html=True)
-
+    event_rows = []
     for index, event in enumerate(visible, start=1):
         accent = event["color"]
         extra = details.get(event["title"], {})
-        left, right = st.columns([3.2, 2], gap="medium", vertical_alignment="center")
-        with left:
-            card_html = f"""
-            <div class="ww2-event-row" style="--event-accent:{accent}">
-              <div class="ww2-event-marker">{index:02d}</div>
-              <div class="ww2-event-card">
-                <div class="ww2-event-date">{html.escape(event['date'])}</div>
-                <div class="ww2-event-place">📍 {html.escape(event['place'])}</div>
-                <span class="ww2-event-kind">{html.escape(event['kind'])}</span>
-                <h3>{html.escape(event['title'])}</h3>
-                <p>{html.escape(event['text'])}</p>
-                <div class="ww2-event-impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
+        event_rows.append(f"""
+          <article class="event" style="--accent:{accent}">
+            <div class="marker"><span>{index:02d}</span></div>
+            <div class="card">
+              <div class="meta">
+                <span class="date">{html.escape(event['date'])}</span>
+                <span class="place">📍 {html.escape(event['place'])}</span>
               </div>
+              <span class="kind">{html.escape(event['kind'])}</span>
+              <h3>{html.escape(event['title'])}</h3>
+              <p>{html.escape(event['text'])}</p>
+              <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}<br><br><b>Gravité et ampleur :</b> {html.escape(extra.get("gravity", "Événement majeur de la Seconde Guerre mondiale."))}<br><b>Stratégie militaire :</b> {html.escape(extra.get("military", "Analyse stratégique non disponible."))}<br><b>Moyens déterminants :</b> {html.escape(extra.get("key_means", "Aucun moyen unique ne permet d'expliquer l'issue."))}<br><b>Pourquoi cette issue :</b> {html.escape(extra.get("why", event['impact']))}<br><b>Conséquences humaines :</b> {html.escape(extra.get("human", "Conséquences humaines et civiles majeures."))}</div>
             </div>
-            """
-            st.markdown(card_html, unsafe_allow_html=True)
-        with right:
-            with st.expander(f"📖 Dossier détaillé · {event['title']}", expanded=False):
-                st.markdown("**Résumé de l'événement**")
-                st.write(event["text"])
-                st.markdown("**⚠️ Gravité et ampleur**")
-                st.write(extra.get("gravity", "Événement majeur de la Seconde Guerre mondiale."))
-                st.markdown("**🧭 Technique et stratégie militaire**")
-                st.write(extra.get("military", "Analyse stratégique non disponible."))
-                st.markdown("**⚔️ Armements et moyens déterminants**")
-                st.write(extra.get("key_means", "Aucun moyen unique ne permet d'expliquer l'issue."))
-                st.markdown("**🎯 Pourquoi l'issue a-t-elle été celle-ci ?**")
-                st.write(extra.get("why", event["impact"]))
-                st.markdown("**👥 Conséquences humaines et civiles**")
-                st.write(extra.get("human", "Conséquences humaines et civiles majeures."))
-                st.caption("Une issue militaire résulte généralement de plusieurs facteurs combinés : renseignement, commandement, logistique, terrain, effectifs et équipements.")
-    st.caption("8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.")
+          </article>
+        """)
+
+    html_doc = f"""
+    <!doctype html><html><head><meta charset="utf-8">
+    <style>
+      *{{box-sizing:border-box}}
+      body{{margin:0;padding:8px 8px 20px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
+      .timeline{{position:relative;max-width:1180px;margin:0 auto;padding:8px 0 8px 78px}}
+      .timeline:before{{content:"";position:absolute;left:29px;top:15px;bottom:15px;width:10px;
+        border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);
+        box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002}}
+      .event{{position:relative;margin:0 0 22px;min-height:120px}}
+      .event:last-child{{margin-bottom:0}}
+      .marker{{position:absolute;left:-78px;top:20px;width:68px;height:68px;border-radius:50%;
+        background:#fff;border:6px solid var(--accent);box-shadow:0 3px 12px #0002;
+        display:flex;align-items:center;justify-content:center;z-index:2}}
+      .marker span{{font-size:15px;font-weight:900;color:var(--accent)}}
+      .card{{position:relative;background:#fff;border:1px solid #d8dee8;border-left:6px solid var(--accent);
+        border-radius:13px;padding:18px 20px;box-shadow:0 4px 14px #172b4d12}}
+      .card:before{{content:"";position:absolute;left:-22px;top:44px;width:16px;height:5px;
+        background:var(--accent);border-radius:4px}}
+      .meta{{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}}
+      .date{{font-size:18px;font-weight:900;color:var(--accent);line-height:1.35}}
+      .place{{font-size:13px;color:#64748b;line-height:1.4}}
+      .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 9px;border-radius:5px;
+        font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:11px 0 8px}}
+      h3{{font-size:20px;line-height:1.3;margin:2px 0 10px;color:#1f2937}}
+      p{{font-size:15px;line-height:1.62;margin:0 0 12px;color:#334155}}
+      .impact{{background:#eaf3fc;border-radius:8px;padding:12px 14px;color:#24527a;font-size:14px;line-height:1.55}}
+      @media(max-width:640px){{
+        body{{padding:5px 2px 15px}}
+        .timeline{{padding-left:54px}}
+        .timeline:before{{left:17px;width:8px}}
+        .marker{{left:-54px;top:18px;width:42px;height:42px;border-width:4px}}
+        .marker span{{font-size:11px}}
+        .card{{padding:14px;border-left-width:5px}}
+        .card:before{{left:-17px;width:12px}}
+        .date{{font-size:16px}}
+        h3{{font-size:18px}}
+        p{{font-size:14px}}
+        .impact{{font-size:13px;padding:10px}}
+      }}
+    </style></head><body>
+      <main class="timeline">{''.join(event_rows)}</main>
+      <div style="max-width:1180px;margin:18px auto 0;padding-left:78px;font-size:12px;color:#64748b">
+        8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.
+      </div>
+    </body></html>
+    """
+    components.html(html_doc, height=max(720, len(visible) * 285 + 80), scrolling=False)
 
 
 def render_critical_alerts_dashboard():
