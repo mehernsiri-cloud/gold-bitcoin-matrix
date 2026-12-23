@@ -2,7 +2,7 @@ bitcoin:
   adoption: 0.020000000000000004
   bond_yields: -0.20199999999999996
   currency_instability: -0.12939950000000003
-  energy_prices: 0.029550000000000007
+  energy_prices: 0.0444
   equity_flows: 0.43836644444444434
   geopolitics: 0.020000000000000004
   inflation: 0.048666666666666664
@@ -16,7 +16,7 @@ gold:
   adoption: 0.0
   bond_yields: -0.3366666666666666
   currency_instability: -0.07763970000000002
-  energy_prices: 0.08865
+  energy_prices: 0.13319999999999999
   equity_flows: 0.12524755555555553
   geopolitics: 0.12
   inflation: 0.24333333333333332
