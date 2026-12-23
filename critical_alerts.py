@@ -350,60 +350,7 @@ def render_ww2_timeline():
         {"date":"15 août – 2 septembre 1945","year":"1945","place":"Tokyo · baie de Tokyo, Japon","kind":"Fin de la guerre mondiale","color":"#15803d","title":"Capitulation du Japon : fin de la Seconde Guerre mondiale","text":"L'empereur Hirohito annonce l'acceptation de la capitulation le 15 août. Le document officiel est signé le 2 septembre 1945 à bord de l'USS Missouri, dans la baie de Tokyo.","impact":"La Seconde Guerre mondiale prend officiellement fin. Le monde entre dans une nouvelle période marquée par l'ONU, la reconstruction, la décolonisation et la rivalité entre États-Unis et URSS."},
     ]
 
-    st.markdown("""
-    <div style="padding:18px 22px;border-radius:14px;background:#eef3f8;color:#182230;
-    border:1px solid #d5dee8;margin:10px 0 16px;line-height:1.65;font-size:15px">
-    <strong>1937–1945 · Comprendre le déroulement de la Seconde Guerre mondiale</strong><br>
-    Lis l'axe de haut en bas. Chaque repère correspond à un événement ; les dates et les lieux sont affichés dans leur ordre historique.
-    </div>
-    """, unsafe_allow_html=True)
-
-    periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
-    selected = st.selectbox("Parcourir la chronologie", periods, key="ww2_timeline_period_legacy")
-    year_ranges = {
-        periods[1]: {"1937","1939","1940"},
-        periods[2]: {"1941","1942","1942–43"},
-        periods[3]: {"1943","1944","1944–45"},
-        periods[4]: {"1945"},
-    }
-    visible = events if selected == periods[0] else [e for e in events if e["year"] in year_ranges[selected]]
-
-    # Explicit historical sequence: avoids relying on string sorting of French dates.
-    chronological_titles = [
-        "La guerre sino-japonaise s'intensifie",
-        "Pacte germano-soviétique",
-        "L'Allemagne envahit la Pologne",
-        "Le Royaume-Uni et la France déclarent la guerre",
-        "L'Europe occidentale s'effondre",
-        "La bataille d'Angleterre",
-        "Opération Barbarossa : l'Allemagne attaque l'URSS",
-        "Le Japon attaque Pearl Harbor",
-        "Bataille de Midway",
-        "Bataille de Stalingrad",
-        "Seconde bataille d'El-Alamein",
-        "Opération Torch : débarquements alliés en Afrique du Nord",
-        "Soulèvement du ghetto de Varsovie",
-        "Débarquement allié en Sicile",
-        "Jour J : débarquement en Normandie",
-        "Débarquement de Provence et libération de Paris",
-        "Bataille des Ardennes",
-        "Libération d'Auschwitz",
-        "Bataille de Berlin et chute du régime nazi",
-        "Capitulation sans condition de l'Allemagne",
-        "Bombardements atomiques d'Hiroshima et Nagasaki",
-        "L'URSS entre en guerre contre le Japon",
-        "Capitulation du Japon : fin de la Seconde Guerre mondiale",
-    ]
-    order = {title: index for index, title in enumerate(chronological_titles)}
-    visible = sorted(visible, key=lambda event: order.get(event["title"], 999))
-
-    st.markdown("**LÉGENDE**")
-    legend_cols = st.columns(5)
-    legend = [("🔴","Expansion de l'Axe"),("🔵","Tournants militaires"),("🟢","Libération / fin"),("🟣","Pacifique"),("⚫","Diplomatie / contexte")]
-    for col, (symbol, label) in zip(legend_cols, legend):
-        col.caption(f"{symbol} {label}")
-
-    # Detailed context for each milestone. Weaponry is described at a broad
+        # Detailed context for each milestone. Weaponry is described at a broad
     # historical level: battles were decided by combined systems, logistics,
     # intelligence and command, not by one magic weapon.
     details = {
@@ -639,11 +586,16 @@ def render_ww2_timeline():
         st.divider()
         st.markdown("##### Analyse approfondie")
         severity = extra.get("gravity", "Élevée · événement majeur du conflit")
-        st.markdown(f"**Gravité et ampleur**  \n{severity}")
-        st.markdown(f"**Technique / stratégie militaire**  \n{extra.get('military', 'Analyse historique non détaillée.')}")
-        st.markdown(f"**Moyens militaires déterminants**  \n{extra.get('key_means', 'Aucun moyen unique ne peut expliquer l’issue.')}")
-        st.markdown(f"**Pourquoi l'issue a été favorable au vainqueur**  \n{extra.get('why', event['impact'])}")
-        st.markdown(f"**Impact humain et civil**  \n{extra.get('human', 'Conséquences humaines majeures pour les populations concernées.')}")
+        with st.expander("⚠️ Gravité et ampleur de l'événement", expanded=False):
+            st.write(severity)
+        with st.expander("🧭 Technique et stratégie militaire", expanded=False):
+            st.write(extra.get("military", "Analyse historique non détaillée."))
+        with st.expander("⚔️ Armements et moyens déterminants", expanded=False):
+            st.write(extra.get("key_means", "Aucun moyen unique ne peut expliquer l’issue."))
+        with st.expander("🎯 Pourquoi le vainqueur l'a emporté", expanded=False):
+            st.write(extra.get("why", event["impact"]))
+        with st.expander("👥 Conséquences humaines et civiles", expanded=False):
+            st.write(extra.get("human", "Conséquences humaines majeures pour les populations concernées."))
         st.caption("Précision historique : les résultats militaires s'expliquent généralement par la combinaison du renseignement, du commandement, de la logistique, du terrain, des effectifs et de plusieurs catégories de moyens. Une arme isolée ne suffit presque jamais à expliquer une victoire.")
 
 
