@@ -517,17 +517,18 @@ def render_ww2_timeline():
       },
     }
 
+    # Restore the original visual infographic: broad event gadgets connected by a
+    # continuous serpentine ribbon. Detailed analysis appears afterwards.
     st.markdown("""
-    <div style="padding:16px 19px;border-radius:12px;background:#eef3f8;color:#182230;
-    border:1px solid #d5dee8;margin:8px 0 14px;line-height:1.6">
-    <strong>1937–1945 · Chronologie interactive</strong><br>
-    Sélectionne un événement dans la colonne de gauche pour afficher à droite son contexte, son niveau de gravité,
-    les méthodes militaires et les moyens déterminants.
+    <div style="padding:18px 22px;border-radius:14px;background:#eef3f8;color:#182230;border:1px solid #d5dee8;margin:10px 0 16px;line-height:1.65;font-size:15px">
+    <strong>1937–1945 · Comprendre le déroulement de la Seconde Guerre mondiale</strong><br>
+    Parcours visuel en ruban : suis les événements de gauche à droite, puis de droite à gauche sur la rangée suivante.
+    Chaque gadget présente la date, le lieu, le contexte et l'impact historique.
     </div>
     """, unsafe_allow_html=True)
 
     periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
-    selected_period = st.selectbox("Période historique", periods, key="ww2_timeline_period_explorer")
+    selected_period = st.selectbox("Parcourir la chronologie", periods, key="ww2_timeline_period_visual")
     year_ranges = {
         periods[1]: {"1937","1939","1940"},
         periods[2]: {"1941","1942","1942–43"},
@@ -535,7 +536,6 @@ def render_ww2_timeline():
         periods[4]: {"1945"},
     }
     visible = events if selected_period == periods[0] else [e for e in events if e["year"] in year_ranges[selected_period]]
-
     chronological_titles = [
         "La guerre sino-japonaise s'intensifie","Pacte germano-soviétique","L'Allemagne envahit la Pologne",
         "Le Royaume-Uni et la France déclarent la guerre","L'Europe occidentale s'effondre","La bataille d'Angleterre",
@@ -550,54 +550,93 @@ def render_ww2_timeline():
     order = {title: index for index, title in enumerate(chronological_titles)}
     visible = sorted(visible, key=lambda event: order.get(event["title"], 999))
 
-    left, right = st.columns([1.05, 2.25], gap="large")
-    with left:
-        st.markdown("#### Axe chronologique")
-        st.caption(f"{len(visible)} étapes · du plus ancien au plus récent")
-        selected_title = st.radio(
-            "Choisir un événement",
-            options=[event["title"] for event in visible],
-            format_func=lambda title: next(
-                f"{idx:02d}  ·  {event['date']}\\n{event['title']}"
-                for idx, event in enumerate(visible, start=1) if event["title"] == title
-            ),
-            key="ww2_selected_event",
-            label_visibility="collapsed",
-        )
-        st.caption("Les numéros suivent l'ordre chronologique de la période sélectionnée.")
-    with right:
-        event = next(item for item in visible if item["title"] == selected_title)
-        extra = details.get(selected_title, {})
-        accent = event["color"]
-        st.markdown(
-            f"""<div style="border:1px solid #d5dee8;border-left:7px solid {accent};
-            border-radius:14px;padding:20px 22px;background:var(--secondary-background-color)">
-            <div style="font-size:18px;font-weight:900;color:{accent}">{html.escape(event['date'])}</div>
-            <div style="font-size:13px;opacity:.8;margin:5px 0 10px">📍 {html.escape(event['place'])}</div>
-            <span style="display:inline-block;background:{accent};color:white;padding:5px 9px;border-radius:5px;
-            font-size:11px;font-weight:800">{html.escape(event['kind'])}</span>
-            <h2 style="margin:12px 0 8px">{html.escape(event['title'])}</h2>
-            </div>""",
-            unsafe_allow_html=True,
-        )
-        st.markdown("##### Ce qui s'est passé")
+    legend = [("#b42318","Expansion de l'Axe / effondrement"),("#2563eb","Tournants militaires"),("#0f766e","Libération / reconquête"),("#7c3aed","Front pacifique"),("#64748b","Diplomatie / contexte")]
+    legend_html = "".join(f'<span><i style="background:{color}"></i>{label}</span>' for color,label in legend)
+    lanes = [visible[i:i+3] for i in range(0,len(visible),3)]
+    lane_html = []
+    for lane_index,lane in enumerate(lanes):
+        ordered = lane if lane_index % 2 == 0 else list(reversed(lane))
+        reverse_class = " reverse" if lane_index % 2 else ""
+        cards = []
+        for j,event in enumerate(ordered):
+            accent = event["color"]
+            position = "above" if (j + lane_index) % 2 == 0 else "below"
+            number = order.get(event["title"],0)+1
+            cards.append(f"""
+              <article class="event {position}" style="--accent:{accent}">
+                <div class="card">
+                  <div class="date">{number:02d} · {html.escape(event['date'])}</div>
+                  <div class="place">📍 {html.escape(event['place'])}</div>
+                  <span class="kind">{html.escape(event['kind'])}</span>
+                  <h3>{html.escape(event['title'])}</h3>
+                  <p>{html.escape(event['text'])}</p>
+                  <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}</div>
+                </div>
+                <div class="node"></div>
+              </article>
+            """)
+        lane_html.append(f'<section class="lane{reverse_class}" style="--first:{ordered[0]["color"]};--last:{ordered[-1]["color"]}">' + "".join(cards) + '</section>')
+
+    import streamlit.components.v1 as components
+    html_doc = f"""
+    <!doctype html><html><head><meta charset="utf-8"><style>
+    *{{box-sizing:border-box}}
+    body{{margin:0;padding:8px 4px 18px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
+    .legend{{display:flex;flex-wrap:wrap;gap:9px;margin:4px 2px 20px}}
+    .legend span{{display:flex;align-items:center;gap:7px;border:1px solid #94a3b833;border-radius:20px;padding:7px 10px;font-size:12px}}
+    .legend i{{width:9px;height:9px;border-radius:50%;display:inline-block}}
+    .flow{{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 20px;padding:11px 15px;border-radius:10px;background:#94a3b822;border:1px solid #94a3b844;font-size:12px;font-weight:750}}
+    .flow strong{{font-size:15px;letter-spacing:.03em}}
+    .lane{{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;min-height:440px;margin:0 0 25px;padding:0 10px}}
+    .lane:before{{content:"";position:absolute;left:2%;right:2%;top:50%;height:14px;transform:translateY(-50%);border-radius:20px;background:linear-gradient(90deg,var(--first),var(--last));box-shadow:inset 0 2px 3px #0002,0 3px 7px #0002;z-index:0}}
+    .lane:after{{content:"";position:absolute;top:50%;right:-2px;width:30px;height:calc(50% + 24px);border-right:14px solid var(--last);border-bottom:14px solid var(--last);border-bottom-right-radius:28px;z-index:0}}
+    .lane.reverse{{direction:rtl}}
+    .lane.reverse:after{{right:auto;left:-2px;border-right:0;border-left:14px solid var(--last);border-bottom-right-radius:0;border-bottom-left-radius:28px}}
+    .lane:last-child:after{{display:none}}
+    .event{{direction:ltr;position:relative;z-index:1;display:grid;grid-template-rows:minmax(0,1fr) 58px minmax(0,1fr);min-width:0}}
+    .card{{border:1px solid #94a3b855;border-top:5px solid var(--accent);border-radius:13px;background:#fff;color:#202936;padding:15px 16px;box-shadow:0 4px 14px #172b4d18;min-width:0;align-self:stretch;overflow-wrap:anywhere}}
+    .event.above .card{{grid-row:1;margin-bottom:8px}} .event.below .card{{grid-row:3;margin-top:8px}}
+    .date{{font-size:16px;font-weight:900;color:var(--accent);line-height:1.3}}
+    .place{{font-size:12px;color:#64748b;margin-top:5px;line-height:1.45}}
+    .kind{{display:inline-block;background:var(--accent);color:white;padding:5px 8px;border-radius:5px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:10px 0 7px}}
+    h3{{font-size:17px;line-height:1.3;margin:3px 0 9px;color:#1f2937}}
+    p{{font-size:13px;line-height:1.55;margin:0 0 10px;color:#334155}}
+    .impact{{background:#edf3f8;border-radius:8px;padding:10px 11px;color:#334155;font-size:12px;line-height:1.5}}
+    .node{{grid-row:2;align-self:center;justify-self:center;width:48px;height:48px;border-radius:50%;background:#fff;border:5px solid var(--accent);box-shadow:0 3px 10px #0003;z-index:2;position:relative}}
+    .node:after{{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--accent)}}
+    @media(max-width:850px){{.lane{{gap:12px;min-height:490px;padding:0 3px}}.card{{padding:11px}}h3{{font-size:15px}}p{{font-size:12px}}}}
+    @media(max-width:620px){{.lane,.lane.reverse{{display:flex;flex-direction:column;gap:12px;min-height:0;padding:0 0 0 28px;margin-bottom:20px;direction:ltr}}.lane:before{{left:7px;right:auto;top:0;bottom:0;width:8px;height:auto;transform:none;background:linear-gradient(180deg,var(--first),var(--last))}}.lane:after{{display:none}}.event{{display:block;padding-left:9px}}.node{{position:absolute;left:-27px;top:18px;width:28px;height:28px;border-width:4px}}.node:after{{inset:6px}}.card{{padding:14px}}}}
+    </style></head><body>
+      <div class="legend">{legend_html}</div>
+      <div class="flow"><span>1937 · ASIE</span><strong>PARCOURS CHRONOLOGIQUE</strong><span>1945 · CAPITULATION</span></div>
+      {''.join(lane_html)}
+    </body></html>
+    """
+    components.html(html_doc, height=max(620, len(lanes)*475+100), scrolling=False)
+    st.caption("Repère historique : le 8 mai 1945 marque la fin de la guerre en Europe ; le 2 septembre 1945 marque la fin officielle de la guerre mondiale après la capitulation du Japon.")
+
+    st.divider()
+    st.subheader("Dossiers détaillés des événements")
+    st.caption("La chronologie graphique reste visible au-dessus. Sélectionne ensuite un événement pour ouvrir son analyse complète.")
+    detail_titles = [event["title"] for event in visible]
+    selected_title = st.selectbox("Événement à approfondir", detail_titles, key="ww2_detail_event")
+    event = next(item for item in visible if item["title"] == selected_title)
+    extra = details.get(selected_title, {})
+    with st.expander(f"📖 Dossier complet · {selected_title}", expanded=False):
+        st.markdown("### Ce qui s'est passé")
         st.write(event["text"])
-        st.info(f"**Conséquence historique :** {event['impact']}", icon="🎯")
-        st.divider()
-        # One single expandable dossier per selected event. The thematic sections
-        # remain together inside it; the timeline and event summary stay visible.
-        with st.expander("📖 Ouvrir le dossier complet de cet événement", expanded=False):
-            st.markdown("### ⚠️ Gravité et ampleur")
-            st.write(extra.get("gravity", "Élevée · événement majeur du conflit"))
-            st.markdown("### 🧭 Technique et stratégie militaire")
-            st.write(extra.get("military", "Analyse historique non détaillée."))
-            st.markdown("### ⚔️ Armements et moyens déterminants")
-            st.write(extra.get("key_means", "Aucun moyen unique ne peut expliquer l’issue."))
-            st.markdown("### 🎯 Pourquoi l'issue de la bataille ou de l'événement")
-            st.write(extra.get("why", event["impact"]))
-            st.markdown("### 👥 Conséquences humaines et civiles")
-            st.write(extra.get("human", "Conséquences humaines majeures pour les populations concernées."))
-            st.caption("Précision historique : les résultats militaires s'expliquent généralement par la combinaison du renseignement, du commandement, de la logistique, du terrain, des effectifs et de plusieurs catégories de moyens. Une arme isolée ne suffit presque jamais à expliquer une victoire.")
+        st.markdown("### ⚠️ Gravité et ampleur")
+        st.write(extra.get("gravity", "Élevée · événement majeur du conflit"))
+        st.markdown("### 🧭 Technique et stratégie militaire")
+        st.write(extra.get("military", "Analyse historique non détaillée."))
+        st.markdown("### ⚔️ Armements et moyens déterminants")
+        st.write(extra.get("key_means", "Aucun moyen unique ne peut expliquer l’issue."))
+        st.markdown("### 🎯 Pourquoi l'issue de la bataille ou de l'événement")
+        st.write(extra.get("why", event["impact"]))
+        st.markdown("### 👥 Conséquences humaines et civiles")
+        st.write(extra.get("human", "Conséquences humaines majeures pour les populations concernées."))
+        st.caption("Les résultats militaires s'expliquent par la combinaison du renseignement, du commandement, de la logistique, du terrain, des effectifs et de plusieurs catégories de moyens. Une arme isolée ne suffit presque jamais à expliquer une victoire.")
+
 
 
 def render_critical_alerts_dashboard():
