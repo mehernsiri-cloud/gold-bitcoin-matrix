@@ -603,8 +603,7 @@ ENRICHMENT_CANDIDATES = [
     {"symbol":"OR.PA","name":"L'Oréal","type":"Action","theme":"Consommation · beauté","color":"#D49A28","reason":"Marques mondiales et diversification géographique."},
     {"symbol":"IWDA.AS","name":"iShares Core MSCI World","type":"ETF UCITS","theme":"Actions mondiales","color":"#7656B5","reason":"Exposition large aux marchés développés."},
     {"symbol":"EIMI.L","name":"iShares Core MSCI EM IMI","type":"ETF UCITS","theme":"Marchés émergents","color":"#7656B5","reason":"Exposition large aux marchés émergents."},
-]
-# NVIDIA is explicitly included as a core semiconductor / AI name.
+    # NVIDIA is explicitly included as a core semiconductor / AI name.
     {"symbol":"NVDA","name":"NVIDIA","type":"Action","theme":"Semi-conducteurs · IA","color":"#76B900","reason":"Concepteur majeur de GPU et plateformes de calcul IA ; analyser croissance, valorisation, marges et cycle d'investissement."},
     {"symbol":"META","name":"Meta Platforms","type":"Action","theme":"Communication · publicité · IA","color":"#4776C8","reason":"Plateformes sociales mondiales et investissements IA ; suivre monétisation, capex et marges."},
     {"symbol":"NFLX","name":"Netflix","type":"Action","theme":"Communication · médias","color":"#C44E62","reason":"Streaming mondial ; suivre croissance des abonnés, revenus publicitaires et valorisation."},
@@ -885,7 +884,6 @@ def _load_enrichment_data(symbol: str) -> dict:
 @_cache_data(ttl=86400, show_spinner=False)
 def _dynamic_equity_universe() -> list:
     """Build a broad, refreshable universe from major US and European index constituents."""
-    import unicodedata
     pages = {
         "S&P 500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "US"),
         "Nasdaq 100": ("https://en.wikipedia.org/wiki/Nasdaq-100", "US"),
@@ -1007,20 +1005,16 @@ def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
         if drawdown is not None:
             trend_points += 5.0 * max(0.0, min(1.0, (-float(drawdown)) / 35.0))
     fundamental_total = growth_points + balance_points + valuation_points + trend_points
-    fundamental_weight = 75.0
     observed_fundamental_weight = (30.0 if growth is not None or earnings is not None or margin is not None else 0.0) + (20.0 if fcf is not None or debt is not None or current is not None else 0.0) + (15.0 if fpe is not None or tpe is not None else 0.0) + (10.0 if not market.get("error") else 0.0)
-    fundamental_normalized = (fundamental_total / max(observed_fundamental_weight, 1.0)) * fundamental_weight if observed_fundamental_weight else 0.0
-    if analyst_component is not None:
-        total_score = analyst_component + fundamental_normalized
-    else:
-        total_score = fundamental_normalized
+    # Missing fields earn no points rather than inflating the remaining metrics.
+    total_score = fundamental_total + (analyst_component or 0.0)
     result.update({
         "return_score": analyst_component, "analyst_score": analyst_component,
         "institutional_score": None, "score": round(max(0.0, min(100.0, total_score)), 1)
-            if observed_fundamental_weight >= 20 else None,
+            if observed_fundamental_weight >= 30 else None,
         "status": ("Score multicritère · consensus informatif" if analyst_component is not None
                    else "Score fondamental/technique · couverture analystes indisponible")
-            if observed_fundamental_weight >= 20 else "Données fondamentales insuffisantes",
+            if observed_fundamental_weight >= 30 else "Données fondamentales insuffisantes",
     })
     return result
 
