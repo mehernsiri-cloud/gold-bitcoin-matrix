@@ -895,6 +895,7 @@ def _dynamic_equity_universe() -> list:
     }
     found = {}
     for label, (url, market) in pages.items():
+        before_page = len(found)
         try:
             tables = pd.read_html(url)
             for table in tables:
@@ -920,7 +921,7 @@ def _dynamic_equity_universe() -> list:
                     found.setdefault(symbol, {"symbol": symbol, "name": name, "type": "Action",
                         "theme": label, "color": "#4776C8",
                         "reason": f"Constituant de l'indice {label} · univers dynamique."})
-                if found:
+                if len(found) > before_page:
                     break
         except Exception:
             continue
