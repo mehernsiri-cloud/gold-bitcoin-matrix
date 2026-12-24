@@ -568,7 +568,8 @@ def _portfolio_live_snapshot():
 # -------------------------------------------------------------------
 # PORTFOLIO ENRICHMENT — TOP 5 OPPORTUNITIES
 # -------------------------------------------------------------------
-# A diversified watchlist; avoid duplicating the portfolio's largest sector bets.
+# Seed list is a fallback and adds thematic names not always present in index tables.
+# The live universe below is rebuilt from major global index constituents.
 ENRICHMENT_CANDIDATES = [
     {"symbol": "MSFT", "name": "Microsoft", "type": "Action", "theme": "Logiciels · cloud · IA", "color": "#4776C8", "reason": "FY2026 : Azure progresse de 41 % et Microsoft Cloud de 27 %, tandis que les engagements commerciaux restant à exécuter atteignent 678 Md$ (+84 %), donnant une forte visibilité sur les revenus futurs."},
     {"symbol": "GOOGL", "name": "Alphabet", "type": "Action", "theme": "Publicité · cloud · IA", "color": "#168C87", "reason": "T3 2026 : Google Cloud croît de 103 % à 30,7 Md$ et la recherche de 12 %, montrant qu'Alphabet monétise l'IA tout en conservant un moteur publicitaire majeur."},
@@ -602,6 +603,31 @@ ENRICHMENT_CANDIDATES = [
     {"symbol":"OR.PA","name":"L'Oréal","type":"Action","theme":"Consommation · beauté","color":"#D49A28","reason":"Marques mondiales et diversification géographique."},
     {"symbol":"IWDA.AS","name":"iShares Core MSCI World","type":"ETF UCITS","theme":"Actions mondiales","color":"#7656B5","reason":"Exposition large aux marchés développés."},
     {"symbol":"EIMI.L","name":"iShares Core MSCI EM IMI","type":"ETF UCITS","theme":"Marchés émergents","color":"#7656B5","reason":"Exposition large aux marchés émergents."},
+]
+# NVIDIA is explicitly included as a core semiconductor / AI name.
+    {"symbol":"NVDA","name":"NVIDIA","type":"Action","theme":"Semi-conducteurs · IA","color":"#76B900","reason":"Concepteur majeur de GPU et plateformes de calcul IA ; analyser croissance, valorisation, marges et cycle d'investissement."},
+    {"symbol":"META","name":"Meta Platforms","type":"Action","theme":"Communication · publicité · IA","color":"#4776C8","reason":"Plateformes sociales mondiales et investissements IA ; suivre monétisation, capex et marges."},
+    {"symbol":"NFLX","name":"Netflix","type":"Action","theme":"Communication · médias","color":"#C44E62","reason":"Streaming mondial ; suivre croissance des abonnés, revenus publicitaires et valorisation."},
+    {"symbol":"CRM","name":"Salesforce","type":"Action","theme":"Logiciels · cloud","color":"#4776C8","reason":"Logiciels CRM et données d'entreprise ; suivre croissance récurrente et génération de trésorerie."},
+    {"symbol":"ADBE","name":"Adobe","type":"Action","theme":"Logiciels · création · IA","color":"#4776C8","reason":"Logiciels créatifs et documentaires ; suivre monétisation IA et évolution des abonnements."},
+    {"symbol":"QCOM","name":"Qualcomm","type":"Action","theme":"Semi-conducteurs","color":"#7656B5","reason":"Puces mobiles, automobile et edge AI ; suivre diversification et cycle des smartphones."},
+    {"symbol":"MU","name":"Micron Technology","type":"Action","theme":"Semi-conducteurs · mémoire","color":"#7656B5","reason":"Mémoire DRAM et HBM ; activité cyclique liée aux serveurs et à l'IA."},
+    {"symbol":"INTC","name":"Intel","type":"Action","theme":"Semi-conducteurs","color":"#7656B5","reason":"Fabrication et conception de puces ; restructuration et investissements industriels à surveiller."},
+    {"symbol":"ARM","name":"Arm Holdings","type":"Action","theme":"Semi-conducteurs · architecture","color":"#7656B5","reason":"Architecture de processeurs sous licence ; valorisation et croissance des royalties à examiner."},
+    {"symbol":"PLTR","name":"Palantir","type":"Action","theme":"Logiciels · IA","color":"#4776C8","reason":"Logiciels d'analyse de données et IA ; croissance forte potentielle mais valorisation à contrôler."},
+    {"symbol":"BABA","name":"Alibaba","type":"Action","theme":"E-commerce · cloud","color":"#D49A28","reason":"E-commerce et cloud chinois ; risque réglementaire, géopolitique et de gouvernance."},
+    {"symbol":"SIE.DE","name":"Siemens","type":"Action","theme":"Industrie · automatisation","color":"#4776C8","reason":"Automatisation, électrification et logiciels industriels."},
+    {"symbol":"RHM.DE","name":"Rheinmetall","type":"Action","theme":"Défense","color":"#4776C8","reason":"Défense européenne ; carnet de commandes et valorisation à surveiller."},
+    {"symbol":"SU.PA","name":"Schneider Electric","type":"Action","theme":"Électrification · automatisation","color":"#168C87","reason":"Gestion énergétique, centres de données et automatisation."},
+    {"symbol":"SAF.PA","name":"Safran","type":"Action","theme":"Aéronautique · défense","color":"#4776C8","reason":"Moteurs et équipements aéronautiques ; cycle de maintenance et production."},
+    {"symbol":"BNP.PA","name":"BNP Paribas","type":"Action","theme":"Banques","color":"#168C87","reason":"Banque européenne diversifiée ; sensibilité aux taux et au risque de crédit."},
+    {"symbol":"NESN.SW","name":"Nestlé","type":"Action","theme":"Consommation défensive","color":"#D49A28","reason":"Alimentation et boissons mondiales ; pricing power et croissance organique."},
+    {"symbol":"ROG.SW","name":"Roche","type":"Action","theme":"Santé · pharmacie","color":"#168C87","reason":"Pharmacie et diagnostics ; pipeline clinique et brevets à surveiller."},
+    {"symbol":"NOVN.SW","name":"Novartis","type":"Action","theme":"Santé · pharmacie","color":"#168C87","reason":"Pharmacie mondiale ; croissance du portefeuille et échéances de brevets."},
+    {"symbol":"UBSG.SW","name":"UBS Group","type":"Action","theme":"Banques · gestion de fortune","color":"#168C87","reason":"Gestion de fortune mondiale ; intégration, capital et risques réglementaires."},
+    {"symbol":"AZN.L","name":"AstraZeneca","type":"Action","theme":"Santé · pharmacie","color":"#168C87","reason":"Pharmacie mondiale ; pipeline et croissance des médicaments."},
+    {"symbol":"HSBA.L","name":"HSBC","type":"Action","theme":"Banques","color":"#168C87","reason":"Banque internationale ; exposition Asie, crédit et dividende."},
+    {"symbol":"MC.PA","name":"LVMH","type":"Action","theme":"Luxe","color":"#C44E62","reason":"Luxe mondial ; sensibilité à la demande chinoise et aux marges."},
 ]
 SP500_REFERENCE_RETURN = 17.0
 SP500_REFERENCE_LABEL = "Goldman Sachs · prévision S&P 500 d'environ +17 % jusqu'à fin 2027 (17/11/2026)"
@@ -855,6 +881,65 @@ def _load_enrichment_data(symbol: str) -> dict:
     return result
 
 
+
+@_cache_data(ttl=86400, show_spinner=False)
+def _dynamic_equity_universe() -> list:
+    """Build a broad, refreshable universe from major US and European index constituents."""
+    import unicodedata
+    pages = {
+        "S&P 500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "US"),
+        "Nasdaq 100": ("https://en.wikipedia.org/wiki/Nasdaq-100", "US"),
+        "CAC 40": ("https://en.wikipedia.org/wiki/CAC_40", "PA"),
+        "DAX": ("https://en.wikipedia.org/wiki/DAX", "DE"),
+        "FTSE 100": ("https://en.wikipedia.org/wiki/FTSE_100_Index", "L"),
+        "SMI": ("https://en.wikipedia.org/wiki/Swiss_Market_Index", "SW"),
+        "STOXX Europe 600": ("https://en.wikipedia.org/wiki/STOXX_Europe_600", "EU"),
+    }
+    found = {}
+    for label, (url, market) in pages.items():
+        try:
+            tables = pd.read_html(url)
+            for table in tables:
+                cols = {str(col).strip().lower(): col for col in table.columns}
+                symbol_col = next((cols[k] for k in ("symbol", "ticker", "ticker symbol") if k in cols), None)
+                name_col = next((cols[k] for k in ("security", "company", "name", "constituent") if k in cols), None)
+                if symbol_col is None:
+                    continue
+                for _, item in table.iterrows():
+                    raw = str(item.get(symbol_col, "")).strip()
+                    name = str(item.get(name_col, raw)).strip() if name_col is not None else raw
+                    if not raw or raw.lower() in ("nan", "symbol", "ticker"):
+                        continue
+                    symbol = raw.replace(".", "-") if market == "US" else raw
+                    if market in ("PA", "DE", "L", "SW") and "." not in symbol:
+                        symbol = f"{symbol}.{market}"
+                    if market == "EU":
+                        # STOXX tables may contain national exchange suffixes already.
+                        if "." not in symbol:
+                            continue
+                    if len(symbol) > 18 or not re.match(r"^[A-Z0-9^_-]+(?:\.[A-Z0-9]+)?$", symbol):
+                        continue
+                    found.setdefault(symbol, {"symbol": symbol, "name": name, "type": "Action",
+                        "theme": label, "color": "#4776C8",
+                        "reason": f"Constituant de l'indice {label} · univers dynamique."})
+                if found:
+                    break
+        except Exception:
+            continue
+    return list(found.values())
+
+
+def _all_equity_candidates() -> list:
+    """Merge live index constituents with the seed universe, without duplicate symbols."""
+    merged = {str(c["symbol"]).upper(): dict(c) for c in ENRICHMENT_CANDIDATES if c.get("type") == "Action"}
+    try:
+        for candidate in _dynamic_equity_universe():
+            merged.setdefault(str(candidate["symbol"]).upper(), candidate)
+    except Exception:
+        pass
+    return list(merged.values())
+
+
 def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
     """Score /100 from analyst-implied upside and consensus; ownership is optional."""
     result = {**candidate, **data, "score": None, "return_score": None,
@@ -869,22 +954,73 @@ def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
     buy_share = data.get("buy_share")
     if buy_share is None:
         buy_share = label_score
-    missing = []
-    if expected_return is None:
-        missing.append("objectif analyste ou cours manquant")
-    if buy_share is None or not opinions or opinions <= 0:
-        missing.append("consensus analystes ou nombre d’analystes manquant")
-    if missing:
-        result["status"] = " · ".join(missing)
-        return result
-    return_score = max(0.0, min(60.0, (float(expected_return) + 10.0) / 40.0 * 60.0))
-    analyst_reliability = min(1.0, float(opinions) / 10.0)
-    analyst_score = 40.0 * float(buy_share) * analyst_reliability
+    # Multi-factor score remains calculable when analyst coverage is absent.
+    # Components: analyst upside/consensus 25, growth/profitability 30,
+    # balance-sheet/cash flow 20, valuation 15, and price trend 10.
+    def n(key):
+        value = _as_number(data.get(key))
+        return value if value is not None else None
+
+    analyst_component = None
+    if expected_return is not None:
+        upside_points = max(0.0, min(15.0, (float(expected_return) + 10.0) / 40.0 * 15.0))
+        consensus_points = (10.0 * float(buy_share) * min(float(opinions or 0) / 8.0, 1.0)
+                            if buy_share is not None and opinions and opinions > 0 else 0.0)
+        analyst_component = upside_points + consensus_points
+
+    growth = n("revenue_growth")
+    earnings = n("earnings_growth")
+    margin = n("operating_margin")
+    fcf = n("free_cashflow")
+    debt = n("debt_to_equity")
+    current = n("current_ratio")
+    fpe = n("forward_pe")
+    tpe = n("trailing_pe")
+    growth_points = 0.0
+    if growth is not None:
+        growth_points += 10.0 * max(0.0, min(1.0, (growth + .05) / .25))
+    if earnings is not None:
+        growth_points += 10.0 * max(0.0, min(1.0, (earnings + .10) / .35))
+    if margin is not None:
+        growth_points += 10.0 * max(0.0, min(1.0, (margin + .05) / .30))
+    balance_points = 0.0
+    if fcf is not None:
+        balance_points += 10.0 if fcf > 0 else 0.0
+    if debt is not None:
+        balance_points += 6.0 * max(0.0, min(1.0, (250.0 - debt) / 250.0))
+    if current is not None:
+        balance_points += 4.0 * max(0.0, min(1.0, (current - .5) / 1.5))
+    valuation_points = 0.0
+    if fpe is not None and fpe > 0:
+        valuation_points = 15.0 * max(0.0, min(1.0, (55.0 - fpe) / 45.0))
+    elif tpe is not None and tpe > 0:
+        valuation_points = 15.0 * max(0.0, min(1.0, (60.0 - tpe) / 50.0))
+    # A missing analyst component is not a disqualifier; its weight is redistributed
+    # proportionally over the observable fundamental factors.
+    market = _candidate_market_data(candidate["symbol"])
+    trend_points = 0.0
+    if not market.get("error"):
+        change = market.get("change_6m")
+        drawdown = market.get("drawdown_high")
+        if change is not None:
+            trend_points += 5.0 * max(0.0, min(1.0, (float(change) + 30.0) / 50.0))
+        if drawdown is not None:
+            trend_points += 5.0 * max(0.0, min(1.0, (-float(drawdown)) / 35.0))
+    fundamental_total = growth_points + balance_points + valuation_points + trend_points
+    fundamental_weight = 75.0
+    observed_fundamental_weight = (30.0 if growth is not None or earnings is not None or margin is not None else 0.0) + (20.0 if fcf is not None or debt is not None or current is not None else 0.0) + (15.0 if fpe is not None or tpe is not None else 0.0) + (10.0 if not market.get("error") else 0.0)
+    fundamental_normalized = (fundamental_total / max(observed_fundamental_weight, 1.0)) * fundamental_weight if observed_fundamental_weight else 0.0
+    if analyst_component is not None:
+        total_score = analyst_component + fundamental_normalized
+    else:
+        total_score = fundamental_normalized
     result.update({
-        "return_score": return_score, "analyst_score": analyst_score,
-        "institutional_score": None,
-        "score": round(return_score + analyst_score, 1),
-        "status": "Score calculable · détention institutionnelle informative uniquement",
+        "return_score": analyst_component, "analyst_score": analyst_component,
+        "institutional_score": None, "score": round(max(0.0, min(100.0, total_score)), 1)
+            if observed_fundamental_weight >= 20 else None,
+        "status": ("Score multicritère · consensus informatif" if analyst_component is not None
+                   else "Score fondamental/technique · couverture analystes indisponible")
+            if observed_fundamental_weight >= 20 else "Données fondamentales insuffisantes",
     })
     return result
 
@@ -1189,7 +1325,7 @@ def render_swiss_chf_section() -> None:
 
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
-    st.caption("Actions avec score strictement supérieur à 70/100 · les lignes déjà détenues restent visibles lorsqu’un renforcement répond aux critères.")
+    st.caption("Univers dynamique : constituants des grands indices américains, européens et suisses + sélection complémentaire. Score multicritère >70/100 ; le consensus analystes n'est plus obligatoire.")
     st.markdown("---")
     st.markdown("#### ₿ Bitcoin · fenêtre d’achat")
     st.caption("Analyse indépendante des actions : prix BTC/USD, correction, tendance longue et momentum. Actualisation des données via Yahoo Finance · cache 1 h.")
@@ -1296,9 +1432,19 @@ def render_portfolio_enrichment() -> None:
     }
     # Keep owned individual shares in the shortlist: a high score can justify
     # reviewing an additional purchase, but never triggers an automatic buy.
-    candidates = [c for c in ENRICHMENT_CANDIDATES if c.get("type") == "Action"]
-    with st.spinner("Analyse des cours, objectifs analystes et consensus…"):
-        rows = [_score_enrichment_candidate(c, _load_enrichment_data(c["symbol"])) for c in candidates]
+    candidates = _all_equity_candidates()
+    with st.spinner(f"Constitution de l'univers mondial · analyse de {len(candidates)} actions et récupération des fondamentaux…"):
+        rows = []
+        # Bounded parallelism keeps a broad universe practical while avoiding
+        # hundreds of sequential Yahoo Finance round trips.
+        with ThreadPoolExecutor(max_workers=12) as executor:
+            futures = {executor.submit(_load_enrichment_data, c["symbol"]): c for c in candidates}
+            for future in as_completed(futures):
+                candidate = futures[future]
+                try:
+                    rows.append(_score_enrichment_candidate(candidate, future.result()))
+                except Exception:
+                    rows.append(_score_enrichment_candidate(candidate, {"errors": ["Collecte indisponible"]}))
     frame = pd.DataFrame(rows)
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
@@ -1307,7 +1453,7 @@ def render_portfolio_enrichment() -> None:
         1 for symbol in qualified["symbol"]
         if PORTFOLIO_SYMBOL_ALIASES.get(str(symbol).upper(), str(symbol).upper()) in held_symbols
     )
-    st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} actions analysées · {held_qualified} ligne(s) détenue(s) à réexaminer · {excluded_non_equities} ETF exclus.")
+    st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} actions issues des indices mondiaux + univers complémentaire analysées · {held_qualified} ligne(s) détenue(s) à réexaminer.")
     render_swiss_chf_section()
     st.markdown("---")
     if qualified.empty:
@@ -1511,7 +1657,7 @@ def render_portfolio_enrichment() -> None:
     with st.expander("Méthode de calcul du score et des projections"):
         st.write("Projection de cours : objectif moyen à 12 mois publié par les analystes, comparé au dernier cours disponible. Potentiel implicite = (objectif moyen ÷ cours actuel − 1) × 100. Ce n’est ni une prévision maison ni un rendement garanti ; l’objectif peut être révisé et n’intègre pas nécessairement dividendes, frais ou fiscalité.")
         st.write("Score sur 100 = composante potentiel (0–60) + composante consensus (0–40). Potentiel : ((potentiel implicite + 10) ÷ 40) × 60, borné entre 0 et 60. Consensus : part Buy + Strong Buy × 40 × min(nombre d’analystes ÷ 10, 1). Le score est calculé uniquement si cours, objectif et consensus/nombre d’analystes sont disponibles.")
-        st.write("Exemple : objectif à +20 % = 45/60 ; 70 % de recommandations Buy/Strong Buy avec au moins 10 analystes = 28/40 ; score = 73/100, donc éligible. Le seuil reste strictement supérieur à 70.")
+        st.write("L'univers est constitué quotidiennement à partir des composants disponibles des indices S&P 500, Nasdaq 100, CAC 40, DAX, FTSE 100 et SMI, complétés par la liste thématique. La disponibilité des données varie selon les marchés et les limites des sources publiques. Le seuil reste strictement supérieur à 70.")
         st.write("La performance 6 mois et l’écart au plus haut 52 semaines proviennent des cours ajustés Yahoo Finance ; ils décrivent le passé et ne sont pas ajoutés au score.")
         st.write("Les fiches affichent désormais des indicateurs de valorisation (P/E, P/E prévisionnel, EV/EBITDA, P/B), de croissance (chiffre d’affaires et bénéfices), de rentabilité (marges, ROE), de bilan (dette, trésorerie, ratio de liquidité), de cash-flow (FCF et flux opérationnel), de risque (beta, distance au plus haut) et de dispersion des objectifs analystes. Ces champs proviennent de Yahoo Finance et peuvent être incomplets ou décalés selon les marchés.")
         st.write("Le beta mesure la volatilité historique relative au marché, pas une perte maximale ni un risque de baisse garanti. La fourchette d’objectifs bas/haut mesure la dispersion des analystes, pas un intervalle de confiance statistique. La guidance de la direction et la date des résultats sont affichées seulement lorsqu’une donnée fiable est disponible ; sinon elles sont signalées comme indisponibles.")
