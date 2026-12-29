@@ -653,9 +653,9 @@ def _first_valid(mapping, keys):
     return None
 
 
-@_cache_data(ttl=21600, show_spinner=False)
-def _load_enrichment_data(symbol: str) -> dict:
-    """Retrieve each Yahoo Finance data family independently; one failure must not erase the others."""
+@_cache_data(ttl=1800, show_spinner=False)
+def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
+    """Retrieve fundamentals; fast_mode avoids secondary Yahoo endpoints during broad scans."""
     result = {
         "price": None, "target": None, "expected_return": None, "opinions": None,
         "strong_buy": None, "buy": None, "hold": None, "sell": None, "strong_sell": None,
@@ -682,10 +682,12 @@ def _load_enrichment_data(symbol: str) -> dict:
         info = ticker.get_info() or {}
     except Exception as exc:
         result["errors"].append(f"Fiche société : {type(exc).__name__}")
-        try:
-            info = ticker.info or {}
-        except Exception as fallback_exc:
-            result["errors"].append(f"Fiche alternative : {type(fallback_exc).__name__}")
+        rate_limited = any(token in str(exc).lower() for token in ("too many requests", "rate limit", "ratelimit"))
+        if not rate_limited:
+            try:
+                info = ticker.info or {}
+            except Exception as fallback_exc:
+                result["errors"].append(f"Fiche alternative : {type(fallback_exc).__name__}")
     result["price"] = _first_valid(info, ("currentPrice", "regularMarketPrice", "navPrice"))
     result["target"] = _first_valid(info, ("targetMeanPrice",))
     result["opinions"] = _first_valid(info, ("numberOfAnalystOpinions",))
@@ -703,6 +705,13 @@ def _load_enrichment_data(symbol: str) -> dict:
     }.items():
         result[output] = _as_number(info.get(key))
     result["institutional_pct"] = _as_number(info.get("heldPercentInstitutions"))
+    if fast_mode:
+        if result["institutional_pct"] is not None:
+            result["institutional_pct"] = max(0.0, min(1.0, result["institutional_pct"]))
+        if result["price"] and result["target"]:
+            result["expected_return"] = (result["target"] / result["price"] - 1) * 100
+        return result
+
     try:
         calendar = ticker.calendar
         if isinstance(calendar, dict):
@@ -961,15 +970,63 @@ def _dynamic_equity_universe() -> list:
     return _dynamic_equity_universe_report().get("candidates", [])
 
 
-def _all_equity_candidates() -> list:
-    """Merge global index constituents with the seed universe, without duplicate symbols."""
+MAX_EQUITY_ANALYSIS = 500
+
+def _all_equity_candidates(limit: int = MAX_EQUITY_ANALYSIS) -> list:
+    """Build a balanced, relevance-ranked global universe capped at 500 equities."""
     merged = {str(c["symbol"]).upper(): dict(c) for c in ENRICHMENT_CANDIDATES if c.get("type") == "Action"}
     try:
         for candidate in _dynamic_equity_universe():
             merged.setdefault(str(candidate["symbol"]).upper(), candidate)
     except Exception:
         pass
-    return list(merged.values())
+
+    held = {str(p["symbol"]).upper() for p in PORTFOLIO}
+    groups = {key: [] for key in ("held", "swiss", "europe", "asia", "us", "other")}
+    for candidate in merged.values():
+        symbol = str(candidate.get("symbol", "")).upper()
+        context = EQUITY_CONTEXT.get(symbol, ("", "", ""))
+        country = str(context[1] or "").lower()
+        theme = str(candidate.get("theme", "")).lower()
+        if symbol in held:
+            key = "held"
+        elif "switzerland" in country or "suisse" in country or "smi" in theme:
+            key = "swiss"
+        elif any(x in country for x in ("japan", "hong kong", "taiwan", "china", "south korea")) or any(x in theme for x in ("nikkei", "hang seng")):
+            key = "asia"
+        elif any(x in country for x in ("france", "germany", "united kingdom", "spain", "italy", "netherlands", "sweden", "denmark", "norway", "finland", "ireland")) or any(x in theme for x in ("europe", "cac", "dax", "ftse", "ibex", "mib")):
+            key = "europe"
+        elif any(x in theme for x in ("s&p", "nasdaq", "russell")) or country in ("united states", "usa"):
+            key = "us"
+        else:
+            key = "other"
+        groups[key].append(candidate)
+
+    quotas = {"held": 30, "swiss": 35, "europe": 125, "asia": 90, "us": 190, "other": 30}
+    selected, seen = [], set()
+    for key in ("held", "swiss", "europe", "asia", "us", "other"):
+        count = 0
+        for candidate in groups[key]:
+            symbol = str(candidate["symbol"]).upper()
+            if symbol in seen:
+                continue
+            selected.append(candidate)
+            seen.add(symbol)
+            count += 1
+            if count >= quotas[key] or len(selected) >= limit:
+                break
+    if len(selected) < limit:
+        for key in ("us", "europe", "asia", "swiss", "other"):
+            for candidate in groups[key]:
+                symbol = str(candidate["symbol"]).upper()
+                if symbol not in seen:
+                    selected.append(candidate)
+                    seen.add(symbol)
+                    if len(selected) >= limit:
+                        break
+            if len(selected) >= limit:
+                break
+    return selected[:limit]
 
 
 def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
@@ -1029,17 +1086,10 @@ def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
         valuation_points = 15.0 * max(0.0, min(1.0, (60.0 - tpe) / 50.0))
     # A missing analyst component is not a disqualifier; its weight is redistributed
     # proportionally over the observable fundamental factors.
-    market = _candidate_market_data(candidate["symbol"])
+    # Trend data is fetched only for the small shortlist shown in the UI.
     trend_points = 0.0
-    if not market.get("error"):
-        change = market.get("change_6m")
-        drawdown = market.get("drawdown_high")
-        if change is not None:
-            trend_points += 5.0 * max(0.0, min(1.0, (float(change) + 30.0) / 50.0))
-        if drawdown is not None:
-            trend_points += 5.0 * max(0.0, min(1.0, (-float(drawdown)) / 35.0))
-    fundamental_total = growth_points + balance_points + valuation_points + trend_points
-    observed_fundamental_weight = (30.0 if growth is not None or earnings is not None or margin is not None else 0.0) + (20.0 if fcf is not None or debt is not None or current is not None else 0.0) + (15.0 if fpe is not None or tpe is not None else 0.0) + (10.0 if not market.get("error") else 0.0)
+    fundamental_total = growth_points + balance_points + valuation_points
+    observed_fundamental_weight = (30.0 if growth is not None or earnings is not None or margin is not None else 0.0) + (20.0 if fcf is not None or debt is not None or current is not None else 0.0) + (15.0 if fpe is not None or tpe is not None else 0.0)
     # Missing fields earn no points rather than inflating the remaining metrics.
     total_score = fundamental_total + (analyst_component or 0.0)
     result.update({
@@ -1653,23 +1703,40 @@ def render_portfolio_enrichment() -> None:
     universe_report = _dynamic_equity_universe_report()
     dynamic_candidates = universe_report.get("candidates", [])
     candidates = _all_equity_candidates()
-    with st.spinner(f"Analyse fondamentale de {len(candidates)} actions · collecte des données publiques…"):
+    with st.spinner(f"Analyse fondamentale de {len(candidates)} actions maximum · collecte allégée…"):
         rows = []
-        # Bounded parallelism: broad coverage without an uncontrolled request burst.
-        with ThreadPoolExecutor(max_workers=12) as executor:
-            futures = {executor.submit(_load_enrichment_data, c["symbol"]): c for c in candidates}
+        rate_limited = False
+        completed_count = 0
+        progress = st.progress(0, text="Collecte des fondamentaux · démarrage…")
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            futures = {executor.submit(_load_enrichment_data, c["symbol"], True): c for c in candidates}
             for future in as_completed(futures):
                 candidate = futures[future]
                 try:
                     data = future.result()
+                    errors = " ".join(data.get("errors", [])).lower()
+                    if any(token in errors for token in ("too many requests", "rate limit", "ratelimit")):
+                        rate_limited = True
                     rows.append(_score_enrichment_candidate(candidate, data))
                 except Exception as exc:
                     rows.append(_score_enrichment_candidate(candidate, {
                         "errors": [f"Collecte indisponible : {type(exc).__name__}"]
                     }))
+                completed_count += 1
+                progress.progress(completed_count / max(len(candidates), 1),
+                                  text=f"Fondamentaux collectés · {completed_count}/{len(candidates)}")
+                if rate_limited:
+                    for pending in futures:
+                        pending.cancel()
+                    break
+        progress.empty()
     frame = pd.DataFrame(rows)
     analyzed_count = int(frame["score"].notna().sum()) if not frame.empty else 0
-    insufficient_count = max(0, len(candidates) - analyzed_count)
+    processed_count = len(rows)
+    insufficient_count = max(0, processed_count - analyzed_count)
+    not_processed_count = max(0, len(candidates) - processed_count)
+    if rate_limited:
+        st.warning("Yahoo Finance a appliqué une limite de requêtes. Le scan a été interrompu proprement ; les titres non traités ne sont pas classés comme données insuffisantes. Réessaie après le délai de refroidissement.")
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
     fundamental_qualified_count = len(qualified)
@@ -1702,20 +1769,21 @@ def render_portfolio_enrichment() -> None:
     st.markdown(
         f"**{priority_count} candidat(s) prioritaire(s)** · filtre strict : fondamentaux favorables + Portfolio Fit ≥75/100"
     )
-    metric_cols = st.columns(5)
+    metric_cols = st.columns(6)
     metric_values = [
-        ("Univers disponible", len(candidates)),
+        ("Univers sélectionné", len(candidates)),
         ("Actions analysées", analyzed_count),
         ("Données insuffisantes", insufficient_count),
+        ("Non traitées", not_processed_count),
         ("Score fondamental >70", fundamental_qualified_count),
         ("Candidats prioritaires", priority_count),
     ]
     for metric_col, (label, value) in zip(metric_cols, metric_values):
         metric_col.metric(label, f"{value:,}".replace(",", " "))
     st.caption(
-        f"Univers dynamique récupéré : {len(dynamic_candidates)} titres · "
-        f"{len(ENRICHMENT_CANDIDATES)} titres dans la liste de référence avant dédoublonnage. "
-        "Les compteurs distinguent les titres collectés, scorés et réellement retenus."
+        f"Univers mondial collecté : {len(dynamic_candidates)} titres · "
+        f"{len(ENRICHMENT_CANDIDATES)} titres de référence avant dédoublonnage · plafond d'analyse : {MAX_EQUITY_ANALYSIS}. "
+        "Les ETF détenus restent pris en compte dans l'exposition indirecte et le Portfolio Fit ; ce scan fondamental porte sur les actions."
     )
     failed_sources = [x for x in universe_report.get("sources", []) if x.get("error")]
     if failed_sources:
