@@ -1045,7 +1045,8 @@ def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
         buy_share = label_score
     # Multi-factor score remains calculable when analyst coverage is absent.
     # Components: analyst upside/consensus 25, growth/profitability 30,
-    # balance-sheet/cash flow 20, valuation 15, and price trend 10.
+    # balance-sheet/cash flow 20, valuation 15. Trend is checked only after shortlist
+    # selection to avoid hundreds of additional Yahoo history requests.
     def n(key):
         value = _as_number(data.get(key))
         return value if value is not None else None
@@ -1091,7 +1092,9 @@ def _score_enrichment_candidate(candidate: dict, data: dict) -> dict:
     fundamental_total = growth_points + balance_points + valuation_points
     observed_fundamental_weight = (30.0 if growth is not None or earnings is not None or margin is not None else 0.0) + (20.0 if fcf is not None or debt is not None or current is not None else 0.0) + (15.0 if fpe is not None or tpe is not None else 0.0)
     # Missing fields earn no points rather than inflating the remaining metrics.
-    total_score = fundamental_total + (analyst_component or 0.0)
+    # Redistribute the former 10 trend points proportionally across observable
+    # fundamentals, preserving a 100-point scale without fetching 500 histories.
+    total_score = fundamental_total * (75.0 / 65.0) + (analyst_component or 0.0)
     result.update({
         "return_score": analyst_component, "analyst_score": analyst_component,
         "institutional_score": None, "score": round(max(0.0, min(100.0, total_score)), 1)
