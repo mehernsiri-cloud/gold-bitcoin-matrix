@@ -28,37 +28,60 @@ def fetch_bitcoin_price():
 
 
 def fetch_gold_price():
-    """Fetch current Gold price from Yahoo Finance"""
+    """Fetch Gold from Yahoo Finance, with a public spot-price fallback."""
     try:
         gold = yf.Ticker("GC=F")
         hist = gold.history(period="1d", interval="1m")
         if not hist.empty:
-            return float(hist["Close"].iloc[-1])
+            return float(hist["Close"].dropna().iloc[-1])
     except Exception as e:
-        print("⚠️ Error fetching Gold price:", e)
+        print("⚠️ Yahoo Gold unavailable:", e)
+    try:
+        response = requests.get(
+            "https://api.goldprice.dev/v1/prices",
+            params={"symbol": "XAU-USD-SPOT"},
+            headers={"Accept": "application/json"},
+            timeout=10,
+        )
+        response.raise_for_status()
+        return float(response.json()["symbols"][0]["price"])
+    except Exception as e:
+        print("⚠️ Gold spot fallback unavailable:", e)
     return None
 
 
 def fetch_bitcoin_ohlc(period="90d", interval="1h"):
-    """Fetch Bitcoin OHLC data from Yahoo Finance"""
+    """Fetch Bitcoin OHLC from Yahoo, falling back to CoinGecko candle data."""
     try:
         btc = yf.Ticker("BTC-USD")
         hist = btc.history(period=period, interval=interval)
-        if hist.empty:
+        if hist is not None and not hist.empty:
+            df = hist.reset_index()
+            df = df.rename(columns={
+                "Open": "bitcoin_open", "High": "bitcoin_high",
+                "Low": "bitcoin_low", "Close": "bitcoin_close",
+                "Datetime": "timestamp", "Date": "timestamp"
+            })
+            df["timestamp"] = pd.to_datetime(df["timestamp"]).dt.tz_localize(None)
+            return df[["timestamp", "bitcoin_open", "bitcoin_high", "bitcoin_low", "bitcoin_close"]]
+    except Exception as e:
+        print("⚠️ Yahoo Bitcoin OHLC unavailable:", e)
+    try:
+        response = requests.get(
+            "https://api.coingecko.com/api/v3/coins/bitcoin/ohlc",
+            params={"vs_currency": "usd", "days": 90},
+            headers={"Accept": "application/json"},
+            timeout=12,
+        )
+        response.raise_for_status()
+        candles = response.json()
+        if not candles:
             return pd.DataFrame()
-        df = hist.reset_index()
-        df = df.rename(columns={
-            "Open": "bitcoin_open",
-            "High": "bitcoin_high",
-            "Low": "bitcoin_low",
-            "Close": "bitcoin_close",
-            "Datetime": "timestamp"
-        })
-        # Remove timezone info to match CSV tz-naive timestamps
-        df["timestamp"] = pd.to_datetime(df["timestamp"]).dt.tz_localize(None)
+        df = pd.DataFrame(candles, columns=["timestamp_ms", "bitcoin_open", "bitcoin_high", "bitcoin_low", "bitcoin_close"])
+        df["timestamp"] = pd.to_datetime(df.pop("timestamp_ms"), unit="ms").dt.tz_localize(None)
         return df[["timestamp", "bitcoin_open", "bitcoin_high", "bitcoin_low", "bitcoin_close"]]
     except Exception as e:
-        print("⚠️ Error fetching Bitcoin OHLC:", e)
+        print("⚠️ CoinGecko Bitcoin OHLC fallback unavailable:", e)
         return pd.DataFrame()
 
 
