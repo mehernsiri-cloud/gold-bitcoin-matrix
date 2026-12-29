@@ -326,6 +326,10 @@ def render_ww2_timeline():
     """Responsive, educational chronology from the Asian conflict to Japan's surrender."""
     events = [
         {"date":"7 juillet 1937","year":"1937","place":"Pont Marco-Polo, près de Pékin · Chine","kind":"Contexte asiatique","color":"#64748b","title":"La guerre sino-japonaise s'intensifie","text":"Un affrontement entre troupes japonaises et chinoises près de Pékin devient le point de départ d'une guerre ouverte à grande échelle entre le Japon et la Chine. Le conflit asiatique précède donc le déclenchement de la guerre en Europe.","impact":"L'expansion japonaise en Asie et dans le Pacifique constitue l'un des foyers majeurs du conflit mondial."},
+        {"date":"12 mars 1938","year":"1938","place":"Autriche · Vienne","kind":"Expansion de l'Axe","color":"#c66a12","title":"Anschluss : annexion de l'Autriche","text":"L'Allemagne nazie annexe l'Autriche après une pression politique et militaire croissante. L'indépendance autrichienne disparaît et le territoire est intégré au Reich.","impact":"L'annexion modifie unilatéralement les frontières européennes et montre les limites de la réaction internationale face à l'expansion nazie."},
+        {"date":"30 septembre 1938","year":"1938","place":"Munich · Allemagne","kind":"Crise diplomatique","color":"#c66a12","title":"Accords de Munich et crise des Sudètes","text":"Le Royaume-Uni, la France, l'Allemagne et l'Italie concluent un accord imposant la cession à l'Allemagne des territoires tchécoslovaques des Sudètes. La Tchécoslovaquie n'est pas partie prenante aux négociations.","impact":"L'accord illustre le risque des concessions territoriales négociées sans la participation de l'État directement concerné et sans garanties de sécurité efficaces."},
+        {"date":"9–10 novembre 1938","year":"1938","place":"Allemagne et Autriche annexée","kind":"Persécution antisémite d'État","color":"#7f1d1d","title":"Pogroms de la Nuit de cristal","text":"Le régime nazi organise et encourage des violences coordonnées contre les Juifs : synagogues incendiées, commerces détruits, personnes agressées et arrestations massives. Il s'agit d'une escalade majeure de la persécution antisémite d'État.","impact":"Les violences marquent le passage à une persécution plus ouverte et systématique, annonçant l'intensification de la politique génocidaire."},
+        {"date":"20 janvier 1942","year":"1942","place":"Wannsee · Berlin, Allemagne","kind":"Organisation du génocide","color":"#7f1d1d","title":"Conférence de Wannsee","text":"Des hauts responsables nazis coordonnent l'administration et la mise en œuvre de la « Solution finale », c'est-à-dire la déportation et l'assassinat systématique des Juifs d'Europe. Le génocide a déjà commencé avant cette réunion.","impact":"La conférence révèle le rôle de la bureaucratie et de la coordination institutionnelle dans l'organisation de la Shoah."},
         {"date":"23 août 1939","year":"1939","place":"Moscou · URSS","kind":"Diplomatie","color":"#64748b","title":"Pacte germano-soviétique","text":"L'Allemagne nazie et l'Union soviétique signent un pacte de non-agression. Un protocole secret prévoit le partage de zones d'influence en Europe orientale, notamment en Pologne.","impact":"Hitler réduit temporairement le risque d'une guerre sur deux fronts et prépare l'invasion de la Pologne."},
         {"date":"1er septembre 1939","year":"1939","place":"Pologne","kind":"Déclenchement","color":"#b42318","title":"L'Allemagne envahit la Pologne","text":"Les forces allemandes attaquent la Pologne. La guerre en Europe commence. Le 17 septembre, l'Armée rouge entre à son tour en Pologne par l'est, conformément aux arrangements secrets du pacte.","impact":"La Pologne est écrasée et partagée entre l'Allemagne et l'URSS. La souveraineté européenne est bouleversée."},
         {"date":"3 septembre 1939","year":"1939","place":"Londres et Paris","kind":"Déclarations de guerre","color":"#b42318","title":"Le Royaume-Uni et la France déclarent la guerre","text":"Après le refus allemand de se retirer de Pologne, Londres et Paris déclarent la guerre à l'Allemagne. Le conflit devient une guerre européenne entre grandes puissances.","impact":"Le conflit ne reste plus une invasion régionale : les alliances entraînent les principales puissances occidentales."},
@@ -353,6 +357,10 @@ def render_ww2_timeline():
     # Drapeaux des principaux pays directement impliqués dans chaque événement.
     event_flags = {
         "La guerre sino-japonaise s'intensifie": ["cn", "jp"],
+        "Anschluss : annexion de l'Autriche": ["de", "at"],
+        "Accords de Munich et crise des Sudètes": ["de", "gb", "fr", "it", "cz"],
+        "Pogroms de la Nuit de cristal": ["de", "at"],
+        "Conférence de Wannsee": ["de"],
         "Pacte germano-soviétique": ["de", "ru"],
         "L'Allemagne envahit la Pologne": ["de", "pl", "ru"],
         "Le Royaume-Uni et la France déclarent la guerre": ["gb", "fr", "de"],
@@ -379,15 +387,15 @@ def render_ww2_timeline():
     st.markdown("""
     <div style="padding:18px 22px;border-radius:14px;background:#eef3f8;color:#182230;
     border:1px solid #d5dee8;margin:10px 0 16px;line-height:1.65;font-size:15px">
-    <strong>1937–1945 · Comprendre le déroulement de la Seconde Guerre mondiale</strong><br>
-    Lis l'axe de haut en bas. Chaque repère correspond à un événement ; les dates et les lieux sont affichés dans leur ordre historique.
+    <strong>1937–1945 · Histoire et échos géopolitiques contemporains</strong><br>
+    Lis chaque ligne de gauche à droite : le repère historique est mis en regard d'un mécanisme ou d'une situation actuelle documentée. Ces rapprochements ne signifient ni équivalence historique ni annonce d'une guerre mondiale. Photographie contemporaine arrêtée au 29 décembre 2026.
     </div>
     """, unsafe_allow_html=True)
 
     periods = ["Toute la chronologie", "1937–1940 · Déclenchement et expansion", "1941–1942 · Mondialisation et tournants", "1943–1944 · Recul de l'Axe", "1945 · Fin de la guerre"]
     selected = st.selectbox("Parcourir la chronologie", periods, key="ww2_timeline_period")
     year_ranges = {
-        periods[1]: {"1937","1939","1940"},
+        periods[1]: {"1937","1938","1939","1940"},
         periods[2]: {"1941","1942","1942–43"},
         periods[3]: {"1943","1944","1944–45"},
         periods[4]: {"1945"},
@@ -397,6 +405,9 @@ def render_ww2_timeline():
     # Explicit historical sequence: avoids relying on string sorting of French dates.
     chronological_titles = [
         "La guerre sino-japonaise s'intensifie",
+        "Anschluss : annexion de l'Autriche",
+        "Accords de Munich et crise des Sudètes",
+        "Pogroms de la Nuit de cristal",
         "Pacte germano-soviétique",
         "L'Allemagne envahit la Pologne",
         "Le Royaume-Uni et la France déclarent la guerre",
@@ -404,6 +415,7 @@ def render_ww2_timeline():
         "La bataille d'Angleterre",
         "Opération Barbarossa : l'Allemagne attaque l'URSS",
         "Le Japon attaque Pearl Harbor",
+        "Conférence de Wannsee",
         "Bataille de Midway",
         "Seconde bataille d'El-Alamein",
         "Opération Torch : débarquements alliés en Afrique du Nord",
@@ -593,6 +605,39 @@ def render_ww2_timeline():
       },
     }
 
+
+    # Échos contemporains : rapprochements de mécanismes, jamais des équivalences historiques.
+    # Photographie éditoriale arrêtée au 29 décembre 2026 ; les liens renvoient à des sources publiques.
+    contemporary = {
+      "La guerre sino-japonaise s'intensifie": ("Conflits régionaux et soutien extérieur", "La guerre en Ukraine reste un conflit régional majeur avec des soutiens militaires, financiers et industriels extérieurs. Les tensions en mer Rouge et au Moyen-Orient montrent aussi comment plusieurs crises régionales peuvent affecter les échanges mondiaux.", "Aucune situation actuelle ne reproduit l'expansion japonaise en Chine ni l'ampleur de la guerre sino-japonaise.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "Anschluss : annexion de l'Autriche": ("Annexion et intégrité territoriale de l'Ukraine", "L'annexion revendiquée par la Russie de territoires ukrainiens et la poursuite de la guerre posent la question de la modification des frontières par la force.", "Le contexte juridique, les institutions internationales et les rapports de force sont différents ; le parallèle porte uniquement sur la souveraineté et les frontières.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "Accords de Munich et crise des Sudètes": ("Négociations de paix et garanties de sécurité", "Les discussions autour d'un règlement de la guerre en Ukraine soulèvent la question de concessions territoriales, de la participation de l'État concerné et de garanties de sécurité crédibles.", "Les négociations actuelles ne sont pas les accords de Munich : les acteurs, les institutions et les conditions diplomatiques diffèrent.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "Pogroms de la Nuit de cristal": ("Antisémitisme et protection des minorités", "Les autorités européennes continuent de suivre les actes antisémites, les discours de haine et les menaces visant des communautés. La prévention et la protection des personnes restent des enjeux publics.", "Aucune équivalence avec les violences organisées par l'État nazi : l'échelle, le régime et le processus historique sont radicalement différents.", "https://fra.europa.eu/en/themes/antisemitism"),
+      "Pacte germano-soviétique": ("Accords tactiques et diplomatie entre puissances rivales", "Les relations entre puissances concurrentes combinent parfois négociations, interdépendances économiques, sanctions et arrangements ponctuels, tandis que les conflits se poursuivent.", "Il n'existe pas de preuve d'un accord secret actuel de partage territorial comparable aux protocoles germano-soviétiques.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "L'Allemagne envahit la Pologne": ("Invasion de l'Ukraine et violation de la souveraineté", "L'invasion russe de l'Ukraine demeure l'exemple contemporain le plus direct d'une guerre interétatique déclenchée par le franchissement de frontières et une offensive militaire.", "La situation stratégique, les alliances et les capacités militaires ne sont pas celles de 1939 ; l'histoire ne prédit pas une répétition.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "Le Royaume-Uni et la France déclarent la guerre": ("Réponse collective sans déclaration de guerre", "Les États européens coordonnent sanctions, aide financière, soutien militaire et défense aérienne à l'Ukraine, tout en évitant une entrée directe en guerre contre la Russie.", "Il n'y a pas de déclaration de guerre de la France ou du Royaume-Uni à la Russie ; assistance et cobelligérance ne sont pas synonymes.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "L'Europe occidentale s'effondre": ("Résilience des infrastructures et préparation civile", "Les États européens renforcent la protection des réseaux énergétiques, des transports, des télécommunications et des infrastructures face aux risques militaires et hybrides.", "Aucun effondrement militaire comparable à celui de 1940 n'est en cours en Europe occidentale.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "La bataille d'Angleterre": ("Défense aérienne contre missiles et drones", "La guerre en Ukraine met au premier plan la défense aérienne, l'interception de drones et de missiles, la protection des villes et l'adaptation rapide des systèmes de défense.", "Les technologies, les doctrines et l'environnement stratégique actuels sont très différents de la bataille aérienne de 1940.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "Opération Barbarossa : l'Allemagne attaque l'URSS": ("Guerre d'attrition, profondeur territoriale et logistique", "La guerre en Ukraine souligne le poids de la profondeur du territoire, des lignes logistiques, des réserves, de la production industrielle et de l'endurance des sociétés.", "Il ne s'agit pas d'une guerre d'anéantissement idéologique menée par une coalition comparable à l'invasion nazie de l'URSS.", "https://kse.ua/russia-will-pay/"),
+      "Le Japon attaque Pearl Harbor": ("Surprise stratégique et sécurité maritime", "Les incidents et menaces visant des navires dans le golfe et le détroit d'Ormuz rappellent la vulnérabilité des routes maritimes et le risque d'escalade après un incident.", "Aucune attaque contemporaine n'est l'équivalent de Pearl Harbor ni n'a entraîné une entrée en guerre mondiale des États-Unis.", "https://unctad.org/publication/global-trade-update-december-2026"),
+      "Bataille de Midway": ("Renseignement, drones et supériorité informationnelle", "Les conflits actuels donnent une importance croissante au renseignement, à la surveillance, aux drones, à la guerre électronique et à la capacité d'anticiper les mouvements adverses.", "Le rôle des porte-avions et le contexte naval du Pacifique en 1942 ne se transposent pas directement aux conflits actuels.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "Conférence de Wannsee": ("Responsabilité institutionnelle et prévention des crimes", "Les mécanismes internationaux de documentation, de protection des civils et de poursuite des crimes de guerre rappellent l'importance de la responsabilité des administrations et des chaînes de commandement.", "Aucune situation contemporaine citée ici n'est assimilable à l'organisation administrative de la Shoah ; ce rapprochement porte sur la prévention et la responsabilité.", "https://www.un.org/en/genocideprevention/"),
+      "Bataille de Stalingrad": ("Guerre urbaine et attrition en Ukraine", "Les combats autour de villes et d'infrastructures ukrainiennes illustrent le coût de la guerre urbaine, l'attrition et l'importance des lignes d'approvisionnement.", "Les contextes, les objectifs et les échelles humaines diffèrent ; il ne s'agit pas de comparer les bilans de victimes.", "https://kse.ua/russia-will-pay/"),
+      "Seconde bataille d'El-Alamein": ("Contrôle des corridors énergétiques", "Les tensions autour du détroit d'Ormuz et des routes maritimes montrent comment le contrôle ou la perturbation d'un corridor stratégique peut peser sur l'énergie et le commerce.", "Un risque maritime et énergétique contemporain n'est pas une campagne terrestre comme celle d'Afrique du Nord en 1942.", "https://unctad.org/publication/global-trade-update-december-2026"),
+      "Opération Torch : débarquements alliés en Afrique du Nord": ("Coalitions régionales et coordination diplomatique", "Les réponses aux crises du Moyen-Orient et de la mer Rouge reposent sur des coalitions diplomatiques, des dispositifs maritimes et des coordinations entre États.", "Il n'existe pas aujourd'hui d'opération de débarquement alliée de même nature ou de même ampleur.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "Soulèvement du ghetto de Varsovie": ("Résilience des civils sous occupation", "La résistance civile, la documentation des abus et la survie des populations dans les territoires occupés restent des sujets majeurs de la guerre en Ukraine.", "Le soulèvement du ghetto s'inscrit dans la Shoah et ne peut être assimilé à une autre situation contemporaine.", "https://www.un.org/en/genocideprevention/"),
+      "Débarquement allié en Sicile": ("Élargissement des crises et multiplicité des acteurs", "Les crises au Moyen-Orient et autour de la mer Rouge impliquent des acteurs étatiques et non étatiques, avec des effets régionaux et commerciaux qui se renforcent mutuellement.", "Cela ne correspond pas à l'ouverture d'un front allié comparable à la campagne de Sicile.", "https://www.cfr.org/global-conflict-tracker"),
+      "Jour J : débarquement en Normandie": ("Coordination alliée et soutien à l'Ukraine", "Le soutien militaire, financier et industriel à l'Ukraine exige une coordination durable entre alliés, notamment sur les munitions, la défense aérienne et les garanties de sécurité.", "Il n'y a ni débarquement de l'OTAN ni ouverture d'un front terrestre allié contre la Russie.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "Débarquement de Provence et libération de Paris": ("Résilience de l'État et préparation de la reconstruction", "Les discussions sur la reconstruction de l'Ukraine portent sur la continuité des institutions, les infrastructures, les financements et le retour des populations.", "L'Ukraine n'est pas dans une phase de libération générale comparable à la France de 1944 ; la guerre se poursuit.", "https://kse.ua/russia-will-pay/"),
+      "Bataille des Ardennes": ("Réserves, munitions et endurance industrielle", "La capacité à reconstituer les stocks, produire des munitions, réparer les équipements et maintenir les approvisionnements est devenue un facteur central de la sécurité européenne.", "Aucune offensive actuelle ne correspond à la contre-offensive allemande des Ardennes.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "Libération d'Auschwitz": ("Protection des civils, preuves et justice", "La collecte de preuves, l'accès humanitaire, la protection des civils et la documentation des crimes restent essentiels dans les conflits actuels.", "Aucune équivalence avec Auschwitz ou le système concentrationnaire nazi : l'événement historique est singulier par sa nature et son ampleur.", "https://www.un.org/en/genocideprevention/"),
+      "Bataille de Berlin et chute du régime nazi": ("Scénarios de fin de guerre et stabilité d'après-conflit", "Les débats sur les conditions d'un cessez-le-feu ou d'un règlement en Ukraine portent aussi sur la sécurité future, la stabilité politique et le risque de reprise des hostilités.", "Aucun effondrement imminent d'un régime ni aucune prise de capitale comparable à Berlin en 1945 ne peuvent être déduits de ces débats.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "Capitulation sans condition de l'Allemagne": ("Conditions de paix et garanties de sécurité", "Les discussions diplomatiques sur l'Ukraine soulèvent les questions des garanties de sécurité, du contrôle d'un cessez-le-feu et des conditions d'un accord durable.", "Aucune capitulation sans condition d'une grande puissance n'est à l'ordre du jour dans les éléments cités.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/14/foreign-affairs-council/"),
+      "Bombardements atomiques d'Hiroshima et Nagasaki": ("Dissuasion nucléaire et risque d'escalade", "La dissuasion nucléaire et les risques d'escalade restent au cœur des calculs stratégiques entre puissances dotées de l'arme nucléaire.", "Aucune arme nucléaire n'a été utilisée dans les conflits actuels évoqués ; le parallèle concerne la dissuasion, pas une répétition de 1945.", "https://www.sipri.org/yearbook"),
+      "L'URSS entre en guerre contre le Japon": ("Soutiens extérieurs et évolution des équilibres", "La coopération militaire entre la Russie et la Corée du Nord, ainsi que les soutiens extérieurs à plusieurs acteurs régionaux, peuvent modifier les équilibres d'un conflit.", "Les engagements actuels ne constituent pas une entrée en guerre comparable à l'offensive soviétique contre le Japon en 1945.", "https://www.consilium.europa.eu/en/press/press-releases/2026/12/16/european-council-conclusions/"),
+      "Capitulation du Japon : fin de la Seconde Guerre mondiale": ("Ordre international et reconstruction", "Les débats sur la sécurité collective, la reconstruction et les institutions multilatérales restent centraux face aux conflits et aux tensions commerciales actuels.", "Il n'existe pas de capitulation mondiale ni de basculement général vers un ordre d'après-guerre ; l'analogie est institutionnelle et non prédictive.", "https://unctad.org/publication/global-trade-update-december-2026")
+    }
+
     import streamlit.components.v1 as components
 
     event_rows = []
@@ -607,14 +652,23 @@ def render_ww2_timeline():
           <article class="event" style="--accent:{accent}">
             <div class="marker"><span>{index:02d}</span></div>
             <div class="card">
-              <div class="meta">
-                <span class="date">{html.escape(event['date'])}</span>
-                <span class="place">📍 {html.escape(event['place'])} &nbsp; <span class="flags" title="Drapeaux des principaux pays impliqués">{flag_icons}</span></span>
-              </div>
-              <span class="kind">{html.escape(event['kind'])}</span>
-              <h3>{html.escape(event['title'])}</h3>
-              <p>{html.escape(event['text'])}</p>
-              <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}<br><br><b>Gravité et ampleur :</b> {html.escape(extra.get("gravity", "Événement majeur de la Seconde Guerre mondiale."))}<br><b>Stratégie militaire :</b> {html.escape(extra.get("military", "Analyse stratégique non disponible."))}<br><b>Moyens déterminants :</b> {html.escape(extra.get("key_means", "Aucun moyen unique ne permet d'expliquer l'issue."))}<br><b>Pourquoi cette issue :</b> {html.escape(extra.get("why", event['impact']))}<br><b>Conséquences humaines :</b> {html.escape(extra.get("human", "Conséquences humaines et civiles majeures."))}</div>
+              <section class="historical">
+                <div class="meta">
+                  <span class="date">{html.escape(event['date'])}</span>
+                  <span class="place">📍 {html.escape(event['place'])} &nbsp; <span class="flags" title="Drapeaux des principaux pays impliqués">{flag_icons}</span></span>
+                </div>
+                <span class="kind">{html.escape(event['kind'])}</span>
+                <h3>{html.escape(event['title'])}</h3>
+                <p>{html.escape(event['text'])}</p>
+                <div class="impact"><b>Pourquoi c'est important</b><br>{html.escape(event['impact'])}<br><br><b>Gravité et ampleur :</b> {html.escape(extra.get("gravity", "Événement majeur de la Seconde Guerre mondiale."))}<br><b>Stratégie militaire :</b> {html.escape(extra.get("military", "Analyse stratégique non disponible."))}<br><b>Moyens déterminants :</b> {html.escape(extra.get("key_means", "Aucun moyen unique ne permet d'expliquer l'issue."))}<br><b>Pourquoi cette issue :</b> {html.escape(extra.get("why", event['impact']))}<br><b>Conséquences humaines :</b> {html.escape(extra.get("human", "Conséquences humaines et civiles majeures."))}</div>
+              </section>
+              <section class="comparison">
+                <div class="comparison-label">ÉCHO CONTEMPORAIN · 29 DÉC. 2026</div>
+                <h4>{html.escape(contemporary.get(event["title"], ("Lecture contemporaine à compléter", "", "", "", ""))[0])}</h4>
+                <p>{html.escape(contemporary.get(event["title"], ("", "Aucun parallèle spécifique n'est établi.", "", "", ""))[1])}</p>
+                <div class="comparison-difference"><b>Limite du rapprochement</b><br>{html.escape(contemporary.get(event["title"], ("", "", "Il s'agit d'une analogie de mécanisme, pas d'une équivalence.", "", ""))[2])}</div>
+                <div class="comparison-source"><a href="{html.escape(contemporary.get(event["title"], ("", "", "", "", "https://www.un.org/"))[3], quote=True)}" target="_blank" rel="noopener noreferrer">Source de référence ↗</a></div>
+              </section>
             </div>
           </article>
         """)
@@ -624,7 +678,7 @@ def render_ww2_timeline():
     <style>
       *{{box-sizing:border-box}}
       body{{margin:0;padding:8px 8px 20px;font-family:Arial,Helvetica,sans-serif;color:#202936;background:transparent}}
-      .timeline{{position:relative;max-width:1180px;margin:0 auto;padding:8px 0 8px 78px}}
+      .timeline{{position:relative;max-width:1500px;margin:0 auto;padding:8px 0 8px 78px}}
       .timeline:before{{content:"";position:absolute;left:29px;top:15px;bottom:15px;width:10px;
         border-radius:12px;background:linear-gradient(180deg,#64748b 0%,#c66a12 23%,#2563eb 48%,#0f766e 70%,#15803d 100%);
         box-shadow:inset 0 1px 3px #0002,0 2px 6px #0002}}
@@ -635,7 +689,16 @@ def render_ww2_timeline():
         display:flex;align-items:center;justify-content:center;z-index:2}}
       .marker span{{font-size:15px;font-weight:900;color:var(--accent)}}
       .card{{position:relative;background:#fff;border:1px solid #d8dee8;border-left:6px solid var(--accent);
-        border-radius:13px;padding:18px 20px;box-shadow:0 4px 14px #172b4d12}}
+        border-radius:13px;padding:18px 20px;box-shadow:0 4px 14px #172b4d12;
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}}
+      .historical{{min-width:0}}
+      .comparison{{min-width:0;border-left:1px solid #d8dee8;padding-left:20px;display:flex;flex-direction:column;gap:8px}}
+      .comparison-label{{font-size:10px;font-weight:850;letter-spacing:.07em;color:#0f766e}}
+      h4{{font-size:17px;line-height:1.35;margin:0;color:#155e75}}
+      .comparison p{{font-size:14px;line-height:1.55;margin:0;color:#334155}}
+      .comparison-difference{{background:#f1f5f9;border-radius:8px;padding:10px 12px;color:#475569;font-size:12px;line-height:1.5}}
+      .comparison-source{{font-size:12px;margin-top:auto;padding-top:4px}}
+      .comparison-source a{{color:#0f766e;font-weight:750;text-decoration:none}}
       .card:before{{content:"";position:absolute;left:-22px;top:44px;width:16px;height:5px;
         background:var(--accent);border-radius:4px}}
       .meta{{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px}}
@@ -650,6 +713,8 @@ def render_ww2_timeline():
         body{{padding:5px 2px 15px}}
         .timeline{{padding-left:54px}}
         .timeline:before{{left:17px;width:8px}}
+        .card{{grid-template-columns:1fr;gap:14px}}
+        .comparison{{border-left:0;border-top:1px solid #d8dee8;padding:14px 0 0}}
         .marker{{left:-54px;top:18px;width:42px;height:42px;border-width:4px}}
         .marker span{{font-size:11px}}
         .card{{padding:14px;border-left-width:5px}}
@@ -661,7 +726,7 @@ def render_ww2_timeline():
       }}
     </style></head><body>
       <main class="timeline">{''.join(event_rows)}</main>
-      <div style="max-width:1180px;margin:18px auto 0;padding-left:78px;font-size:12px;color:#64748b">
+      <div style="max-width:1500px;margin:18px auto 0;padding-left:78px;font-size:12px;color:#64748b">
         8 mai 1945 : fin de la guerre en Europe · 2 septembre 1945 : fin officielle de la guerre mondiale.
       </div>
     </body></html>
@@ -673,7 +738,7 @@ def render_ww2_timeline():
         visible_text = html.unescape(re.sub(r"<[^>]+>", " ", row))
         estimated_lines = max(1, (len(visible_text) + 109) // 110)
         estimated_event_heights.append(185 + estimated_lines * 22)
-    timeline_height = max(900, sum(estimated_event_heights) + len(event_rows) * 22 + 140)
+    timeline_height = max(1200, sum(estimated_event_heights) + len(event_rows) * 34 + 220)
     components.html(html_doc, height=timeline_height, scrolling=False)
 
 
