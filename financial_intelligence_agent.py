@@ -1731,6 +1731,38 @@ def render_portfolio_enrichment() -> None:
                                 f"<div style='font-size:0.8rem'>Synthèse de 4 familles d’indicateurs · ne remplace pas l’analyse du prix d’achat.</div></div>",
                                 unsafe_allow_html=True,
                             )
+
+                            # Combined decision aid: company quality AND portfolio complementarity.
+                            fit_score = float(fit["score"])
+                            if overall == "PROFIL PLUTÔT FAVORABLE" and fit_score >= 75:
+                                decision = "CANDIDAT PRIORITAIRE À ÉTUDIER"
+                                decision_color = "#168653"
+                                decision_text = "Les fondamentaux sont plutôt favorables et la ligne complète correctement le portefeuille. C'est la combinaison recherchée ; vérifier encore le prix d'entrée, les résultats à venir et la taille de position avant tout achat."
+                            elif overall == "PROFIL PLUTÔT FAVORABLE" and fit_score >= 55:
+                                decision = "BONNE ENTREPRISE · RENFORCEMENT À LIMITER"
+                                decision_color = "#B7791F"
+                                decision_text = "Les fondamentaux sont favorables, mais la complémentarité avec le portefeuille est moyenne. Une entrée peut accentuer une concentration existante : comparer avec les autres opportunités."
+                            elif overall == "PROFIL PLUTÔT FAVORABLE":
+                                decision = "BONNE ENTREPRISE · MAUVAIS FIT PORTEFEUILLE"
+                                decision_color = "#B7791F"
+                                decision_text = "La qualité intrinsèque paraît favorable, mais l'ajout est peu adapté à l'allocation actuelle. Ne pas acheter uniquement sur le score fondamental."
+                            elif overall == "À ÉVITER POUR LE MOMENT":
+                                decision = "PAS D'ACHAT · FONDAMENTAUX DÉGRADÉS"
+                                decision_color = "#C74646"
+                                decision_text = "Même si la ligne diversifie le portefeuille, les signaux fondamentaux sont trop faibles ou défavorables. La complémentarité ne compense pas une qualité insuffisante."
+                            else:
+                                decision = "ATTENDRE · SIGNAL FONDAMENTAL INCOMPLET"
+                                decision_color = "#B7791F"
+                                decision_text = "La ligne peut compléter le portefeuille, mais les fondamentaux ne donnent pas de signal suffisamment clair. Attendre une amélioration des indicateurs ou davantage de données."
+                            st.markdown(
+                                f"<div style='padding:12px;border-radius:9px;background:{decision_color}12;"
+                                f"border:1px solid {decision_color};border-radius:9px;margin:9px 0'>"
+                                f"<div style='font-size:0.75rem;font-weight:800;color:{decision_color}'>SYNTHÈSE COMBINÉE · FONDAMENTAUX + PORTEFEUILLE</div>"
+                                f"<div style='font-size:1rem;font-weight:850;color:{decision_color}'>{decision}</div>"
+                                f"<div style='font-size:0.86rem;margin-top:4px'>{decision_text}</div>"
+                                f"<div style='font-size:0.75rem;margin-top:6px;color:#59636E'>Ce classement est un filtre de décision, pas un ordre d'achat. Le prix d'entrée, la liquidité, les risques spécifiques et le budget disponible restent à valider.</div></div>",
+                                unsafe_allow_html=True,
+                            )
                             _signal("Valorisation", val_status, val_msg, val_explain)
                             _signal("Croissance", growth_status, growth_msg, growth_explain)
                             _signal("Santé financière", health_status, health_msg, health_explain)
@@ -1753,6 +1785,7 @@ def render_portfolio_enrichment() -> None:
         st.write("Portfolio Fit Score sur 100 : 35 points liés à l’exposition à l’émetteur, 35 à l’exposition sectorielle directe connue, 20 à la superposition de facteurs/risques et 10 à la disponibilité du look-through. Pour les secteurs non reconnus, la composante sectorielle reste neutre et le score est moins discriminant. Ce score ne constitue pas un signal d’achat.")
         st.write("Les actions déjà détenues sont conservées dans la liste si elles dépassent le seuil : elles sont identifiées comme pistes de renforcement, avec exposition directe et indirecte affichée. Cela ne constitue pas une instruction d’achat.")
         st.write("L’exposition indirecte est calculée à partir des principales positions retournées par Yahoo Finance pour VWCE, WELS, XDWU et O4JO. Les poids absents ou les positions hors top holdings ne sont pas inventés ; l’exposition affichée peut donc être partielle.")
+        st.write("Règle combinée : profil fondamental favorable + Portfolio Fit ≥75 = candidat prioritaire à étudier, jamais achat automatique. Profil favorable + Fit 55–74 = entreprise intéressante mais renforcement à limiter ; Fit <55 = faible complémentarité. Profil fondamental à surveiller = attendre même si le Fit est bon. Profil à éviter = pas d’achat même si la diversification serait utile. Dans tous les cas, le prix d’entrée et le risque spécifique doivent être validés séparément.")
         st.write("Une correction de cours est un point de départ pour l’analyse, jamais un signal d’achat automatique.")
 
 def render_financial_intelligence_dashboard() -> None:
