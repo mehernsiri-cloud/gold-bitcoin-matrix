@@ -14,6 +14,8 @@ import json
 import os
 import re
 import sqlite3
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -654,6 +656,24 @@ def _first_valid(mapping, keys):
     return None
 
 
+# Yahoo Finance circuit breaker: one HTTP 429 pauses the whole broad scan for 15 minutes.
+# This prevents concurrent workers from continuing to hammer the same blocked provider.
+_YAHOO_RATE_LIMIT_LOCK = threading.Lock()
+_YAHOO_RATE_LIMITED_UNTIL = 0.0
+
+
+def _yahoo_rate_limit_active() -> bool:
+    global _YAHOO_RATE_LIMITED_UNTIL
+    with _YAHOO_RATE_LIMIT_LOCK:
+        return time.time() < _YAHOO_RATE_LIMITED_UNTIL
+
+
+def _pause_yahoo_after_rate_limit() -> None:
+    global _YAHOO_RATE_LIMITED_UNTIL
+    with _YAHOO_RATE_LIMIT_LOCK:
+        _YAHOO_RATE_LIMITED_UNTIL = max(_YAHOO_RATE_LIMITED_UNTIL, time.time() + 900)
+
+
 @_cache_data(ttl=1800, show_spinner=False)
 def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
     """Retrieve fundamentals; fast_mode avoids secondary Yahoo endpoints during broad scans."""
@@ -670,6 +690,11 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
         "target_low": None, "target_high": None, "next_earnings": None,
         "errors": [],
     }
+    if _yahoo_rate_limit_active():
+        result["errors"].append("Yahoo Finance : limite de requêtes active ; reprise automatique après 15 minutes.")
+        result["source_status"] = "rate_limited"
+        return result
+
     try:
         import yfinance as yf
         ticker = yf.Ticker(symbol)
@@ -683,12 +708,16 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
         info = ticker.get_info() or {}
     except Exception as exc:
         result["errors"].append(f"Fiche société : {type(exc).__name__}")
-        rate_limited = any(token in str(exc).lower() for token in ("too many requests", "rate limit", "ratelimit"))
-        if not rate_limited:
-            try:
-                info = ticker.info or {}
-            except Exception as fallback_exc:
-                result["errors"].append(f"Fiche alternative : {type(fallback_exc).__name__}")
+        rate_limited = any(token in str(exc).lower() for token in ("too many requests", "rate limit", "ratelimit", "http 429"))
+        if rate_limited:
+            _pause_yahoo_after_rate_limit()
+            result["errors"].append("Yahoo Finance : Too Many Requests (HTTP 429) ; toutes les requêtes Yahoo suivantes sont suspendues pendant 15 minutes.")
+            result["source_status"] = "rate_limited"
+            return result
+        try:
+            info = ticker.info or {}
+        except Exception as fallback_exc:
+            result["errors"].append(f"Fiche alternative : {type(fallback_exc).__name__}")
     result["price"] = _first_valid(info, ("currentPrice", "regularMarketPrice", "navPrice"))
     result["target"] = _first_valid(info, ("targetMeanPrice",))
     result["opinions"] = _first_valid(info, ("numberOfAnalystOpinions",))
