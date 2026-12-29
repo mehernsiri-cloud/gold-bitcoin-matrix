@@ -1431,6 +1431,66 @@ def render_swiss_chf_section() -> None:
             st.write(reason)
         st.info("Priorité de construction : conserver une poche CHF réellement liquide avant d’ajouter des lignes. Avec un compte de taille limitée, les frais minimums par ordre peuvent absorber une part importante du rendement ; vérifier l’entité Swissquote et le tarif exact avant toute transaction.")
 
+
+def _candidate_fundamental_profile(row) -> str:
+    """Apply the same four-signal rules used by the detailed candidate card."""
+    def number(key):
+        try:
+            value = float(row.get(key))
+            return value if pd.notna(value) else None
+        except (TypeError, ValueError):
+            return None
+
+    fpe, ev_ebitda, pb = number("forward_pe"), number("ev_to_ebitda"), number("price_to_book")
+    if fpe is not None and fpe > 0:
+        valuation = "Favorable" if fpe <= 20 else "À surveiller" if fpe <= 30 else "Défavorable"
+    else:
+        valuation = "Données insuffisantes"
+    if (ev_ebitda is not None and ev_ebitda > 100) or (pb is not None and pb > 100):
+        valuation = "À surveiller"
+
+    revenue, earnings = number("revenue_growth"), number("earnings_growth")
+    if revenue is None or earnings is None:
+        growth = "Données insuffisantes"
+    elif revenue < 0 or earnings < 0:
+        growth = "Défavorable"
+    elif revenue >= 0.05 and earnings > 0 and (number("operating_margin") is None or number("operating_margin") > 0) and (number("profit_margin") is None or number("profit_margin") > 0):
+        growth = "Favorable"
+    else:
+        growth = "À surveiller"
+
+    debt, cash, total_debt, current = number("debt_to_equity"), number("total_cash"), number("total_debt"), number("current_ratio")
+    free_cashflow = number("free_cashflow")
+    if free_cashflow is None or debt is None:
+        health = "Données insuffisantes"
+    elif free_cashflow < 0 or debt > 200 or (current is not None and current < 0.8):
+        health = "Défavorable"
+    elif free_cashflow > 0 and debt < 100 and (cash is None or total_debt is None or cash >= total_debt) and (current is None or current >= 1.2):
+        health = "Favorable"
+    else:
+        health = "À surveiller"
+
+    beta, target_low, price = number("beta"), number("target_low"), number("price")
+    if beta is None and (target_low is None or price is None or price <= 0):
+        risk = "Données insuffisantes"
+    else:
+        downside = ((target_low / price) - 1) * 100 if target_low is not None and price is not None and price > 0 else None
+        if (beta is not None and beta > 1.7) or (downside is not None and downside <= -20):
+            risk = "Défavorable"
+        elif (beta is not None and beta > 1.0) or (downside is not None and downside < 0):
+            risk = "À surveiller"
+        else:
+            risk = "Favorable"
+
+    signals = [valuation, growth, health, risk]
+    favorable, unfavorable = signals.count("Favorable"), signals.count("Défavorable")
+    if unfavorable >= 2 or (unfavorable == 1 and favorable == 0):
+        return "À ÉVITER POUR LE MOMENT"
+    if favorable >= 3 and unfavorable == 0:
+        return "PROFIL PLUTÔT FAVORABLE"
+    return "À SURVEILLER · PAS DE SIGNAL CLAIR"
+
+
 def render_portfolio_enrichment() -> None:
     st.markdown("### ⭐ Opportunités d’investissement")
     st.caption("Univers dynamique : constituants des grands indices américains, européens et suisses + sélection complémentaire. Score multicritère >70/100 ; le consensus analystes n'est plus obligatoire.")
@@ -1557,19 +1617,43 @@ def render_portfolio_enrichment() -> None:
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
     excluded_non_equities = sum(1 for c in ENRICHMENT_CANDIDATES if c.get("type") != "Action")
+    fundamental_qualified_count = len(qualified)
     held_qualified = sum(
         1 for symbol in qualified["symbol"]
         if PORTFOLIO_SYMBOL_ALIASES.get(str(symbol).upper(), str(symbol).upper()) in held_symbols
     )
-    st.markdown(f"**{len(qualified)} action(s) qualifiée(s)** · seuil >70/100 · {len(candidates)} actions issues des indices mondiaux + univers complémentaire analysées · {held_qualified} ligne(s) détenue(s) à réexaminer.")
+    holdings = _owned_etf_holdings()
+    if not qualified.empty:
+        qualified["sector"] = qualified["symbol"].map(lambda s: EQUITY_CONTEXT.get(s, ("Autres", "", ""))[0].split(" · ")[0])
+        priority_flags = []
+        for _, candidate_row in qualified.iterrows():
+            context = EQUITY_CONTEXT.get(candidate_row["symbol"], ("Secteur à confirmer", "", ""))
+            sector_detail = context[0]
+            direct_value = next((float(p["value_eur"]) for p in PORTFOLIO if PORTFOLIO_SYMBOL_ALIASES.get(str(p["symbol"]).upper(), str(p["symbol"]).upper()) == str(candidate_row["symbol"]).upper()), 0.0)
+            indirect = _candidate_etf_exposure(str(candidate_row["symbol"]), holdings)
+            fit = _portfolio_fit_score(
+                str(candidate_row["symbol"]), sector_detail, str(candidate_row.get("theme", "")),
+                direct_value, indirect, PORTFOLIO_TOTAL_EUR, holdings
+            )
+            fundamental_profile = _candidate_fundamental_profile(candidate_row)
+            priority_flags.append(
+                fundamental_profile == "PROFIL PLUTÔT FAVORABLE" and float(fit["score"]) >= 75
+            )
+        qualified["_priority_candidate"] = priority_flags
+        priority_count = int(qualified["_priority_candidate"].sum())
+        qualified = qualified[qualified["_priority_candidate"]].copy()
+
+    st.markdown(
+        f"**{len(qualified)} candidat(s) prioritaire(s)** · filtre strict : fondamentaux favorables + Portfolio Fit ≥75/100 · "
+        f"{fundamental_qualified_count} action(s) ont d’abord dépassé le score fondamental >70/100 · "
+        f"{len(candidates)} actions analysées · {held_qualified} ligne(s) détenue(s) qualifiée(s) au premier filtre."
+    )
     render_swiss_chf_section()
     st.markdown("---")
     if qualified.empty:
-        st.info("Aucune action ne dépasse actuellement 70/100 avec des données suffisantes. Le seuil n’est pas abaissé automatiquement.")
+        st.info("Aucune action ne satisfait actuellement les deux critères simultanément : fondamentaux plutôt favorables et Portfolio Fit ≥75/100. Les actions qui ne passent pas ce filtre sont volontairement masquées ; le seuil n’est pas assoupli automatiquement.")
         return
 
-    holdings = _owned_etf_holdings()
-    qualified["sector"] = qualified["symbol"].map(lambda s: EQUITY_CONTEXT.get(s, ("Autres", "", ""))[0].split(" · ")[0])
     sector_order = sorted(qualified["sector"].dropna().unique())
     for sector in sector_order:
         group = qualified[qualified["sector"] == sector]
