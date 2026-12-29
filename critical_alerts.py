@@ -667,9 +667,9 @@ def render_ww2_timeline():
               </section>
               <section class="comparison">
                 <div class="comparison-label">MISE EN PERSPECTIVE · 29 DÉC. 2026</div>
-                <h4>{html.escape(contemporary.get(event["title"], ("Lecture contemporaine à compléter", "", "", "", ""))[0])}</h4>
-                <p>{html.escape(contemporary.get(event["title"], ("", "Aucun parallèle spécifique n'est établi.", "", "", ""))[1])}</p>
-                <div class="comparison-difference"><b>Portée et limite</b><br>{html.escape(contemporary.get(event["title"], ("", "", "Il s'agit d'une analogie de mécanisme, pas d'une équivalence.", "", ""))[2])}</div>
+                <h4>{html.escape(contemporary.get(event["title"], ("[AUCUN PARALLÈLE]", "", "Aucun parallèle contemporain suffisamment solide n'est proposé.", "https://www.un.org/en/about-us/un-charter"))[0])}</h4>
+                <p>{html.escape(contemporary.get(event["title"], ("", "Aucun parallèle contemporain suffisamment solide n'est proposé.", "", ""))[1])}</p>
+                <div class="comparison-difference"><b>Portée et limite</b><br>{html.escape(contemporary.get(event["title"], ("", "", "Ne pas forcer une analogie : l'événement historique doit être compris dans son propre contexte.", ""))[2])}</div>
                 <div class="comparison-source"><a href="{html.escape(contemporary.get(event["title"], ("", "", "", "", "https://www.un.org/"))[3], quote=True)}" target="_blank" rel="noopener noreferrer">Source de référence ↗</a></div>
               </section>
             </div>
