@@ -1287,34 +1287,34 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     sector_value = sum(v for s, v in by_symbol.items() if s in sector_symbols)
     sector_pct = sector_value / total * 100 if sector_symbols else None
     if sector_pct is None:
-        sector_points = 22.0
+        sector_points = 26.0
         sector_note = "Exposition sectorielle non calculée de façon suffisamment fiable."
     elif sector_pct <= 8:
-        sector_points = 30.0
+        sector_points = 35.0
         sector_note = f"{sector_label} : {sector_pct:.1f}% du portefeuille en positions directes identifiées."
     elif sector_pct <= 15:
-        sector_points = 23.0
+        sector_points = 27.0
         sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; concentration déjà notable."
     elif sector_pct <= 22:
-        sector_points = 14.0
+        sector_points = 16.0
         sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; renforcement à limiter."
     else:
-        sector_points = 6.0
+        sector_points = 7.0
         sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; forte concentration."
     if issuer_pct <= 0.5:
-        issuer_points = 30.0
+        issuer_points = 35.0
         issuer_note = "Exposition à l'entreprise faible."
     elif issuer_pct <= 2:
-        issuer_points = 26.0
+        issuer_points = 30.0
         issuer_note = "Exposition à l'entreprise modérée."
     elif issuer_pct <= 5:
-        issuer_points = 20.0
+        issuer_points = 23.0
         issuer_note = "Exposition à l'entreprise déjà significative."
     elif issuer_pct <= 8:
-        issuer_points = 12.0
+        issuer_points = 14.0
         issuer_note = "Exposition à l'entreprise élevée."
     else:
-        issuer_points = 5.0
+        issuer_points = 6.0
         issuer_note = "Exposition à l'entreprise très élevée."
     # A modest penalty captures known common risk factors without pretending to estimate correlation.
     overlap_points = 20.0
@@ -1750,7 +1750,7 @@ def render_portfolio_enrichment() -> None:
         st.write("Les fiches affichent désormais des indicateurs de valorisation (P/E, P/E prévisionnel, EV/EBITDA, P/B), de croissance (chiffre d’affaires et bénéfices), de rentabilité (marges, ROE), de bilan (dette, trésorerie, ratio de liquidité), de cash-flow (FCF et flux opérationnel), de risque (beta, distance au plus haut) et de dispersion des objectifs analystes. Ces champs proviennent de Yahoo Finance et peuvent être incomplets ou décalés selon les marchés.")
         st.write("Le beta mesure la volatilité historique relative au marché, pas une perte maximale ni un risque de baisse garanti. La fourchette d’objectifs bas/haut mesure la dispersion des analystes, pas un intervalle de confiance statistique. La guidance de la direction et la date des résultats sont affichées seulement lorsqu’une donnée fiable est disponible ; sinon elles sont signalées comme indisponibles.")
         st.write("Le score fondamental mesure l’entreprise et ses perspectives ; le Portfolio Fit Score mesure sa complémentarité avec les positions directes et les principales positions ETF identifiées. Il pénalise la concentration par émetteur et par secteur. Il ne mesure pas une corrélation statistique et le look-through ETF reste partiel.")
-        st.write("Portfolio Fit Score : 30 points liés à l’exposition à l’émetteur, 30 à l’exposition sectorielle directe connue, 20 à la superposition de facteurs/risques et 10 à la disponibilité du look-through. Pour les secteurs non reconnus, la composante sectorielle reste neutre et le score est moins discriminant. Ce score ne constitue pas un signal d’achat.")
+        st.write("Portfolio Fit Score sur 100 : 35 points liés à l’exposition à l’émetteur, 35 à l’exposition sectorielle directe connue, 20 à la superposition de facteurs/risques et 10 à la disponibilité du look-through. Pour les secteurs non reconnus, la composante sectorielle reste neutre et le score est moins discriminant. Ce score ne constitue pas un signal d’achat.")
         st.write("Les actions déjà détenues sont conservées dans la liste si elles dépassent le seuil : elles sont identifiées comme pistes de renforcement, avec exposition directe et indirecte affichée. Cela ne constitue pas une instruction d’achat.")
         st.write("L’exposition indirecte est calculée à partir des principales positions retournées par Yahoo Finance pour VWCE, WELS, XDWU et O4JO. Les poids absents ou les positions hors top holdings ne sont pas inventés ; l’exposition affichée peut donc être partielle.")
         st.write("Une correction de cours est un point de départ pour l’analyse, jamais un signal d’achat automatique.")
