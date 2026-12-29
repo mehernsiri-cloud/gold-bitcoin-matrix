@@ -1276,6 +1276,10 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     key = f"{sector_detail} {theme}".lower()
     is_semiconductor = any(x in key for x in ("semiconductor", "semi-conduct"))
     is_defence = any(x in key for x in ("defence", "defense"))
+    is_energy = (
+        any(x in key for x in ("énergie", "energie", "pétrole", "petrole", "oil", "gas", "lng"))
+        or str(symbol).upper() in {"SHEL", "XOM", "CVX", "COP", "BP", "TTE", "TTE.PA", "ENI.MI", "EQNR"}
+    )
     is_technology = (
         any(x in key for x in ("technology", "tech", "software", "cloud", "digital platform",
                                "social media", "internet platform", "semiconductor", "semi-conduct"))
@@ -1291,6 +1295,10 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
         sector_label = "Défense"
         direct_sector_symbols = {"HO", "LMT", "RHM.DE"}
         sector_points_thresholds = ((4,35),(8,27),(12,16))
+    elif is_energy:
+        sector_label = "Énergie · pétrole et gaz"
+        direct_sector_symbols = {"TTE", "TTE.PA", "XOM"}
+        sector_points_thresholds = ((8,35),(15,27),(22,16))
     elif is_technology:
         sector_label = "Technologie au sens large"
         # Include semiconductors and digital platforms/software; exclude defence contractors
@@ -1313,7 +1321,11 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
                        "amazon","broadcom","oracle","salesforce","adobe","qualcomm","intel",
                        "micron","cisco","servicenow","ibm","sap se","palantir","asml",
                        "taiwan semiconductor","advanced micro devices","arm holdings")
-    if is_technology and isinstance(etf_holdings, dict):
+    energy_symbols = {"SHEL","XOM","CVX","COP","BP","TTE","TTE.PA","ENI.MI","EQNR","SLB","EOG","OXY","PSX","VLO"}
+    energy_name_terms = ("shell plc","exxon mobil","chevron","conocophillips","bp plc","totalenergies",
+                         "eni s.p.a","equinor","schlumberger","eog resources","occidental petroleum",
+                         "phillips 66","valero energy")
+    if (is_technology or is_energy) and isinstance(etf_holdings, dict):
         for fund_symbol, rows in etf_holdings.items():
             fund_value = by_symbol.get(str(fund_symbol).upper(), 0.0)
             if fund_value <= 0 or not isinstance(rows, dict):
@@ -1327,7 +1339,13 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
                     weight /= 100.0
                 if not 0 <= weight <= 1:
                     continue
-                if str(holding_symbol).upper() in tech_symbols or any(term in name for term in tech_name_terms):
+                matches_technology = is_technology and (
+                    str(holding_symbol).upper() in tech_symbols or any(term in name for term in tech_name_terms)
+                )
+                matches_energy = is_energy and (
+                    str(holding_symbol).upper() in energy_symbols or any(term in name for term in energy_name_terms)
+                )
+                if matches_technology or matches_energy:
                     etf_sector_value += fund_value * weight
                     etf_sector_known = True
     sector_value = direct_sector_value + etf_sector_value
@@ -1352,10 +1370,10 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     else:
         issuer_points, issuer_note = 6.0, "Exposition à l'entreprise très élevée."
     overlap_points = 20.0
-    if is_technology and sector_pct is not None and sector_pct > 12:
+    if (is_technology or is_energy) and sector_pct is not None and sector_pct > 12:
         overlap_points = 8.0
-    if is_technology and not etf_sector_known:
-        # Missing ETF holdings must not make a tech addition look artificially diversified.
+    if (is_technology or is_energy) and not etf_sector_known:
+        # Missing ETF holdings must not make a sector addition look artificially diversified.
         sector_points = min(sector_points, 16.0)
     elif is_semiconductor and sector_pct is not None and sector_pct > 12:
         overlap_points = 8.0
