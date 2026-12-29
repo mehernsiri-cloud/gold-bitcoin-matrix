@@ -797,13 +797,13 @@ def _sec_edgar_fundamentals(symbol: str) -> dict:
             )
             page.raise_for_status()
             visible = html.unescape(re.sub(r"<[^>]+>", " ", page.text))
-            visible = re.sub(r"\\s+", " ", visible)
+            visible = re.sub(r"\s+", " ", visible)
             price_match = re.search(
-                r"(?:Real-Time|Delayed) Price\\s*[·|]\\s*[A-Z]{3}\\s+([0-9,]+(?:\\.[0-9]+)?)",
+                r"(?:Real-Time|Delayed) Price\s*[·|]\s*[A-Z]{3}\s+([0-9,]+(?:\.[0-9]+)?)",
                 visible, re.I,
             )
             analyst_match = re.search(
-                r"According to\\s+(\\d+)\\s+analysts.*?(?:average price target (?:of|is)|12-month stock price target is)\\s*[$€£]\\s*([0-9,]+(?:\\.[0-9]+)?)",
+                r"According to\s+(\d+)\s+analysts.*?(?:average price target (?:of|is)|12-month stock price target is)\s*[$€£]\s*([0-9,]+(?:\.[0-9]+)?)",
                 visible, re.I,
             )
             if price_match:
