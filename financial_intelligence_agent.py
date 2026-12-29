@@ -691,7 +691,7 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
         "errors": [],
     }
     if _yahoo_rate_limit_active():
-        result["errors"].append("Yahoo Finance : limite de requêtes active ; reprise automatique après 15 minutes.")
+        result["errors"].append("Yahoo Finance rate limit active : limite de requêtes ; reprise automatique après 15 minutes.")
         result["source_status"] = "rate_limited"
         return result
 
