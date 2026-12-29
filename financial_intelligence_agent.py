@@ -1112,7 +1112,7 @@ def _all_equity_candidates(limit: int = MAX_EQUITY_ANALYSIS) -> list:
             key = "other"
         groups[key].append(candidate)
 
-    quotas = {"held": 30, "swiss": 35, "europe": 125, "asia": 90, "us": 190, "other": 30}
+    # Allocate the 150-name scan across regions instead of letting the first groups\n    # consume the entire cap before US/Asia candidates are reached.\n    quotas = {"held": 30, "swiss": 15, "europe": 35, "asia": 20, "us": 45, "other": 5}
     selected, seen = [], set()
     for key in ("held", "swiss", "europe", "asia", "us", "other"):
         count = 0
