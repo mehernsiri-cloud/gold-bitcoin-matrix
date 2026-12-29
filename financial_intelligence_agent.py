@@ -897,7 +897,7 @@ def _dynamic_equity_universe_report() -> dict:
         ("SMI", "https://en.wikipedia.org/wiki/Swiss_Market_Index", "SW"),
         ("IBEX 35", "https://en.wikipedia.org/wiki/IBEX_35", "MC"),
         ("FTSE MIB", "https://en.wikipedia.org/wiki/FTSE_MIB", "MI"),
-        ("Nikkei 225", "https://en.wikipedia.org/wiki/Nikkei_225", "T"),
+        ("Nikkei 225", "https://indexes.nikkei.co.jp/en/nkave/index/component", "T"),
         ("Hang Seng", "https://en.wikipedia.org/wiki/Hang_Seng_Index", "HK"),
     ]
     suffix_by_country = {
@@ -916,9 +916,9 @@ def _dynamic_equity_universe_report() -> dict:
             tables = pd.read_html(response.text)
             for table in tables:
                 cols = {str(col).strip().lower(): col for col in table.columns}
-                symbol_col = next((cols[k] for k in ("symbol", "ticker", "ticker symbol", "epic", "code", "stock code") if k in cols), None)
-                name_col = next((cols[k] for k in ("security", "company", "name", "constituent", "company name") if k in cols), None)
-                country_col = next((cols[k] for k in ("country", "country of listing", "market") if k in cols), None)
+                symbol_col = next((col for key, col in cols.items() if any(token in key for token in ("symbol", "ticker", "epic", "code"))), None)
+                name_col = next((col for key, col in cols.items() if any(token in key for token in ("security", "company", "name", "constituent"))), None)
+                country_col = next((col for key, col in cols.items() if any(token in key for token in ("country", "market"))), None)
                 if symbol_col is None:
                     continue
                 for _, item in table.iterrows():
@@ -927,6 +927,10 @@ def _dynamic_equity_universe_report() -> dict:
                     if not raw or raw.lower() in ("nan", "symbol", "ticker"):
                         continue
                     symbol = raw.replace(".", "-") if market == "US" else raw
+                    if market == "HK":
+                        hk_match = re.search(r"(?:SEHK\\s*:\\s*)?(\\d{1,4})", raw, re.I)
+                        if hk_match:
+                            symbol = f"{int(hk_match.group(1)):04d}.HK"
                     suffix = market
                     if market == "EU":
                         country = str(item.get(country_col, "")).strip().lower() if country_col is not None else ""
