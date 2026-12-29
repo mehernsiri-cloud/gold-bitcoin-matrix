@@ -674,154 +674,6 @@ def _pause_yahoo_after_rate_limit() -> None:
         _YAHOO_RATE_LIMITED_UNTIL = max(_YAHOO_RATE_LIMITED_UNTIL, time.time() + 900)
 
 
-def _sec_user_agent() -> str:
-    """SEC requests should identify this application; allow deployment-specific contact configuration."""
-    if st is not None:
-        try:
-            configured = st.secrets.get("SEC_USER_AGENT", "")
-            if configured:
-                return str(configured)
-        except Exception:
-            pass
-    return os.getenv("SEC_USER_AGENT", "GoldBitcoinMatrix/1.0 (public financial research dashboard)")
-
-
-@_cache_data(ttl=86400, show_spinner=False)
-def _sec_ticker_cik_map() -> dict:
-    """Download the SEC's public ticker-to-CIK reference once per day."""
-    response = requests.get(
-        "https://www.sec.gov/files/company_tickers.json",
-        headers={"User-Agent": _sec_user_agent(), "Accept-Encoding": "gzip, deflate"},
-        timeout=(8, 20),
-    )
-    response.raise_for_status()
-    payload = response.json()
-    mapping = {}
-    for item in payload.values() if isinstance(payload, dict) else []:
-        ticker = str(item.get("ticker", "")).strip().upper()
-        cik = item.get("cik_str")
-        if ticker and cik:
-            mapping[ticker] = str(cik).zfill(10)
-    return mapping
-
-
-def _sec_latest_value(facts: dict, tags: tuple[str, ...]) -> tuple[float | None, list[tuple[str, float]]]:
-    """Return latest annual USD value and sorted annual history for candidate US-GAAP tags."""
-    us_gaap = facts.get("facts", {}).get("us-gaap", {})
-    for tag in tags:
-        unit_groups = us_gaap.get(tag, {}).get("units", {})
-        observations = unit_groups.get("USD", [])
-        annual = []
-        for item in observations:
-            if item.get("form") not in ("10-K", "20-F", "40-F") or not item.get("fy"):
-                continue
-            end = str(item.get("end", ""))
-            start = str(item.get("start", ""))
-            # Flow metrics (revenue/cash flow) must be full-year values, not Q1/Q2/Q3.
-            if start and end:
-                try:
-                    duration_days = (pd.Timestamp(end) - pd.Timestamp(start)).days
-                    if not 300 <= duration_days <= 400:
-                        continue
-                except Exception:
-                    continue
-            try:
-                annual.append((end, float(item["val"])))
-            except (TypeError, ValueError):
-                continue
-        if annual:
-            # SEC may expose amendments for the same fiscal year; retain the latest entry per end date.
-            by_end = {}
-            for end, value in annual:
-                by_end[end] = value
-            annual = sorted(by_end.items(), key=lambda pair: pair[0])
-            return annual[-1][1], annual
-    return None, []
-
-
-def _sec_edgar_fundamentals(symbol: str) -> dict:
-    """Free SEC company-facts fallback for US issuers; no analyst or market-price estimates."""
-    empty = {}
-    ticker = str(symbol).upper().strip()
-    if not ticker or "." in ticker or not re.fullmatch(r"[A-Z0-9-]+", ticker):
-        return empty
-    try:
-        cik = _sec_ticker_cik_map().get(ticker)
-        if not cik:
-            return empty
-        response = requests.get(
-            f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
-            headers={"User-Agent": _sec_user_agent(), "Accept-Encoding": "gzip, deflate"},
-            timeout=(8, 25),
-        )
-        response.raise_for_status()
-        facts = response.json()
-        revenue, revenue_history = _sec_latest_value(facts, (
-            "RevenueFromContractWithCustomerExcludingAssessedTax",
-            "Revenues", "SalesRevenueNet", "SalesRevenueGoodsNet",
-        ))
-        operating_income, _ = _sec_latest_value(facts, ("OperatingIncomeLoss",))
-        net_income, _ = _sec_latest_value(facts, ("NetIncomeLoss",))
-        operating_cash, _ = _sec_latest_value(facts, ("NetCashProvidedByUsedInOperatingActivities",))
-        capex, _ = _sec_latest_value(facts, ("PaymentsToAcquirePropertyPlantAndEquipment",))
-        current_assets, _ = _sec_latest_value(facts, ("AssetsCurrent",))
-        current_liabilities, _ = _sec_latest_value(facts, ("LiabilitiesCurrent",))
-        long_debt, _ = _sec_latest_value(facts, ("LongTermDebtAndFinanceLeaseObligationsCurrent", "LongTermDebtCurrent"))
-        noncurrent_debt, _ = _sec_latest_value(facts, ("LongTermDebtAndFinanceLeaseObligationsNoncurrent", "LongTermDebtNoncurrent"))
-        equity, _ = _sec_latest_value(facts, ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"))
-        out = {"sec_source": "SEC EDGAR · Company Facts"}
-        if revenue and operating_income is not None:
-            out["operating_margin"] = operating_income / revenue
-        if revenue and net_income is not None:
-            out["profit_margin"] = net_income / revenue
-        if len(revenue_history) >= 2:
-            previous = next((v for d, v in reversed(revenue_history[:-1]) if v != 0), None)
-            if previous is not None:
-                out["revenue_growth"] = revenue / previous - 1
-        if operating_cash is not None and capex is not None:
-            out["operating_cashflow"] = operating_cash
-            out["free_cashflow"] = operating_cash - abs(capex)
-        total_debt = (long_debt or 0) + (noncurrent_debt or 0)
-        if equity and equity > 0 and (long_debt is not None or noncurrent_debt is not None):
-            out["debt_to_equity"] = total_debt / equity * 100
-        if current_assets is not None and current_liabilities and current_liabilities > 0:
-            out["current_ratio"] = current_assets / current_liabilities
-
-        # StockAnalysis is a secondary public source for market/analyst context,
-        # not a substitute for SEC-reported fundamentals.
-        try:
-            page = requests.get(
-                f"https://stockanalysis.com/stocks/{ticker.lower()}/forecast/",
-                headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
-                timeout=(5, 12),
-            )
-            page.raise_for_status()
-            visible = html.unescape(re.sub(r"<[^>]+>", " ", page.text))
-            visible = re.sub(r"\s+", " ", visible)
-            price_match = re.search(
-                r"(?:Real-Time|Delayed) Price\s*[·|]\s*[A-Z]{3}\s+([0-9,]+(?:\.[0-9]+)?)",
-                visible, re.I,
-            )
-            analyst_match = re.search(
-                r"According to\s+(\d+)\s+analysts.*?(?:average price target (?:of|is)|12-month stock price target is)\s*[$€£]\s*([0-9,]+(?:\.[0-9]+)?)",
-                visible, re.I,
-            )
-            if price_match:
-                out["price"] = _as_number(price_match.group(1).replace(",", ""))
-                out["price_source"] = "StockAnalysis"
-            if analyst_match:
-                out["opinions"] = _as_number(analyst_match.group(1))
-                out["target"] = _as_number(analyst_match.group(2).replace(",", ""))
-            if out.get("price") and out.get("target"):
-                out["expected_return"] = (out["target"] / out["price"] - 1) * 100
-                out["analyst_source"] = "StockAnalysis"
-        except Exception:
-            pass
-        return out
-    except Exception as exc:
-        return {"sec_error": f"SEC EDGAR indisponible : {type(exc).__name__}"}
-
-
 @_cache_data(ttl=1800, show_spinner=False)
 def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
     """Retrieve fundamentals; fast_mode avoids secondary Yahoo endpoints during broad scans."""
@@ -839,15 +691,7 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
         "errors": [],
     }
     if _yahoo_rate_limit_active():
-        sec_data = _sec_edgar_fundamentals(symbol)
-        result.update({k: v for k, v in sec_data.items() if k in result})
-        if sec_data.get("sec_source"):
-            result["fundamentals_source"] = sec_data["sec_source"]
-            result["source_status"] = "sec_fallback"
-            return result
-        result["errors"].append("Yahoo Finance rate limit active : SEC EDGAR ne couvre pas ce titre ou ses données sont indisponibles.")
-        if sec_data.get("sec_error"):
-            result["errors"].append(sec_data["sec_error"])
+        result["errors"].append("Yahoo Finance rate limit active : limite de requêtes ; reprise automatique après 15 minutes.")
         result["source_status"] = "rate_limited"
         return result
 
@@ -867,16 +711,7 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
         rate_limited = any(token in str(exc).lower() for token in ("too many requests", "rate limit", "ratelimit", "http 429"))
         if rate_limited:
             _pause_yahoo_after_rate_limit()
-            sec_data = _sec_edgar_fundamentals(symbol)
-            result.update({k: v for k, v in sec_data.items() if k in result})
-            if sec_data.get("sec_source"):
-                result["fundamentals_source"] = sec_data["sec_source"]
-                result["errors"].append("Yahoo Finance limité ; fondamentaux récupérés via SEC EDGAR.")
-                result["source_status"] = "sec_fallback"
-                return result
-            result["errors"].append("Yahoo Finance : HTTP 429 ; SEC EDGAR ne couvre pas ce titre ou ses données sont indisponibles.")
-            if sec_data.get("sec_error"):
-                result["errors"].append(sec_data["sec_error"])
+            result["errors"].append("Yahoo Finance : Too Many Requests (HTTP 429) ; toutes les requêtes Yahoo suivantes sont suspendues pendant 15 minutes.")
             result["source_status"] = "rate_limited"
             return result
         try:
@@ -1245,7 +1080,7 @@ def _dynamic_equity_universe() -> list:
     return _dynamic_equity_universe_report().get("candidates", [])
 
 
-MAX_EQUITY_ANALYSIS = 500
+MAX_EQUITY_ANALYSIS = 150
 
 def _all_equity_candidates(limit: int = MAX_EQUITY_ANALYSIS) -> list:
     """Build a balanced, relevance-ranked global universe capped at 500 equities."""
@@ -1964,7 +1799,7 @@ def render_portfolio_enrichment() -> None:
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
     with info_col:
-        st.caption("Données publiques : Yahoo Finance · repli fondamental SEC EDGAR pour les émetteurs américains en cas de limitation · StockAnalysis en complément · cache local persistant 24 h.")
+        st.caption("Données publiques Yahoo Finance avec repli StockAnalysis lorsque disponible · cache local persistant 24 h pour limiter les requêtes répétées.")
     if refresh:
         _bitcoin_market_data.clear()
         _load_enrichment_data.clear()
@@ -1985,25 +1820,17 @@ def render_portfolio_enrichment() -> None:
     with st.spinner(f"Analyse fondamentale de {len(candidates)} actions maximum · collecte allégée…"):
         rows = []
         rate_limited = False
-        sec_fallback_count = 0
-        sec_unavailable_count = 0
         completed_count = 0
         progress = st.progress(0, text="Collecte des fondamentaux · démarrage…")
-        with ThreadPoolExecutor(max_workers=3) as executor:
+        with ThreadPoolExecutor(max_workers=1) as executor:
             futures = {executor.submit(_load_enrichment_data_cached, c["symbol"], True): c for c in candidates}
             for future in as_completed(futures):
                 candidate = futures[future]
                 try:
                     data = future.result()
                     errors = " ".join(data.get("errors", [])).lower()
-                    if data.get("source_status") in ("sec_fallback", "rate_limited") or any(
-                        token in errors for token in ("too many requests", "rate limit", "ratelimit", "http 429")
-                    ):
+                    if any(token in errors for token in ("too many requests", "rate limit", "ratelimit")):
                         rate_limited = True
-                    if data.get("source_status") == "sec_fallback":
-                        sec_fallback_count += 1
-                    elif data.get("source_status") == "rate_limited":
-                        sec_unavailable_count += 1
                     rows.append(_score_enrichment_candidate(candidate, data))
                 except Exception as exc:
                     rows.append(_score_enrichment_candidate(candidate, {
@@ -2012,8 +1839,10 @@ def render_portfolio_enrichment() -> None:
                 completed_count += 1
                 progress.progress(completed_count / max(len(candidates), 1),
                                   text=f"Fondamentaux collectés · {completed_count}/{len(candidates)}")
-                # Do not stop the scan on Yahoo HTTP 429: subsequent US issuers
-                # are routed to SEC EDGAR, while unsupported markets remain explicitly unscored.
+                if rate_limited:
+                    for pending in futures:
+                        pending.cancel()
+                    break
         progress.empty()
     frame = pd.DataFrame(rows)
     analyzed_count = int(frame["score"].notna().sum()) if not frame.empty else 0
@@ -2021,12 +1850,7 @@ def render_portfolio_enrichment() -> None:
     insufficient_count = max(0, processed_count - analyzed_count)
     not_processed_count = max(0, len(candidates) - processed_count)
     if rate_limited:
-        st.warning(
-            f"Limite Yahoo Finance détectée : le scan a continué sans relancer Yahoo. "
-            f"{sec_fallback_count} titre(s) ont été repris via SEC EDGAR ; "
-            f"{sec_unavailable_count} titre(s) n'ont pas de couverture SEC exploitable et restent non notés. "
-            "Les marchés hors États-Unis nécessitent encore une source publique complémentaire."
-        )
+        st.warning("Yahoo Finance a appliqué une limite de requêtes. Le scan a été interrompu proprement ; les titres non traités ne sont pas classés comme données insuffisantes. Réessaie après le délai de refroidissement.")
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
     fundamental_qualified_count = len(qualified)
