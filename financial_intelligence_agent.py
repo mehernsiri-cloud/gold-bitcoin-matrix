@@ -715,12 +715,26 @@ def _sec_latest_value(facts: dict, tags: tuple[str, ...]) -> tuple[float | None,
         for item in observations:
             if item.get("form") not in ("10-K", "20-F", "40-F") or not item.get("fy"):
                 continue
+            end = str(item.get("end", ""))
+            start = str(item.get("start", ""))
+            # Flow metrics (revenue/cash flow) must be full-year values, not Q1/Q2/Q3.
+            if start and end:
+                try:
+                    duration_days = (pd.Timestamp(end) - pd.Timestamp(start)).days
+                    if not 300 <= duration_days <= 400:
+                        continue
+                except Exception:
+                    continue
             try:
-                annual.append((str(item.get("end", "")), float(item["val"])))
+                annual.append((end, float(item["val"])))
             except (TypeError, ValueError):
                 continue
         if annual:
-            annual.sort(key=lambda pair: pair[0])
+            # SEC may expose amendments for the same fiscal year; retain the latest entry per end date.
+            by_end = {}
+            for end, value in annual:
+                by_end[end] = value
+            annual = sorted(by_end.items(), key=lambda pair: pair[0])
             return annual[-1][1], annual
     return None, []
 
