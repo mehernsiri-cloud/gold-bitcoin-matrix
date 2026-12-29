@@ -1352,8 +1352,11 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     else:
         issuer_points, issuer_note = 6.0, "Exposition à l'entreprise très élevée."
     overlap_points = 20.0
-    if is_technology and sector_pct is not None and sector_pct > 20:
+    if is_technology and sector_pct is not None and sector_pct > 12:
         overlap_points = 8.0
+    if is_technology and not etf_sector_known:
+        # Missing ETF holdings must not make a tech addition look artificially diversified.
+        sector_points = min(sector_points, 16.0)
     elif is_semiconductor and sector_pct is not None and sector_pct > 12:
         overlap_points = 8.0
     elif is_defence and sector_pct is not None and sector_pct > 4:
