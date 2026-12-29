@@ -1489,7 +1489,7 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     if is_semiconductor:
         sector_label = "Semi-conducteurs"
         direct_sector_symbols = semiconductor_symbols
-        sector_points_thresholds = ((8,35),(15,27),(22,16))
+        sector_points_thresholds = ((3,35),(6,22),(10,10))
     elif is_defence:
         sector_label = "Défense"
         direct_sector_symbols = {"HO", "LMT", "RHM.DE"}
@@ -1580,13 +1580,13 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     else:
         issuer_points, issuer_note = 6.0, "Exposition à l'entreprise très élevée."
     overlap_points = 20.0
-    if (is_technology or is_energy) and sector_pct is not None and sector_pct > 12:
+    if is_semiconductor and sector_pct is not None and sector_pct > 5:
+        overlap_points = 8.0
+    elif (is_technology or is_energy) and sector_pct is not None and sector_pct > 12:
         overlap_points = 8.0
     if (is_technology or is_energy) and not etf_sector_known:
         # Missing ETF holdings must not make a sector addition look artificially diversified.
         sector_points = min(sector_points, 16.0)
-    elif is_semiconductor and sector_pct is not None and sector_pct > 12:
-        overlap_points = 8.0
     elif is_defence and sector_pct is not None and sector_pct > 4:
         overlap_points = 13.0
     data_points = 10.0 if indirect else 6.0
