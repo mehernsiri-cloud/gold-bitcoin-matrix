@@ -953,6 +953,15 @@ def _scan_cache_put(symbol: str, payload: dict) -> None:
         return
 
 
+def _scan_cache_clear() -> None:
+    try:
+        if SCAN_CACHE_FILE.exists():
+            with sqlite3.connect(SCAN_CACHE_FILE, timeout=10) as conn:
+                conn.execute("DELETE FROM equity_scan_cache")
+    except Exception:
+        return
+
+
 def _load_enrichment_data_cached(symbol: str, fast_mode: bool = False) -> dict:
     cached = _scan_cache_get(symbol)
     if cached is not None:
@@ -1761,10 +1770,11 @@ def render_portfolio_enrichment() -> None:
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
     with info_col:
-        st.caption("Données publiques Yahoo Finance / StockAnalysis · cours et consensus · cache 6 h.")
+        st.caption("Données publiques Yahoo Finance avec repli StockAnalysis lorsque disponible · cache local persistant 24 h pour limiter les requêtes répétées.")
     if refresh:
         _bitcoin_market_data.clear()
         _load_enrichment_data.clear()
+        _scan_cache_clear()
         _candidate_market_data.clear()
         _owned_etf_holdings.clear()
         _dynamic_equity_universe_report.clear()
