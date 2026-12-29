@@ -13,6 +13,7 @@ import html
 import json
 import os
 import re
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -705,12 +706,6 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
     }.items():
         result[output] = _as_number(info.get(key))
     result["institutional_pct"] = _as_number(info.get("heldPercentInstitutions"))
-    if fast_mode:
-        if result["institutional_pct"] is not None:
-            result["institutional_pct"] = max(0.0, min(1.0, result["institutional_pct"]))
-        if result["price"] and result["target"]:
-            result["expected_return"] = (result["target"] / result["price"] - 1) * 100
-        return result
 
     try:
         calendar = ticker.calendar
@@ -874,6 +869,13 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
     if result["price"] and result["target"]:
         result["expected_return"] = (result["target"] / result["price"] - 1) * 100
 
+    if fast_mode:
+        if result["institutional_pct"] is not None:
+            result["institutional_pct"] = max(0.0, min(1.0, result["institutional_pct"]))
+        if result["price"] and result["target"]:
+            result["expected_return"] = (result["target"] / result["price"] - 1) * 100
+        return result
+
     # 4) Institutional data is independent from the analyst endpoints.
     try:
         holders = ticker.get_institutional_holders()
@@ -890,6 +892,76 @@ def _load_enrichment_data(symbol: str, fast_mode: bool = False) -> dict:
 
     return result
 
+
+
+# Durable scan cache: successful fundamentals survive Streamlit reruns/restarts
+# when the deployment filesystem is retained. Rate-limit/error responses are never cached.
+SCAN_CACHE_FILE = DATA_DIR / "equity_scan_cache.sqlite3"
+SCAN_CACHE_TTL_HOURS = 24
+
+
+def _scan_cache_get(symbol: str) -> dict | None:
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(SCAN_CACHE_FILE, timeout=10) as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS equity_scan_cache ("
+                "symbol TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)"
+            )
+            row = conn.execute(
+                "SELECT payload, updated_at FROM equity_scan_cache WHERE symbol = ?",
+                (str(symbol).upper(),),
+            ).fetchone()
+        if not row:
+            return None
+        updated = pd.to_datetime(row[1], utc=True, errors="coerce")
+        if pd.isna(updated) or (pd.Timestamp.now(tz="UTC") - updated) > pd.Timedelta(hours=SCAN_CACHE_TTL_HOURS):
+            return None
+        payload = json.loads(row[0])
+        return payload if isinstance(payload, dict) else None
+    except Exception:
+        return None
+
+
+def _scan_cache_put(symbol: str, payload: dict) -> None:
+    errors = " ".join(str(x) for x in payload.get("errors", [])).lower()
+    if any(token in errors for token in ("too many requests", "rate limit", "ratelimit")):
+        return
+    # Do not persist empty/error-only responses as if they were usable fundamentals.
+    useful_fields = (
+        "price", "target", "revenue_growth", "earnings_growth", "profit_margin",
+        "operating_margin", "return_on_equity", "debt_to_equity", "free_cashflow",
+        "operating_cashflow", "current_ratio", "forward_pe", "trailing_pe",
+    )
+    if not any(payload.get(key) is not None for key in useful_fields):
+        return
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        encoded = json.dumps(payload, ensure_ascii=False, default=str)
+        with sqlite3.connect(SCAN_CACHE_FILE, timeout=10) as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS equity_scan_cache ("
+                "symbol TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)"
+            )
+            conn.execute(
+                "INSERT INTO equity_scan_cache(symbol, payload, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(symbol) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at",
+                (str(symbol).upper(), encoded, datetime.now(timezone.utc).isoformat()),
+            )
+    except Exception:
+        # Cache failure must never interrupt the investment scan.
+        return
+
+
+def _load_enrichment_data_cached(symbol: str, fast_mode: bool = False) -> dict:
+    cached = _scan_cache_get(symbol)
+    if cached is not None:
+        cached["cache_status"] = "persistent_cache"
+        return cached
+    fresh = _load_enrichment_data(symbol, fast_mode)
+    _scan_cache_put(symbol, fresh)
+    fresh["cache_status"] = "live_source"
+    return fresh
 
 
 @_cache_data(ttl=86400, show_spinner=False)
@@ -1712,7 +1784,7 @@ def render_portfolio_enrichment() -> None:
         completed_count = 0
         progress = st.progress(0, text="Collecte des fondamentaux · démarrage…")
         with ThreadPoolExecutor(max_workers=3) as executor:
-            futures = {executor.submit(_load_enrichment_data, c["symbol"], True): c for c in candidates}
+            futures = {executor.submit(_load_enrichment_data_cached, c["symbol"], True): c for c in candidates}
             for future in as_completed(futures):
                 candidate = futures[future]
                 try:
