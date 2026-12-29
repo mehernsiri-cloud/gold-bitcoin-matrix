@@ -1919,7 +1919,7 @@ def render_portfolio_enrichment() -> None:
     with refresh_col:
         refresh = st.button("🔄 Actualiser les données", key="refresh_enrichment")
     with info_col:
-        st.caption("Données publiques Yahoo Finance avec repli StockAnalysis lorsque disponible · cache local persistant 24 h pour limiter les requêtes répétées.")
+        st.caption("Données publiques : Yahoo Finance · repli fondamental SEC EDGAR pour les émetteurs américains en cas de limitation · StockAnalysis en complément · cache local persistant 24 h.")
     if refresh:
         _bitcoin_market_data.clear()
         _load_enrichment_data.clear()
@@ -1940,6 +1940,8 @@ def render_portfolio_enrichment() -> None:
     with st.spinner(f"Analyse fondamentale de {len(candidates)} actions maximum · collecte allégée…"):
         rows = []
         rate_limited = False
+        sec_fallback_count = 0
+        sec_unavailable_count = 0
         completed_count = 0
         progress = st.progress(0, text="Collecte des fondamentaux · démarrage…")
         with ThreadPoolExecutor(max_workers=3) as executor:
@@ -1949,8 +1951,14 @@ def render_portfolio_enrichment() -> None:
                 try:
                     data = future.result()
                     errors = " ".join(data.get("errors", [])).lower()
-                    if any(token in errors for token in ("too many requests", "rate limit", "ratelimit")):
+                    if data.get("source_status") in ("sec_fallback", "rate_limited") or any(
+                        token in errors for token in ("too many requests", "rate limit", "ratelimit", "http 429")
+                    ):
                         rate_limited = True
+                    if data.get("source_status") == "sec_fallback":
+                        sec_fallback_count += 1
+                    elif data.get("source_status") == "rate_limited":
+                        sec_unavailable_count += 1
                     rows.append(_score_enrichment_candidate(candidate, data))
                 except Exception as exc:
                     rows.append(_score_enrichment_candidate(candidate, {
@@ -1959,10 +1967,8 @@ def render_portfolio_enrichment() -> None:
                 completed_count += 1
                 progress.progress(completed_count / max(len(candidates), 1),
                                   text=f"Fondamentaux collectés · {completed_count}/{len(candidates)}")
-                if rate_limited:
-                    for pending in futures:
-                        pending.cancel()
-                    break
+                # Do not stop the scan on Yahoo HTTP 429: subsequent US issuers
+                # are routed to SEC EDGAR, while unsupported markets remain explicitly unscored.
         progress.empty()
     frame = pd.DataFrame(rows)
     analyzed_count = int(frame["score"].notna().sum()) if not frame.empty else 0
@@ -1970,7 +1976,12 @@ def render_portfolio_enrichment() -> None:
     insufficient_count = max(0, processed_count - analyzed_count)
     not_processed_count = max(0, len(candidates) - processed_count)
     if rate_limited:
-        st.warning("Yahoo Finance a appliqué une limite de requêtes. Le scan a été interrompu proprement ; les titres non traités ne sont pas classés comme données insuffisantes. Réessaie après le délai de refroidissement.")
+        st.warning(
+            f"Limite Yahoo Finance détectée : le scan a continué sans relancer Yahoo. "
+            f"{sec_fallback_count} titre(s) ont été repris via SEC EDGAR ; "
+            f"{sec_unavailable_count} titre(s) n'ont pas de couverture SEC exploitable et restent non notés. "
+            "Les marchés hors États-Unis nécessitent encore une source publique complémentaire."
+        )
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
     fundamental_qualified_count = len(qualified)
