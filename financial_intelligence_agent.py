@@ -884,26 +884,41 @@ def _load_enrichment_data(symbol: str) -> dict:
 
 
 @_cache_data(ttl=86400, show_spinner=False)
-def _dynamic_equity_universe() -> list:
-    """Build a broad, refreshable universe from major US and European index constituents."""
-    pages = {
-        "S&P 500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "US"),
-        "Nasdaq 100": ("https://en.wikipedia.org/wiki/Nasdaq-100", "US"),
-        "CAC 40": ("https://en.wikipedia.org/wiki/CAC_40", "PA"),
-        "DAX": ("https://en.wikipedia.org/wiki/DAX", "DE"),
-        "FTSE 100": ("https://en.wikipedia.org/wiki/FTSE_100_Index", "L"),
-        "SMI": ("https://en.wikipedia.org/wiki/Swiss_Market_Index", "SW"),
-        "STOXX Europe 600": ("https://en.wikipedia.org/wiki/STOXX_Europe_600", "EU"),
+def _dynamic_equity_universe_report() -> dict:
+    """Load a broad global equity universe and retain per-index collection diagnostics."""
+    pages = [
+        ("S&P 500", "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "US"),
+        ("Russell 1000", "https://en.wikipedia.org/wiki/List_of_Russell_1000_companies", "US"),
+        ("Nasdaq 100", "https://en.wikipedia.org/wiki/Nasdaq-100", "US"),
+        ("STOXX Europe 600", "https://en.wikipedia.org/wiki/STOXX_Europe_600", "EU"),
+        ("CAC 40", "https://en.wikipedia.org/wiki/CAC_40", "PA"),
+        ("DAX", "https://en.wikipedia.org/wiki/DAX", "DE"),
+        ("FTSE 100", "https://en.wikipedia.org/wiki/FTSE_100_Index", "L"),
+        ("SMI", "https://en.wikipedia.org/wiki/Swiss_Market_Index", "SW"),
+        ("IBEX 35", "https://en.wikipedia.org/wiki/IBEX_35", "MC"),
+        ("FTSE MIB", "https://en.wikipedia.org/wiki/FTSE_MIB", "MI"),
+        ("Nikkei 225", "https://en.wikipedia.org/wiki/Nikkei_225", "T"),
+        ("Hang Seng", "https://en.wikipedia.org/wiki/Hang_Seng_Index", "HK"),
+    ]
+    suffix_by_country = {
+        "united kingdom": "L", "uk": "L", "france": "PA", "germany": "DE",
+        "switzerland": "SW", "spain": "MC", "italy": "MI", "netherlands": "AS",
+        "belgium": "BR", "sweden": "ST", "denmark": "CO", "norway": "OL",
+        "finland": "HE", "ireland": "IR", "japan": "T", "hong kong": "HK",
     }
-    found = {}
-    for label, (url, market) in pages.items():
-        before_page = len(found)
+    found, diagnostics = {}, []
+    headers = {"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"}
+    for label, url, market in pages:
+        before_page, error = len(found), None
         try:
-            tables = pd.read_html(url)
+            response = requests.get(url, headers=headers, timeout=(8, 20))
+            response.raise_for_status()
+            tables = pd.read_html(response.text)
             for table in tables:
                 cols = {str(col).strip().lower(): col for col in table.columns}
-                symbol_col = next((cols[k] for k in ("symbol", "ticker", "ticker symbol") if k in cols), None)
-                name_col = next((cols[k] for k in ("security", "company", "name", "constituent") if k in cols), None)
+                symbol_col = next((cols[k] for k in ("symbol", "ticker", "ticker symbol", "epic") if k in cols), None)
+                name_col = next((cols[k] for k in ("security", "company", "name", "constituent", "company name") if k in cols), None)
+                country_col = next((cols[k] for k in ("country", "country of listing", "market") if k in cols), None)
                 if symbol_col is None:
                     continue
                 for _, item in table.iterrows():
@@ -912,26 +927,38 @@ def _dynamic_equity_universe() -> list:
                     if not raw or raw.lower() in ("nan", "symbol", "ticker"):
                         continue
                     symbol = raw.replace(".", "-") if market == "US" else raw
-                    if market in ("PA", "DE", "L", "SW") and "." not in symbol:
-                        symbol = f"{symbol}.{market}"
+                    suffix = market
                     if market == "EU":
-                        # STOXX tables may contain national exchange suffixes already.
-                        if "." not in symbol:
+                        country = str(item.get(country_col, "")).strip().lower() if country_col is not None else ""
+                        suffix = next((v for k, v in suffix_by_country.items() if k in country), "")
+                        if not suffix and "." not in symbol:
                             continue
-                    if len(symbol) > 18 or not re.match(r"^[A-Z0-9^_-]+(?:\.[A-Z0-9]+)?$", symbol):
+                    if suffix not in ("US", "EU") and "." not in symbol:
+                        symbol = f"{symbol}.{suffix}"
+                    if len(symbol) > 24 or not re.match(r"^[A-Z0-9^_-]+(?:\.[A-Z0-9]+)?$", symbol):
                         continue
-                    found.setdefault(symbol, {"symbol": symbol, "name": name, "type": "Action",
-                        "theme": label, "color": "#4776C8",
-                        "reason": f"Constituant de l'indice {label} · univers dynamique."})
+                    found.setdefault(symbol.upper(), {
+                        "symbol": symbol, "name": name if name.lower() != "nan" else symbol,
+                        "type": "Action", "theme": label, "color": "#4776C8",
+                        "reason": f"Constituant de l'indice {label} · univers dynamique."
+                    })
                 if len(found) > before_page:
                     break
-        except Exception:
-            continue
-    return list(found.values())
+            if len(found) == before_page:
+                error = "Aucun tableau de constituants exploitable"
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {str(exc)[:140]}"
+        diagnostics.append({"index": label, "added": len(found) - before_page, "error": error})
+    return {"candidates": list(found.values()), "sources": diagnostics}
+
+
+def _dynamic_equity_universe() -> list:
+    """Compatibility wrapper returning only dynamically collected equities."""
+    return _dynamic_equity_universe_report().get("candidates", [])
 
 
 def _all_equity_candidates() -> list:
-    """Merge live index constituents with the seed universe, without duplicate symbols."""
+    """Merge global index constituents with the seed universe, without duplicate symbols."""
     merged = {str(c["symbol"]).upper(): dict(c) for c in ENRICHMENT_CANDIDATES if c.get("type") == "Action"}
     try:
         for candidate in _dynamic_equity_universe():
@@ -1611,6 +1638,7 @@ def render_portfolio_enrichment() -> None:
         _load_enrichment_data.clear()
         _candidate_market_data.clear()
         _owned_etf_holdings.clear()
+        _dynamic_equity_universe_report.clear()
 
     held_symbols = {
         PORTFOLIO_SYMBOL_ALIASES.get(str(p["symbol"]).upper(), str(p["symbol"]).upper())
@@ -1618,23 +1646,28 @@ def render_portfolio_enrichment() -> None:
     }
     # Keep owned individual shares in the shortlist: a high score can justify
     # reviewing an additional purchase, but never triggers an automatic buy.
+    universe_report = _dynamic_equity_universe_report()
+    dynamic_candidates = universe_report.get("candidates", [])
     candidates = _all_equity_candidates()
-    with st.spinner(f"Constitution de l'univers mondial · analyse de {len(candidates)} actions et récupération des fondamentaux…"):
+    with st.spinner(f"Analyse fondamentale de {len(candidates)} actions · collecte des données publiques…"):
         rows = []
-        # Bounded parallelism keeps a broad universe practical while avoiding
-        # hundreds of sequential Yahoo Finance round trips.
+        # Bounded parallelism: broad coverage without an uncontrolled request burst.
         with ThreadPoolExecutor(max_workers=12) as executor:
             futures = {executor.submit(_load_enrichment_data, c["symbol"]): c for c in candidates}
             for future in as_completed(futures):
                 candidate = futures[future]
                 try:
-                    rows.append(_score_enrichment_candidate(candidate, future.result()))
-                except Exception:
-                    rows.append(_score_enrichment_candidate(candidate, {"errors": ["Collecte indisponible"]}))
+                    data = future.result()
+                    rows.append(_score_enrichment_candidate(candidate, data))
+                except Exception as exc:
+                    rows.append(_score_enrichment_candidate(candidate, {
+                        "errors": [f"Collecte indisponible : {type(exc).__name__}"]
+                    }))
     frame = pd.DataFrame(rows)
+    analyzed_count = int(frame["score"].notna().sum()) if not frame.empty else 0
+    insufficient_count = max(0, len(candidates) - analyzed_count)
     qualified = frame[frame["score"].notna() & (frame["score"] > 70)].copy()
     qualified = qualified.sort_values(["score", "expected_return"], ascending=False)
-    excluded_non_equities = sum(1 for c in ENRICHMENT_CANDIDATES if c.get("type") != "Action")
     fundamental_qualified_count = len(qualified)
     held_qualified = sum(
         1 for symbol in qualified["symbol"]
@@ -1661,11 +1694,33 @@ def render_portfolio_enrichment() -> None:
         priority_count = int(qualified["_priority_candidate"].sum())
         qualified = qualified[qualified["_priority_candidate"]].copy()
 
+    priority_count = int(qualified["_priority_candidate"].sum()) if "_priority_candidate" in qualified.columns else 0
     st.markdown(
-        f"**{len(qualified)} candidat(s) prioritaire(s)** · filtre strict : fondamentaux favorables + Portfolio Fit ≥75/100 · "
-        f"{fundamental_qualified_count} action(s) ont d’abord dépassé le score fondamental >70/100 · "
-        f"{len(candidates)} actions analysées · {held_qualified} ligne(s) détenue(s) qualifiée(s) au premier filtre."
+        f"**{priority_count} candidat(s) prioritaire(s)** · filtre strict : fondamentaux favorables + Portfolio Fit ≥75/100"
     )
+    metric_cols = st.columns(5)
+    metric_values = [
+        ("Univers disponible", len(candidates)),
+        ("Actions analysées", analyzed_count),
+        ("Données insuffisantes", insufficient_count),
+        ("Score fondamental >70", fundamental_qualified_count),
+        ("Candidats prioritaires", priority_count),
+    ]
+    for metric_col, (label, value) in zip(metric_cols, metric_values):
+        metric_col.metric(label, f"{value:,}".replace(",", " "))
+    st.caption(
+        f"Univers dynamique récupéré : {len(dynamic_candidates)} titres · "
+        f"{len(ENRICHMENT_CANDIDATES)} titres dans la liste de référence avant dédoublonnage. "
+        "Les compteurs distinguent les titres collectés, scorés et réellement retenus."
+    )
+    failed_sources = [x for x in universe_report.get("sources", []) if x.get("error")]
+    if failed_sources:
+        with st.expander(f"Diagnostic de collecte des indices · {len(failed_sources)} source(s) en échec"):
+            for source in universe_report.get("sources", []):
+                if source.get("error"):
+                    st.warning(f"{source['index']} : {source['error']}")
+                else:
+                    st.write(f"{source['index']} : +{source['added']} actions")
     render_swiss_chf_section()
     st.markdown("---")
     if qualified.empty:
