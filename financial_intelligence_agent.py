@@ -916,7 +916,7 @@ def _dynamic_equity_universe_report() -> dict:
             tables = pd.read_html(response.text)
             for table in tables:
                 cols = {str(col).strip().lower(): col for col in table.columns}
-                symbol_col = next((cols[k] for k in ("symbol", "ticker", "ticker symbol", "epic") if k in cols), None)
+                symbol_col = next((cols[k] for k in ("symbol", "ticker", "ticker symbol", "epic", "code", "stock code") if k in cols), None)
                 name_col = next((cols[k] for k in ("security", "company", "name", "constituent", "company name") if k in cols), None)
                 country_col = next((cols[k] for k in ("country", "country of listing", "market") if k in cols), None)
                 if symbol_col is None:
