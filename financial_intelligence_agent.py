@@ -90,28 +90,30 @@ SOURCE_TRUST = {
     "CERT-FR": 5, "CISA": 5,
 }
 
-# User-confirmed portfolio snapshot from broker screenshots (25 Nov 2026, 16:41).
-# Values are current market values shown by the broker; screenshot total includes cash.
-# Only one gold purchase is recorded: €100 invested, currently valued at €104.61.
+# User-confirmed portfolio snapshot from broker screenshots and user-provided weights (Dec 2026).
+# EUR values are taken from the latest screenshot where visible; smaller positions are estimated
+# from the user's reported portfolio weights and an approximate portfolio value of €1,415.58.
+# The historical "Investissement général" contribution line is NOT an asset and is excluded.
 PORTFOLIO = [
-    {"symbol":"VWCE","name":"Vanguard FTSE All-World UCITS ETF Acc","value_eur":220.18,"return_pct":0.0,"group":"Global equities","factors":["global_growth","rates","usd","equity_risk"]},
-    {"symbol":"TTE","name":"TotalEnergies SE","value_eur":105.88,"return_pct":0.0,"group":"Energy","factors":["brent","gas","energy_supply","usd","rates"]},
-    {"symbol":"GOLD","name":"Or (0,033176 XAU)","value_eur":104.61,"cost_eur":100.00,"return_pct":4.61,"group":"Gold / safe haven","factors":["real_rates","inflation","usd","geopolitics","liquidity","safe_haven"]},
-    {"symbol":"WELS","name":"Amundi S&P Global Health Care ESG UCITS ETF","value_eur":99.20,"return_pct":0.0,"group":"Healthcare","factors":["healthcare","rates","usd","equity_risk"]},
-    {"symbol":"XDWU","name":"Xtrackers MSCI World Utilities UCITS ETF","value_eur":94.03,"return_pct":0.0,"group":"Utilities","factors":["electricity","rates","regulation","usd"]},
-    {"symbol":"XOM","name":"Exxon Mobil","value_eur":92.52,"return_pct":0.0,"group":"Energy","factors":["brent","gas","energy_supply","usd","rates"]},
-    {"symbol":"ASML","name":"ASML Holding NV","value_eur":91.50,"return_pct":0.0,"group":"Semiconductors","factors":["ai_investment","semiconductor_demand","rates","usd","equity_risk"]},
-    {"symbol":"GENERAL","name":"Investissement général (support à identifier)","value_eur":76.59,"return_pct":0.0,"group":"Other / unidentified","factors":["equity_risk","rates"]},
-    {"symbol":"AI","name":"Air Liquide S.A.","value_eur":63.08,"return_pct":0.0,"group":"Industrials","factors":["industrial_growth","energy_costs","rates","usd"]},
-    {"symbol":"O4JO","name":"iShares S&P 500 Equal Weight ETF","value_eur":49.69,"return_pct":0.0,"group":"US equities","factors":["us_growth","rates","usd","equity_risk"]},
-    {"symbol":"FTAI","name":"FTAI Aviation Ltd","value_eur":41.14,"return_pct":0.0,"group":"Aerospace","factors":["aviation","credit","rates","industrial_growth"]},
-    {"symbol":"FRO","name":"Frontline Ltd.","value_eur":35.48,"return_pct":0.0,"group":"Shipping","factors":["tanker_rates","brent","trade_routes","energy_supply"]},
-    {"symbol":"LMT","name":"Lockheed Martin","value_eur":27.95,"return_pct":0.0,"group":"Defence","factors":["defence_budgets","geopolitics","rates","usd"]},
-    {"symbol":"HO","name":"Thales","value_eur":24.33,"return_pct":0.0,"group":"Defence & technology","factors":["defence_budgets","geopolitics","cybersecurity","industrial_growth"]},
+    {"symbol":"VWCE","name":"Vanguard FTSE All-World UCITS ETF Acc","value_eur":247.95,"return_pct":0.0,"group":"Global equities","factors":["global_growth","rates","usd","equity_risk"]},
+    {"symbol":"TTE","name":"TotalEnergies SE","value_eur":159.32,"return_pct":0.0,"group":"Energy","factors":["brent","gas","energy_supply","usd","rates"]},
+    {"symbol":"ASML","name":"ASML Holding NV","value_eur":149.67,"return_pct":0.0,"group":"Semiconductors","factors":["ai_investment","semiconductor_demand","rates","usd","equity_risk"]},
+    {"symbol":"GOLD","name":"Or (0,033176 XAU)","value_eur":112.07,"cost_eur":100.00,"return_pct":0.0,"group":"Gold / safe haven","factors":["real_rates","inflation","usd","geopolitics","liquidity","safe_haven"]},
+    {"symbol":"WELS","name":"Amundi S&P Global Health Care ESG UCITS ETF","value_eur":100.93,"return_pct":0.0,"group":"Healthcare","factors":["healthcare","rates","usd","equity_risk"]},
+    {"symbol":"XDWU","name":"Xtrackers MSCI World Utilities UCITS ETF","value_eur":97.85,"return_pct":0.0,"group":"Utilities","factors":["electricity","rates","regulation","usd"]},
+    {"symbol":"XOM","name":"Exxon Mobil","value_eur":96.66,"return_pct":0.0,"group":"Energy","factors":["brent","gas","energy_supply","usd","rates"]},
+    {"symbol":"O4JO","name":"iShares S&P 500 Equal Weight ETF","value_eur":52.52,"return_pct":0.0,"group":"US equities","factors":["us_growth","rates","usd","equity_risk"]},
+    {"symbol":"TSM","name":"Taiwan Semiconductor Manufacturing","value_eur":81.25,"return_pct":0.0,"group":"Semiconductors","factors":["ai_investment","semiconductor_demand","taiwan_geopolitics","rates","usd","equity_risk"]},
+    {"symbol":"AI","name":"Air Liquide S.A.","value_eur":62.12,"return_pct":0.0,"group":"Industrials","factors":["industrial_growth","energy_costs","rates","usd"]},
+    {"symbol":"FTAI","name":"FTAI Aviation Ltd","value_eur":55.98,"return_pct":0.0,"group":"Aerospace","factors":["aviation","credit","rates","industrial_growth"]},
+    {"symbol":"FRO","name":"Frontline Ltd.","value_eur":40.34,"return_pct":0.0,"group":"Shipping","factors":["tanker_rates","brent","trade_routes","energy_supply"]},
+    {"symbol":"HO","name":"Thales","value_eur":30.44,"return_pct":0.0,"group":"Defence & technology","factors":["defence_budgets","geopolitics","cybersecurity","industrial_growth"]},
+    {"symbol":"LMT","name":"Lockheed Martin","value_eur":30.15,"return_pct":0.0,"group":"Defence","factors":["defence_budgets","geopolitics","rates","usd"]},
+    {"symbol":"RHM.DE","name":"Rheinmetall","value_eur":7.36,"return_pct":0.0,"group":"Defence","factors":["defence_budgets","geopolitics","industrial_growth","execution_risk"]},
 ]
 CASH_EUR = 4.75
-PORTFOLIO_TOTAL_EUR = 1130.93
-# Position-level performance is not visible in the screenshots; do not infer it.
+PORTFOLIO_TOTAL_EUR = 1415.58
+# Historical contributions are not holdings and are deliberately excluded from allocation and exposure.
 PORTFOLIO_RETURN_PCT = 0.0
 
 # Topic-to-portfolio transmission map. Directions are conditional sensitivities, not price forecasts.
@@ -490,7 +492,7 @@ def _event_scenario(row: pd.Series, live: dict) -> dict | None:
             "evidence_factor":evidence_factor}
 
 
-YF_SYMBOLS={"VWCE":"VWCE.DE","TTE":"TTE.PA","WELS":"WELS.PA","XOM":"XOM","XDWU":"XDWU.DE","AI":"AI.PA","O4JO":"O4JO.DE","FTAI":"FTAI","FRO":"FRO","LMT":"LMT","HO":"HO.PA","ASML":"ASML.AS","GOLD":"GC=F"}
+YF_SYMBOLS={"VWCE":"VWCE.DE","TTE":"TTE.PA","WELS":"WELS.PA","XOM":"XOM","XDWU":"XDWU.DE","AI":"AI.PA","O4JO":"O4JO.DE","FTAI":"FTAI","FRO":"FRO","LMT":"LMT","HO":"HO.PA","ASML":"ASML.AS","TSM":"TSM","RHM.DE":"RHM.DE","GOLD":"GC=F"}
 QUOTE_CURRENCY={"XOM":"USD","FTAI":"USD","FRO":"USD","LMT":"USD","O4JO":"EUR","GOLD":"USD"}
 QUOTE_BASELINE_FILE=DATA_DIR/"portfolio_quote_baseline_v2.json"
 
@@ -1203,7 +1205,7 @@ PORTFOLIO_SYMBOL_ALIASES = {
     "TTE": "TTE.PA", "TTE.PA": "TTE.PA", "HO": "HO.PA", "HO.PA": "HO.PA",
     "AI": "AI.PA", "AI.PA": "AI.PA", "O4JO": "O4JO.DE", "O4JO.DE": "O4JO.DE",
     "ASML": "ASML", "VWCE": "VWCE", "XOM": "XOM", "FTAI": "FTAI",
-    "FRO": "FRO", "LMT": "LMT", "WELS": "WELS.PA", "XDWU": "XDWU.DE",
+    "FRO": "FRO", "LMT": "LMT", "TSM": "TSM", "RHM.DE": "RHM.DE", "WELS": "WELS.PA", "XDWU": "XDWU.DE",
 }
 ETF_LOOKTHROUGH = {
     "VWCE": "VWCE.DE", "WELS": "WELS.PA", "XDWU": "XDWU.DE", "O4JO": "O4JO.DE",
@@ -1212,7 +1214,7 @@ ETF_NAME_MATCH = {
     "MSFT": ("Microsoft",), "GOOGL": ("Alphabet", "Google"), "SAP": ("SAP SE", "SAP"),
     "V": ("Visa",), "DBK.DE": ("Deutsche Bank",), "ALV.DE": ("Allianz",),
     "CARL-B.CO": ("Carlsberg",), "NOVO-B.CO": ("Novo Nordisk",), "LLY": ("Eli Lilly",),
-    "JNJ": ("Johnson & Johnson",), "TSM": ("Taiwan Semiconductor", "TSMC"),
+    "JNJ": ("Johnson & Johnson",), "TSM": ("Taiwan Semiconductor", "TSMC"), "RHM.DE": ("Rheinmetall",), "ASML": ("ASML",),
     "AVGO": ("Broadcom",), "AMD": ("Advanced Micro Devices",), "AMZN": ("Amazon",),
     "ORCL": ("Oracle",), "COST": ("Costco",), "WMT": ("Walmart",),
     "KO": ("Coca-Cola",), "SHEL": ("Shell",), "NEE": ("NextEra",),
@@ -1261,6 +1263,78 @@ def _candidate_etf_exposure(symbol: str, holdings: dict) -> list:
             if 0 <= weight <= 1:
                 exposures.append({"fund": fund_symbol, "weight": weight, "value": fund_value * weight})
     return exposures
+
+
+def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
+                         direct_value: float, indirect: list, portfolio_total: float) -> dict:
+    """Portfolio fit is distinct from company quality: it penalises issuer/sector crowding."""
+    total = max(float(portfolio_total or 0), 1.0)
+    issuer_pct = (float(direct_value) + sum(float(x.get("value", 0)) for x in indirect)) / total * 100
+    key = f"{sector_detail} {theme}".lower()
+    is_semiconductor = any(x in key for x in ("semiconductor", "semi-conduct"))
+    is_defence = any(x in key for x in ("defence", "defense"))
+    if is_semiconductor:
+        sector_symbols = {"ASML", "TSM"}
+        sector_label = "Semi-conducteurs"
+    elif is_defence:
+        sector_symbols = {"HO", "LMT", "RHM.DE"}
+        sector_label = "Défense"
+    else:
+        sector_symbols = set()
+        sector_label = sector_detail or "Secteur"
+    by_symbol = {str(p["symbol"]).upper(): float(p.get("value_eur", 0)) for p in PORTFOLIO}
+    sector_value = sum(v for s, v in by_symbol.items() if s in sector_symbols)
+    sector_pct = sector_value / total * 100 if sector_symbols else None
+    if sector_pct is None:
+        sector_points = 22.0
+        sector_note = "Exposition sectorielle non calculée de façon suffisamment fiable."
+    elif sector_pct <= 8:
+        sector_points = 30.0
+        sector_note = f"{sector_label} : {sector_pct:.1f}% du portefeuille en positions directes identifiées."
+    elif sector_pct <= 15:
+        sector_points = 23.0
+        sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; concentration déjà notable."
+    elif sector_pct <= 22:
+        sector_points = 14.0
+        sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; renforcement à limiter."
+    else:
+        sector_points = 6.0
+        sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; forte concentration."
+    if issuer_pct <= 0.5:
+        issuer_points = 30.0
+        issuer_note = "Exposition à l'entreprise faible."
+    elif issuer_pct <= 2:
+        issuer_points = 26.0
+        issuer_note = "Exposition à l'entreprise modérée."
+    elif issuer_pct <= 5:
+        issuer_points = 20.0
+        issuer_note = "Exposition à l'entreprise déjà significative."
+    elif issuer_pct <= 8:
+        issuer_points = 12.0
+        issuer_note = "Exposition à l'entreprise élevée."
+    else:
+        issuer_points = 5.0
+        issuer_note = "Exposition à l'entreprise très élevée."
+    # A modest penalty captures known common risk factors without pretending to estimate correlation.
+    overlap_points = 20.0
+    if is_semiconductor and sector_pct is not None and sector_pct > 12:
+        overlap_points = 8.0
+    elif is_defence and sector_pct is not None and sector_pct > 4:
+        overlap_points = 13.0
+    # Look-through is incomplete because public top-holdings feeds omit smaller ETF constituents.
+    data_points = 10.0 if indirect else 6.0
+    score = round(issuer_points + sector_points + overlap_points + data_points, 1)
+    if score >= 75:
+        label, color = "Bonne complémentarité", "#168653"
+    elif score >= 55:
+        label, color = "Complémentarité moyenne", "#B7791F"
+    else:
+        label, color = "Risque de concentration", "#C74646"
+    return {"score": score, "label": label, "color": color,
+            "issuer_pct": issuer_pct, "sector_pct": sector_pct,
+            "sector_label": sector_label, "sector_note": sector_note,
+            "issuer_note": issuer_note,
+            "coverage_note": "Look-through ETF partiel : seules les principales positions publiées sont prises en compte."}
 
 
 
@@ -1511,6 +1585,24 @@ def render_portfolio_enrichment() -> None:
                         else:
                             st.caption("Aucune présence identifiée dans les principales positions publiées des ETF détenus (cela ne garantit pas une exposition nulle : les petites lignes peuvent ne pas être publiées).")
                         st.metric("Exposition totale identifiée", f"{total_exposure:.2f} €", f"{total_exposure / PORTFOLIO_TOTAL_EUR * 100:.2f}% du portefeuille")
+
+                        fit = _portfolio_fit_score(
+                            str(row["symbol"]), sector_detail, str(row.get("theme", "")),
+                            direct_value, indirect, PORTFOLIO_TOTAL_EUR
+                        )
+                        fit_col, exposure_col = st.columns(2)
+                        fit_col.metric("Portfolio Fit Score", f"{fit['score']:.1f}/100", fit["label"])
+                        exposure_col.metric("Exposition émetteur", f"{fit['issuer_pct']:.2f}%",
+                                            "directe + indirecte identifiée")
+                        st.caption(f"{fit['sector_note']} {fit['issuer_note']} {fit['coverage_note']}")
+                        st.markdown(
+                            f"<div style='padding:9px 11px;border-left:4px solid {fit['color']};"
+                            f"background:{fit['color']}12;border-radius:7px;margin:5px 0 9px'>"
+                            f"<b style='color:{fit['color']}'>Lecture portefeuille · {fit['label']}</b><br>"
+                            f"<span style='font-size:0.84rem'>Ce score évalue l'intérêt de la ligne dans ton allocation actuelle, "
+                            f"pas la qualité intrinsèque de l'entreprise. Il complète le score fondamental de {score:.1f}/100.</span></div>",
+                            unsafe_allow_html=True,
+                        )
                         with st.expander(f"Lecture rapide · {row['symbol']}", expanded=True):
                             # Compact, color-coded screening. These are broad heuristics,
                             # not a valuation model or an automatic buy/sell recommendation.
@@ -1656,7 +1748,8 @@ def render_portfolio_enrichment() -> None:
         st.write("La performance 6 mois et l’écart au plus haut 52 semaines proviennent des cours ajustés Yahoo Finance ; ils décrivent le passé et ne sont pas ajoutés au score.")
         st.write("Les fiches affichent désormais des indicateurs de valorisation (P/E, P/E prévisionnel, EV/EBITDA, P/B), de croissance (chiffre d’affaires et bénéfices), de rentabilité (marges, ROE), de bilan (dette, trésorerie, ratio de liquidité), de cash-flow (FCF et flux opérationnel), de risque (beta, distance au plus haut) et de dispersion des objectifs analystes. Ces champs proviennent de Yahoo Finance et peuvent être incomplets ou décalés selon les marchés.")
         st.write("Le beta mesure la volatilité historique relative au marché, pas une perte maximale ni un risque de baisse garanti. La fourchette d’objectifs bas/haut mesure la dispersion des analystes, pas un intervalle de confiance statistique. La guidance de la direction et la date des résultats sont affichées seulement lorsqu’une donnée fiable est disponible ; sinon elles sont signalées comme indisponibles.")
-        st.write("Le score ne mesure pas directement la qualité financière, la valorisation intrinsèque, le risque de baisse ou la probabilité que l’objectif soit atteint. Il sert à filtrer, pas à déclencher un achat.")
+        st.write("Le score fondamental mesure l’entreprise et ses perspectives ; le Portfolio Fit Score mesure sa complémentarité avec les positions directes et les principales positions ETF identifiées. Il pénalise la concentration par émetteur et par secteur. Il ne mesure pas une corrélation statistique et le look-through ETF reste partiel.")
+        st.write("Portfolio Fit Score : 30 points liés à l’exposition à l’émetteur, 30 à l’exposition sectorielle directe connue, 20 à la superposition de facteurs/risques et 10 à la disponibilité du look-through. Pour les secteurs non reconnus, la composante sectorielle reste neutre et le score est moins discriminant. Ce score ne constitue pas un signal d’achat.")
         st.write("Les actions déjà détenues sont conservées dans la liste si elles dépassent le seuil : elles sont identifiées comme pistes de renforcement, avec exposition directe et indirecte affichée. Cela ne constitue pas une instruction d’achat.")
         st.write("L’exposition indirecte est calculée à partir des principales positions retournées par Yahoo Finance pour VWCE, WELS, XDWU et O4JO. Les poids absents ou les positions hors top holdings ne sont pas inventés ; l’exposition affichée peut donc être partielle.")
         st.write("Une correction de cours est un point de départ pour l’analyse, jamais un signal d’achat automatique.")
