@@ -1178,6 +1178,7 @@ def render_alphabet_analysis() -> None:
 EQUITY_CONTEXT = {
     "MSFT": ("Technology · Software & cloud", "United States", "Microsoft develops Windows, Office/Microsoft 365, Azure cloud and enterprise AI tools."),
     "GOOGL": ("Communication services · Internet & cloud", "United States", "Alphabet owns Google Search, YouTube, Android and Google Cloud. Advertising funds its cloud and AI investments."),
+    "META": ("Technology · Digital platforms & advertising", "United States", "Meta operates Facebook, Instagram and WhatsApp; its advertising platforms and large AI infrastructure investments create material technology-sector exposure."),
     "SAP": ("Technology · Enterprise software", "Germany", "SAP supplies ERP and business software to large companies worldwide; cloud migration drives recurring revenue."),
     "V": ("Financials · Payments", "United States", "Visa operates a global card-payment network and earns fees on payment volumes rather than lending directly."),
     "DBK.DE": ("Financials · Banking", "Germany", "Deutsche Bank is a global bank focused on corporate banking, investment banking and private banking."),
@@ -1212,7 +1213,7 @@ ETF_LOOKTHROUGH = {
     "VWCE": "VWCE.DE", "WELS": "WELS.PA", "XDWU": "XDWU.DE", "O4JO": "O4JO.DE",
 }
 ETF_NAME_MATCH = {
-    "MSFT": ("Microsoft",), "GOOGL": ("Alphabet", "Google"), "SAP": ("SAP SE", "SAP"),
+    "MSFT": ("Microsoft",), "GOOGL": ("Alphabet", "Google"), "META": ("Meta Platforms", "Facebook"), "SAP": ("SAP SE", "SAP"),
     "V": ("Visa",), "DBK.DE": ("Deutsche Bank",), "ALV.DE": ("Allianz",),
     "CARL-B.CO": ("Carlsberg",), "NOVO-B.CO": ("Novo Nordisk",), "LLY": ("Eli Lilly",),
     "JNJ": ("Johnson & Johnson",), "TSM": ("Taiwan Semiconductor", "TSMC"), "RHM.DE": ("Rheinmetall",), "ASML": ("ASML",),
@@ -1267,62 +1268,96 @@ def _candidate_etf_exposure(symbol: str, holdings: dict) -> list:
 
 
 def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
-                         direct_value: float, indirect: list, portfolio_total: float) -> dict:
-    """Portfolio fit is distinct from company quality: it penalises issuer/sector crowding."""
+                         direct_value: float, indirect: list, portfolio_total: float,
+                         etf_holdings: dict | None = None) -> dict:
+    """Score the marginal portfolio fit, including direct sector and ETF look-through exposure."""
     total = max(float(portfolio_total or 0), 1.0)
     issuer_pct = (float(direct_value) + sum(float(x.get("value", 0)) for x in indirect)) / total * 100
     key = f"{sector_detail} {theme}".lower()
     is_semiconductor = any(x in key for x in ("semiconductor", "semi-conduct"))
     is_defence = any(x in key for x in ("defence", "defense"))
+    is_technology = (
+        any(x in key for x in ("technology", "tech", "software", "cloud", "digital platform",
+                               "social media", "internet platform", "semiconductor", "semi-conduct"))
+        or str(symbol).upper() in {"META", "MSFT", "GOOGL", "GOOG", "AMZN", "ORCL", "SAP",
+                                    "CRM", "ADBE", "PLTR", "NVDA", "AVGO", "AMD", "QCOM",
+                                    "MU", "INTC", "ARM", "TSM", "ASML"}
+    )
     if is_semiconductor:
-        sector_symbols = {"ASML", "TSM"}
         sector_label = "Semi-conducteurs"
+        direct_sector_symbols = {"ASML", "TSM"}
+        sector_points_thresholds = ((8,35),(15,27),(22,16))
     elif is_defence:
-        sector_symbols = {"HO", "LMT", "RHM.DE"}
         sector_label = "Défense"
+        direct_sector_symbols = {"HO", "LMT", "RHM.DE"}
+        sector_points_thresholds = ((4,35),(8,27),(12,16))
+    elif is_technology:
+        sector_label = "Technologie au sens large"
+        # Include semiconductors and digital platforms/software; exclude defence contractors
+        # whose primary economic exposure is defence rather than the technology sector.
+        direct_sector_symbols = {"ASML", "TSM"}
+        sector_points_thresholds = ((10,35),(20,27),(30,16))
     else:
-        sector_symbols = set()
         sector_label = sector_detail or "Secteur"
+        direct_sector_symbols = set()
+        sector_points_thresholds = None
+
     by_symbol = {str(p["symbol"]).upper(): float(p.get("value_eur", 0)) for p in PORTFOLIO}
-    sector_value = sum(v for s, v in by_symbol.items() if s in sector_symbols)
-    sector_pct = sector_value / total * 100 if sector_symbols else None
+    direct_sector_value = sum(v for sym, v in by_symbol.items() if sym in direct_sector_symbols)
+    etf_sector_value = 0.0
+    etf_sector_known = False
+    tech_symbols = {"MSFT","AAPL","NVDA","GOOGL","GOOG","META","AMZN","AVGO","ORCL","CRM",
+                    "ADBE","AMD","QCOM","INTC","MU","TXN","CSCO","NOW","IBM","SAP","PLTR",
+                    "ASML","TSM","ARM"}
+    tech_name_terms = ("microsoft","apple","nvidia","alphabet","meta platforms","facebook",
+                       "amazon","broadcom","oracle","salesforce","adobe","qualcomm","intel",
+                       "micron","cisco","servicenow","ibm","sap se","palantir","asml",
+                       "taiwan semiconductor","advanced micro devices","arm holdings")
+    if is_technology and isinstance(etf_holdings, dict):
+        for fund_symbol, rows in etf_holdings.items():
+            fund_value = by_symbol.get(str(fund_symbol).upper(), 0.0)
+            if fund_value <= 0 or not isinstance(rows, dict):
+                continue
+            for holding_symbol, item in rows.items():
+                name = str(item.get("name", "")).lower()
+                weight = _as_number(item.get("weight"))
+                if weight is None:
+                    continue
+                if weight > 1:
+                    weight /= 100.0
+                if not 0 <= weight <= 1:
+                    continue
+                if str(holding_symbol).upper() in tech_symbols or any(term in name for term in tech_name_terms):
+                    etf_sector_value += fund_value * weight
+                    etf_sector_known = True
+    sector_value = direct_sector_value + etf_sector_value
+    sector_pct = sector_value / total * 100 if (direct_sector_symbols or etf_sector_known) else None
     if sector_pct is None:
         sector_points = 26.0
-        sector_note = "Exposition sectorielle non calculée de façon suffisamment fiable."
-    elif sector_pct <= 8:
-        sector_points = 35.0
-        sector_note = f"{sector_label} : {sector_pct:.1f}% du portefeuille en positions directes identifiées."
-    elif sector_pct <= 15:
-        sector_points = 27.0
-        sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; concentration déjà notable."
-    elif sector_pct <= 22:
-        sector_points = 16.0
-        sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; renforcement à limiter."
+        sector_note = f"{sector_label} : exposition non calculable intégralement ; look-through ETF indisponible."
     else:
-        sector_points = 7.0
-        sector_note = f"{sector_label} : {sector_pct:.1f}% en direct ; forte concentration."
+        sector_points = next((points for limit, points in sector_points_thresholds if sector_pct <= limit), 7.0)
+        sector_note = (f"{sector_label} : environ {sector_pct:.1f}% du portefeuille "
+                       f"(positions directes + principales lignes ETF identifiées).")
+        if is_technology:
+            sector_note += " Les plateformes numériques comme Meta sont classées dans la poche Technologie pour mesurer le risque économique commun."
     if issuer_pct <= 0.5:
-        issuer_points = 35.0
-        issuer_note = "Exposition à l'entreprise faible."
+        issuer_points, issuer_note = 35.0, "Exposition à l'entreprise faible."
     elif issuer_pct <= 2:
-        issuer_points = 30.0
-        issuer_note = "Exposition à l'entreprise modérée."
+        issuer_points, issuer_note = 30.0, "Exposition à l'entreprise modérée."
     elif issuer_pct <= 5:
-        issuer_points = 23.0
-        issuer_note = "Exposition à l'entreprise déjà significative."
+        issuer_points, issuer_note = 23.0, "Exposition à l'entreprise déjà significative."
     elif issuer_pct <= 8:
-        issuer_points = 14.0
-        issuer_note = "Exposition à l'entreprise élevée."
+        issuer_points, issuer_note = 14.0, "Exposition à l'entreprise élevée."
     else:
-        issuer_points = 6.0
-        issuer_note = "Exposition à l'entreprise très élevée."
-    # A modest penalty captures known common risk factors without pretending to estimate correlation.
+        issuer_points, issuer_note = 6.0, "Exposition à l'entreprise très élevée."
     overlap_points = 20.0
-    if is_semiconductor and sector_pct is not None and sector_pct > 12:
+    if is_technology and sector_pct is not None and sector_pct > 20:
+        overlap_points = 8.0
+    elif is_semiconductor and sector_pct is not None and sector_pct > 12:
         overlap_points = 8.0
     elif is_defence and sector_pct is not None and sector_pct > 4:
         overlap_points = 13.0
-    # Look-through is incomplete because public top-holdings feeds omit smaller ETF constituents.
     data_points = 10.0 if indirect else 6.0
     score = round(issuer_points + sector_points + overlap_points + data_points, 1)
     if score >= 75:
@@ -1589,7 +1624,7 @@ def render_portfolio_enrichment() -> None:
 
                         fit = _portfolio_fit_score(
                             str(row["symbol"]), sector_detail, str(row.get("theme", "")),
-                            direct_value, indirect, PORTFOLIO_TOTAL_EUR
+                            direct_value, indirect, PORTFOLIO_TOTAL_EUR, holdings
                         )
                         fit_col, exposure_col = st.columns(2)
                         fit_col.metric("Portfolio Fit Score", f"{fit['score']:.1f}/100", fit["label"])
