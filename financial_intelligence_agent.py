@@ -111,8 +111,8 @@ PORTFOLIO = [
     {"symbol":"LMT","name":"Lockheed Martin","value_eur":30.15,"return_pct":0.0,"group":"Defence","factors":["defence_budgets","geopolitics","rates","usd"]},
     {"symbol":"RHM.DE","name":"Rheinmetall","value_eur":7.36,"return_pct":0.0,"group":"Defence","factors":["defence_budgets","geopolitics","industrial_growth","execution_risk"]},
 ]
-CASH_EUR = 4.75
-PORTFOLIO_TOTAL_EUR = 1415.58
+CASH_EUR = 0.0  # Current cash balance not confirmed in the latest screenshots.
+PORTFOLIO_TOTAL_EUR = 1324.61  # Sum of the listed asset values; historical contributions are excluded.
 # Historical contributions are not holdings and are deliberately excluded from allocation and exposure.
 PORTFOLIO_RETURN_PCT = 0.0
 
@@ -1770,7 +1770,7 @@ def render_financial_intelligence_dashboard() -> None:
     b.metric("Portefeuille hors or",f"{live['broker_total']:,.2f} €","PRU à compléter" if live["perf"] is None else f"{live['perf']:+.2f}%")
     c.metric("Actifs avec cours",f"{int(live['holdings']['quote_available'].sum())}/{len(PORTFOLIO)}")
     d.metric("Cours jusqu'au",live["updated"].strftime("%d/%m/%Y"))
-    st.caption("Instantané de portefeuille actualisé à partir des dernières captures et pondérations communiquées en décembre 2026 : valeur totale de référence estimée à 1 415,58 €, dont 112,07 € sur la ligne Or (0,033176 XAU). Les valeurs des petites lignes non visibles sont estimées depuis les pondérations déclarées ; les apports cumulés sont exclus des actifs. Le solde espèces reste à confirmer. GC=F sert uniquement de benchmark de marché, pas de valorisation exacte du support détenu.")
+    st.caption("Instantané de portefeuille actualisé à partir des dernières captures et pondérations communiquées en décembre 2026 : valeur des positions identifiées estimée à 1 324,61 €, dont 112,07 € sur la ligne Or (0,033176 XAU). Les valeurs des petites lignes non visibles sont estimées depuis les pondérations déclarées ; les apports cumulés sont exclus des actifs. Le solde espèces n'est pas inclus et reste à confirmer. GC=F sert uniquement de benchmark de marché, pas de valorisation exacte du support détenu.")
     st.markdown("### Événements classés selon leur impact estimé sur ton portefeuille")
 
     # A missing or stale CSV must trigger a real collection, not a dead-end empty state.
