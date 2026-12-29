@@ -786,6 +786,37 @@ def _sec_edgar_fundamentals(symbol: str) -> dict:
             out["debt_to_equity"] = total_debt / equity * 100
         if current_assets is not None and current_liabilities and current_liabilities > 0:
             out["current_ratio"] = current_assets / current_liabilities
+
+        # StockAnalysis is a secondary public source for market/analyst context,
+        # not a substitute for SEC-reported fundamentals.
+        try:
+            page = requests.get(
+                f"https://stockanalysis.com/stocks/{ticker.lower()}/forecast/",
+                headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+                timeout=(5, 12),
+            )
+            page.raise_for_status()
+            visible = html.unescape(re.sub(r"<[^>]+>", " ", page.text))
+            visible = re.sub(r"\\s+", " ", visible)
+            price_match = re.search(
+                r"(?:Real-Time|Delayed) Price\\s*[·|]\\s*[A-Z]{3}\\s+([0-9,]+(?:\\.[0-9]+)?)",
+                visible, re.I,
+            )
+            analyst_match = re.search(
+                r"According to\\s+(\\d+)\\s+analysts.*?(?:average price target (?:of|is)|12-month stock price target is)\\s*[$€£]\\s*([0-9,]+(?:\\.[0-9]+)?)",
+                visible, re.I,
+            )
+            if price_match:
+                out["price"] = _as_number(price_match.group(1).replace(",", ""))
+                out["price_source"] = "StockAnalysis"
+            if analyst_match:
+                out["opinions"] = _as_number(analyst_match.group(1))
+                out["target"] = _as_number(analyst_match.group(2).replace(",", ""))
+            if out.get("price") and out.get("target"):
+                out["expected_return"] = (out["target"] / out["price"] - 1) * 100
+                out["analyst_source"] = "StockAnalysis"
+        except Exception:
+            pass
         return out
     except Exception as exc:
         return {"sec_error": f"SEC EDGAR indisponible : {type(exc).__name__}"}
