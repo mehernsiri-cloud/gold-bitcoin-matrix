@@ -56,12 +56,62 @@ def _clean_history(df: pd.DataFrame) -> pd.DataFrame:
     return out[["timestamp", "close"]].reset_index(drop=True)
 
 
+def _fallback_daily_history(asset: str) -> tuple[pd.DataFrame, str]:
+    """Use an independent source or the last locally archived observations if Yahoo is throttled."""
+    if asset == "Bitcoin":
+        response = requests.get(
+            "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart",
+            params={"vs_currency": "usd", "days": "365"},
+            headers={"Accept": "application/json"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        prices = response.json().get("prices", [])
+        if not prices:
+            raise RuntimeError("CoinGecko n'a retourné aucun historique BTC.")
+        frame = pd.DataFrame(prices, columns=["timestamp_ms", "Close"])
+        frame["Date"] = pd.to_datetime(frame.pop("timestamp_ms"), unit="ms", utc=True)
+        frame = frame.set_index("Date")
+        return frame[["Close"]], "CoinGecko · historique journalier"
+
+    # Gold's fallback history is taken only from observations previously archived
+    # by the scheduled collector. It is never replaced with synthetic prices.
+    actual_file = DATA_DIR / "actual_data.csv"
+    if actual_file.exists():
+        saved = pd.read_csv(actual_file)
+        if {"timestamp", "gold_actual"}.issubset(saved.columns):
+            saved["timestamp"] = pd.to_datetime(saved["timestamp"], utc=True, errors="coerce")
+            saved["gold_actual"] = pd.to_numeric(saved["gold_actual"], errors="coerce")
+            saved = saved.dropna(subset=["timestamp", "gold_actual"]).sort_values("timestamp")
+            if len(saved) >= 210:
+                frame = saved.rename(columns={"timestamp": "Date", "gold_actual": "Close"}).set_index("Date")
+                return frame[["Close"]], "Archive locale · dernières observations Gold"
+    raise RuntimeError("Yahoo indisponible et historique Gold local insuffisant (210 observations requises).")
+
+
 def fetch_asset_market_data(asset: str) -> dict:
-    """Fetch a live/intraday quote plus up to two years of daily market history."""
+    """Fetch market history with independent-source fallbacks when Yahoo Finance is throttled."""
     cfg = ASSETS[asset]
     ticker = yf.Ticker(cfg["history_ticker"])
-    hist_raw = ticker.history(period="2y", interval="1d", auto_adjust=True)
-    history = _clean_history(hist_raw)
+    history_source = "Yahoo Finance"
+    try:
+        hist_raw = ticker.history(period="2y", interval="1d", auto_adjust=True)
+        history = _clean_history(hist_raw)
+    except Exception as exc:
+        history = pd.DataFrame(columns=["timestamp", "close"])
+        history_error = f"{type(exc).__name__}: {exc}"
+    else:
+        history_error = None
+
+    if history.empty:
+        try:
+            fallback_raw, history_source = _fallback_daily_history(asset)
+            history = _clean_history(fallback_raw)
+        except Exception as fallback_exc:
+            raise RuntimeError(
+                f"Yahoo Finance indisponible ({history_error or 'historique vide'}) ; "
+                f"source alternative indisponible : {fallback_exc}"
+            ) from fallback_exc
 
     intraday = pd.DataFrame()
     try:
@@ -71,7 +121,7 @@ def fetch_asset_market_data(asset: str) -> dict:
 
     quote = None
     quote_time = None
-    quote_source = "Yahoo Finance"
+    quote_source = history_source
     change_24h = None
     if asset == "Bitcoin":
         try:
@@ -102,7 +152,7 @@ def fetch_asset_market_data(asset: str) -> dict:
     if quote is None and not history.empty:
         quote = float(history["close"].iloc[-1])
         quote_time = pd.Timestamp(history["timestamp"].iloc[-1]).to_pydatetime().replace(tzinfo=timezone.utc)
-        quote_source = "Dernière clôture (fallback)"
+        quote_source = f"Dernière clôture · {history_source}"
 
     if quote is None or history.empty:
         raise RuntimeError(f"Données de marché indisponibles pour {asset}.")
