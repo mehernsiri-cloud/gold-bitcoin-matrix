@@ -1384,6 +1384,7 @@ EQUITY_CONTEXT = {
     "LLY": ("Healthcare · Pharmaceuticals", "United States", "Eli Lilly develops medicines including treatments for diabetes, obesity, oncology and immunology."),
     "JNJ": ("Healthcare · Pharmaceuticals & medtech", "United States", "Johnson & Johnson combines innovative medicines with medical technology."),
     "TSM": ("Technology · Semiconductor foundry", "Taiwan", "TSMC manufactures advanced chips designed by other companies and is central to the global chip supply chain."),
+    "7735.T": ("Technology · Semiconductor equipment", "Japan", "SCREEN Holdings supplies semiconductor manufacturing equipment, notably wafer-cleaning and surface-processing systems. Its role complements other stages of chip production but remains exposed to the semiconductor investment cycle."),
     "RHM.DE": ("Industrials · Defence", "Germany", "Rheinmetall develops military vehicles, ammunition, air-defence systems and other defence technologies; execution, order conversion and valuation remain key risks."),
     "AVGO": ("Technology · Semiconductors & software", "United States", "Broadcom supplies networking, connectivity and custom silicon, alongside infrastructure software."),
     "AMD": ("Technology · Semiconductors", "United States", "AMD designs CPUs, GPUs and data-centre accelerators; execution and competition are key."),
@@ -1470,7 +1471,9 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     total = max(float(portfolio_total or 0), 1.0)
     issuer_pct = (float(direct_value) + sum(float(x.get("value", 0)) for x in indirect)) / total * 100
     key = f"{sector_detail} {theme}".lower()
-    is_semiconductor = any(x in key for x in ("semiconductor", "semi-conduct"))
+    semiconductor_symbols = {"ASML", "TSM", "7735.T", "NVDA", "AVGO", "AMD", "QCOM", "MU", "INTC", "ARM", "TXN", "ADI", "AMAT", "LRCX", "KLAC", "TER"}
+    is_semiconductor = (any(x in key for x in ("semiconductor", "semi-conduct", "wafer", "chipmaking"))
+                        or str(symbol).upper() in semiconductor_symbols)
     is_defence = any(x in key for x in ("defence", "defense"))
     is_energy = (
         any(x in key for x in ("énergie", "energie", "pétrole", "petrole", "oil", "gas", "lng"))
@@ -1485,7 +1488,7 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
     )
     if is_semiconductor:
         sector_label = "Semi-conducteurs"
-        direct_sector_symbols = {"ASML", "TSM"}
+        direct_sector_symbols = semiconductor_symbols
         sector_points_thresholds = ((8,35),(15,27),(22,16))
     elif is_defence:
         sector_label = "Défense"
@@ -1517,6 +1520,11 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
                        "amazon","broadcom","oracle","salesforce","adobe","qualcomm","intel",
                        "micron","cisco","servicenow","ibm","sap se","palantir","asml",
                        "taiwan semiconductor","advanced micro devices","arm holdings")
+    semiconductor_name_terms = ("asml", "taiwan semiconductor", "tsmc", "screen holdings",
+                                "applied materials", "lam research", "kla corporation",
+                                "nvidia", "broadcom", "advanced micro devices", "qualcomm",
+                                "micron", "intel", "arm holdings", "texas instruments",
+                                "analog devices")
     energy_symbols = {"SHEL","XOM","CVX","COP","BP","TTE","TTE.PA","ENI.MI","EQNR","SLB","EOG","OXY","PSX","VLO"}
     energy_name_terms = ("shell plc","exxon mobil","chevron","conocophillips","bp plc","totalenergies",
                          "eni s.p.a","equinor","schlumberger","eog resources","occidental petroleum",
@@ -1535,13 +1543,17 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
                     weight /= 100.0
                 if not 0 <= weight <= 1:
                     continue
-                matches_technology = is_technology and (
+                matches_semiconductor = is_semiconductor and (
+                    str(holding_symbol).upper() in semiconductor_symbols
+                    or any(term in name for term in semiconductor_name_terms)
+                )
+                matches_technology = is_technology and not is_semiconductor and (
                     str(holding_symbol).upper() in tech_symbols or any(term in name for term in tech_name_terms)
                 )
                 matches_energy = is_energy and (
                     str(holding_symbol).upper() in energy_symbols or any(term in name for term in energy_name_terms)
                 )
-                if matches_technology or matches_energy:
+                if matches_semiconductor or matches_technology or matches_energy:
                     etf_sector_value += fund_value * weight
                     etf_sector_known = True
     sector_value = direct_sector_value + etf_sector_value
@@ -1553,7 +1565,9 @@ def _portfolio_fit_score(symbol: str, sector_detail: str, theme: str,
         sector_points = next((points for limit, points in sector_points_thresholds if sector_pct <= limit), 7.0)
         sector_note = (f"{sector_label} : environ {sector_pct:.1f}% du portefeuille "
                        f"(positions directes + principales lignes ETF identifiées).")
-        if is_technology:
+        if is_semiconductor:
+            sector_note += " Complémentarité industrielle possible entre fabricants de puces et équipementiers, mais cela reste une exposition au même secteur et au même cycle : ce n’est pas une diversification sectorielle."
+        elif is_technology:
             sector_note += " Les plateformes numériques comme Meta sont classées dans la poche Technologie pour mesurer le risque économique commun."
     if issuer_pct <= 0.5:
         issuer_points, issuer_note = 35.0, "Exposition à l'entreprise faible."
