@@ -1770,7 +1770,7 @@ def render_financial_intelligence_dashboard() -> None:
     b.metric("Portefeuille hors or",f"{live['broker_total']:,.2f} €","PRU à compléter" if live["perf"] is None else f"{live['perf']:+.2f}%")
     c.metric("Actifs avec cours",f"{int(live['holdings']['quote_available'].sum())}/{len(PORTFOLIO)}")
     d.metric("Cours jusqu'au",live["updated"].strftime("%d/%m/%Y"))
-    st.caption("Relevé broker du 25/11/2026 à 16:41 : 1 415,58 € au total, dont 112,07 € sur la ligne Or (0,033176 XAU, achat confirmé de 100 €) et 4,75 € de solde espèces. Aucune autre exposition or n'est ajoutée. GC=F sert uniquement de benchmark de marché, pas de valorisation exacte du support détenu.")
+    st.caption("Instantané de portefeuille actualisé à partir des dernières captures et pondérations communiquées en décembre 2026 : valeur totale de référence estimée à 1 415,58 €, dont 112,07 € sur la ligne Or (0,033176 XAU). Les valeurs des petites lignes non visibles sont estimées depuis les pondérations déclarées ; les apports cumulés sont exclus des actifs. Le solde espèces reste à confirmer. GC=F sert uniquement de benchmark de marché, pas de valorisation exacte du support détenu.")
     st.markdown("### Événements classés selon leur impact estimé sur ton portefeuille")
 
     # A missing or stale CSV must trigger a real collection, not a dead-end empty state.
