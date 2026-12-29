@@ -1080,7 +1080,7 @@ def _dynamic_equity_universe() -> list:
     return _dynamic_equity_universe_report().get("candidates", [])
 
 
-MAX_EQUITY_ANALYSIS = 200
+MAX_EQUITY_ANALYSIS = 250
 
 def _all_equity_candidates(limit: int = MAX_EQUITY_ANALYSIS) -> list:
     """Build a balanced, relevance-ranked global universe capped at MAX_EQUITY_ANALYSIS."""
@@ -1112,9 +1112,9 @@ def _all_equity_candidates(limit: int = MAX_EQUITY_ANALYSIS) -> list:
             key = "other"
         groups[key].append(candidate)
 
-    # Allocate the 200-name scan across regions instead of letting the first groups
+    # Allocate the 250-name scan across regions instead of letting the first groups
     # consume the entire cap before US/Asia candidates are reached.
-    quotas = {"held": 30, "swiss": 20, "europe": 45, "asia": 30, "us": 65, "other": 10}
+    quotas = {"held": 30, "swiss": 25, "europe": 55, "asia": 35, "us": 90, "other": 15}
     selected, seen = [], set()
     for key in ("held", "swiss", "europe", "asia", "us", "other"):
         count = 0
