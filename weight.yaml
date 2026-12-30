@@ -3,26 +3,26 @@ bitcoin:
   bond_yields: -0.20400000000000001
   currency_instability: -0.12687399999999996
   energy_prices: 0.0444
-  equity_flows: 0.45406199999999997
+  equity_flows: 0.45008444444444434
   geopolitics: 0.020000000000000004
   inflation: 0.048666666666666664
-  liquidity: -0.1024
+  liquidity: -0.1008
   real_rates: -0.06200000000000001
-  recession_probability: 0.061136
-  regulation: 0.0256
-  tail_risk_event: -0.015700000000000002
+  recession_probability: 0.06056777777777777
+  regulation: 0.0252
+  tail_risk_event: -0.015600000000000001
   usd_strength: -0.07612439999999997
 gold:
   adoption: 0.0
   bond_yields: -0.34
   currency_instability: -0.07612439999999997
   energy_prices: 0.13319999999999999
-  equity_flows: 0.12973200000000001
+  equity_flows: 0.12859555555555555
   geopolitics: 0.12
   inflation: 0.24333333333333332
-  liquidity: -0.064
+  liquidity: -0.063
   real_rates: -0.31000000000000005
-  recession_probability: 0.15284
+  recession_probability: 0.1514194444444444
   regulation: -0.0
-  tail_risk_event: -0.1099
+  tail_risk_event: -0.10919999999999999
   usd_strength: -0.20299839999999994
